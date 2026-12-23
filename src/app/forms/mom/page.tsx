@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { AccentButton, FloodButton } from "@/components/ui/Button";
+import { BackLink } from "@/components/ui/BackLink";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { DirectoryUser, EmployeePicker } from "@/components/ui/EmployeePicker";
 import { Dropzone } from "@/components/ui/Inputs";
@@ -349,11 +350,7 @@ export default function MomPage() {
   if (!user) {
     return (
       <div className="container page-section">
-        <div className="no-print" style={{ marginBottom: 12 }}>
-          <Link href="/formats" className="link-underline muted text-xs row" style={{ gap: 5, display: "inline-flex" }}>
-            <ArrowLeft size={13} strokeWidth={1.65} /> Back
-          </Link>
-        </div>
+        <BackLink fallbackHref="/formats" />
         <div className="page-header">
           <h1 className="page-title">Minutes of Meeting</h1>
         </div>
@@ -373,13 +370,11 @@ export default function MomPage() {
 
   return (
     <div className="container page-section">
-      {/* Back link (to /formats from hub, or back to hub from Create/Submit) */}
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        {view === "hub" ? (
-          <Link href="/formats" className="link-underline muted text-xs row" style={{ gap: 5, display: "inline-flex" }}>
-            <ArrowLeft size={13} strokeWidth={1.65} /> Back
-          </Link>
-        ) : (
+      {/* Back link (returns to caller from hub, or back to hub from Create/Submit) */}
+      {view === "hub" ? (
+        <BackLink fallbackHref="/formats" />
+      ) : (
+        <div className="no-print" style={{ marginBottom: 12 }}>
           <button
             type="button"
             className="link-underline muted text-xs row"
@@ -388,8 +383,8 @@ export default function MomPage() {
           >
             <ArrowLeft size={13} strokeWidth={1.65} /> Back
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="page-header no-print">
         <h1 className="page-title">Minutes of Meeting</h1>

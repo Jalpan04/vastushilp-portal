@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CopyButton } from "@/components/ui/InlineCopy";
 import { FloodButton } from "@/components/ui/Button";
@@ -36,13 +37,7 @@ export default function SignaturePage() {
       .catch(() => {});
   }, [user]);
 
-  const backLink = (
-    <div className="no-print" style={{ marginBottom: 12 }}>
-      <Link href="/formats" className="link-underline muted text-xs row" style={{ gap: 5, display: "inline-flex" }}>
-        <ArrowLeft size={13} strokeWidth={1.65} /> Back
-      </Link>
-    </div>
-  );
+  const backLink = <BackLink fallbackHref="/documents/misc" />;
 
   if (!user) {
     return (

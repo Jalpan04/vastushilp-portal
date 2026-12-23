@@ -8,6 +8,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { WeekStrip, getMonday, toIsoDay } from "@/components/ui/WeekStrip";
 import { Modal } from "@/components/ui/Modal";
 import { AccentButton, FloodButton, HoldToConfirmButton } from "@/components/ui/Button";
+import { BackLink } from "@/components/ui/BackLink";
 import { AutoGrowTextarea, Checkbox } from "@/components/ui/Inputs";
 import { TimeRangePicker } from "@/components/ui/TimeRangePicker";
 import { playConfirmationTone } from "@/lib/audio";
@@ -184,6 +185,7 @@ export default function RoomsPage() {
 
   return (
     <div className="container page-section">
+      <BackLink fallbackHref="/forms" />
       <div className="page-header">
         <h1 className="page-title">Meetings</h1>
         {user ? (

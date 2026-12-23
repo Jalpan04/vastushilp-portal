@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Tabs } from "@/components/ui/Tabs";
+import { BackLink } from "@/components/ui/BackLink";
 import { PageDocView } from "@/components/features/PageDocView";
 import { ONBOARDING_LINKS, SectionNav } from "@/components/features/SectionNav";
 
@@ -10,6 +11,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="container page-section">
+      <BackLink fallbackHref="/forms" />
       <div className="page-header">
         <h1 className="page-title">Day-1 Checklist</h1>
       </div>
