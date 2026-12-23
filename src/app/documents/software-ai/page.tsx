@@ -5,12 +5,10 @@ import Link from "next/link";
 import { ArrowDown, ExternalLink } from "lucide-react";
 import { LIBRARY_LINKS, SectionNav } from "@/components/features/SectionNav";
 
-const GITHUB_ORG = "https://github.com/VASTUSHILPA-SANGATH-LLP";
-
 const GITHUB_CARDS = [
-  { href: GITHUB_ORG, title: "File Folder Setup" },
-  { href: GITHUB_ORG, title: "NBC Chatbot" },
-  { href: GITHUB_ORG, title: "Archicad Inspection Plugin" },
+  { href: "https://github.com/VASTUSHILPA-SANGATH-LLP/Shilp-Setup/releases", title: "File Folder Setup" },
+  { href: "https://github.com/VASTUSHILPA-SANGATH-LLP/Shilp-Suchi/releases", title: "NBC Chatbot" },
+  { href: "https://github.com/VASTUSHILPA-SANGATH-LLP/Shilp-sahi/releases", title: "Archicad Inspection Plugin" },
 ];
 
 export default function SoftwareAiPage() {
