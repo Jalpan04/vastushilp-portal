@@ -30,7 +30,8 @@
   html,
   body,
   body * {
-    font-family: "SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: "VSS SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-size: 10pt !important;
   }
 
   .vss-keep-together {
@@ -272,9 +273,9 @@
 
   .vss-print-frame-footer {
     text-align: center;
-    font-family: "SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: "VSS SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
     font-style: normal !important;
-    font-size: 10pt;
+    font-size: 10pt !important;
     font-weight: 400;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -283,7 +284,8 @@
 
   .vss-print-table,
   .vss-print-table * {
-    font-family: "SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: "VSS SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-size: 10pt !important;
   }
 
   .vss-print-table,

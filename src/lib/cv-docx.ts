@@ -42,10 +42,10 @@ function escXml(str: string): string {
 }
 
 function runXml(text: string, opts: { size?: number; bold?: boolean; color?: string } = {}): string {
-  const sz = opts.size ?? 19;
+  const sz = opts.size ?? 20;
   const color = opts.color ?? INK;
   const bXml = opts.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : `<w:b w:val="0"/><w:bCs w:val="0"/>`;
-  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro" w:hAnsi="SF Pro" w:cs="SF Pro" w:eastAsia="SF Pro"/>${bXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
 }
 
 function cellXml(widthDxa: number, paragraphsXml: string, bordered = true): string {
@@ -58,7 +58,7 @@ function cellXml(widthDxa: number, paragraphsXml: string, bordered = true): stri
   return `<w:tc><w:tcPr><w:tcW w:w="${widthDxa}" w:type="dxa"/><w:tcBorders>${borders}</w:tcBorders><w:tcMar>${pad}</w:tcMar><w:vAlign w:val="center"/></w:tcPr>${paragraphsXml}</w:tc>`;
 }
 
-function cellParaXml(text: string, size = 19, bold = false): string {
+function cellParaXml(text: string, size = 20, bold = false): string {
   const lines = (text || "").split(/\r?\n/);
   return lines
     .map(
@@ -94,7 +94,7 @@ function threeColRowXml(
   c3: string,
   bold = false
 ): string {
-  return `<w:tr><w:trPr><w:trHeight w:val="250" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(c1, bold ? 17 : 19, bold))}${cellXml(w2, cellParaXml(c2, bold ? 17 : 19, bold))}${cellXml(w3, cellParaXml(c3, bold ? 17 : 19, bold))}</w:tr>`;
+  return `<w:tr><w:trPr><w:trHeight w:val="250" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(c1, 20, bold))}${cellXml(w2, cellParaXml(c2, 20, bold))}${cellXml(w3, cellParaXml(c3, 20, bold))}</w:tr>`;
 }
 
 function singleColRowXml(w: number, text: string, minH = 250): string {
@@ -132,7 +132,7 @@ export function sortProjectEntriesLatestFirst(entries: CvProjectEntry[]): CvProj
 function buildCvBodyXml(cv: CvData): string {
   let xml = "";
 
-  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("CURRICULUM VITAE", { size: 24 })}</w:p>`;
+  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("CURRICULUM VITAE", { size: 20, bold: true })}</w:p>`;
   xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="200" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("VSS  |  Vastushilpa Sangath LLP", { size: 20 })}</w:p>`;
 
   const personalPairs: Array<[string, string]> = [

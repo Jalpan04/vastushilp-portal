@@ -35,7 +35,7 @@ function makeRunXml(text: string, style: RunStyle = {}): string {
   const bXml = style.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : "";
   const iXml = style.italic ? `<w:i w:val="1"/><w:iCs w:val="1"/>` : "";
   const sXml = style.strike ? `<w:strike w:val="1"/>` : "";
-  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro" w:hAnsi="SF Pro" w:cs="SF Pro" w:eastAsia="SF Pro"/>${bXml}${iXml}${sXml}<w:outline w:val="0"/><w:color w:val="${INK}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl w:val="0"/><w:lang w:val="en-US"/><w14:textFill><w14:solidFill><w14:srgbClr w14:val="${INK_UPPER}"/></w14:solidFill></w14:textFill></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}${sXml}<w:outline w:val="0"/><w:color w:val="${INK}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl w:val="0"/><w:lang w:val="en-US"/><w14:textFill><w14:solidFill><w14:srgbClr w14:val="${INK_UPPER}"/></w14:solidFill></w14:textFill></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
 }
 
 function collectInlineRunsXml(node: Node, style: RunStyle = {}): string {
@@ -57,14 +57,7 @@ function collectInlineRunsXml(node: Node, style: RunStyle = {}): string {
     bold: style.bold || tag === "strong" || tag === "b" || tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4",
     italic: style.italic || tag === "em" || tag === "i",
     strike: style.strike || tag === "s" || tag === "strike" || tag === "del",
-    size:
-      tag === "h1"
-        ? 28
-        : tag === "h2"
-          ? 24
-          : tag === "h3"
-            ? 22
-            : style.size,
+    size: 20,
   };
   let out = "";
   el.childNodes.forEach((child) => {
@@ -193,15 +186,15 @@ function nodesToXml(container: Node, inherited: RunStyle = {}): string {
     } else if (tag === "h1" && !hasBlockDescendant(el)) {
       flushInline();
       const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 28 }), `w:before="200" w:after="120"`);
+      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="200" w:after="120"`);
     } else if (tag === "h2" && !hasBlockDescendant(el)) {
       flushInline();
       const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 24 }), `w:before="160" w:after="100"`);
+      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="160" w:after="100"`);
     } else if ((tag === "h3" || tag === "h4") && !hasBlockDescendant(el)) {
       flushInline();
       const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 22 }), `w:before="120" w:after="80"`);
+      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="120" w:after="80"`);
     } else if (hasBlockDescendant(el)) {
       flushInline();
       const nextStyle: RunStyle = {
@@ -249,7 +242,7 @@ function buildBodyInnerXml(data: MomDocData): string {
       ? data.externalAttendees.map((name) => makeCellParaXml(name)).join("")
       : makeCellParaXml("");
 
-  const titleXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="160"/><w:jc w:val="center"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 24 })}</w:p>`;
+  const titleXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="160"/><w:jc w:val="center"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 20, bold: true })}</w:p>`;
   const projectXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="400"/><w:jc w:val="center"/></w:pPr>${makeRunXml(`Project : ${data.projectName || ""}`, { size: 20 })}</w:p>`;
 
   const metaTableXml = `<w:tbl><w:tblPr><w:tblW w:w="10100" w:type="dxa"/><w:jc w:val="center"/><w:tblInd w:w="108" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:left w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:bottom w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:right w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideH w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideV w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2600"/><w:gridCol w:w="7500"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2600, makeCellParaXml("Venue :"))}${makeCellXml(7500, makeCellParaXml(data.venue || ""))}</w:tr><w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2600, makeCellParaXml("Date & Time :"))}${makeCellXml(7500, makeCellParaXml(data.dateTimeLabel || ""))}</w:tr></w:tbl>`;
