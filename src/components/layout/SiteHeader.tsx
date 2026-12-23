@@ -9,8 +9,8 @@ import { useSearch } from "@/components/providers/SearchProvider";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
-const WORK_PREFIXES = ["/forms/travel", "/forms/leave", "/forms/handover", "/forms/cv", "/forms/snag", "/forms/site-report", "/forms/project-report", "/forms/mom", "/formats", "/transmittals", "/drawings", "/signature", "/onboarding", "/internship", "/handbook", "/rooms"];
-const LIBRARY_PREFIXES = ["/documents", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
+const WORK_PREFIXES = ["/forms/travel", "/forms/leave", "/forms/handover", "/forms/cv", "/onboarding", "/internship", "/handbook", "/rooms"];
+const LIBRARY_PREFIXES = ["/documents", "/forms/snag", "/forms/site-report", "/forms/project-report", "/forms/mom", "/formats", "/transmittals", "/drawings", "/signature", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
 const SUBMISSIONS_PREFIXES = ["/forms/submissions"];
 
 interface NotificationItem {
