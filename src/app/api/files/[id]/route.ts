@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin, requireEmployee } from "@/lib/auth";
+import { getDb, logActivity } from "@/lib/db";
+import { storage } from "@/lib/storage";
+
+export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // Toggle bookmark for logged-in employee
+  const auth = await requireEmployee();
+  if (!auth.ok) return auth.response;
+  const { id } = await params;
+  const fileId = Number(id);
+  const db = getDb();
+
+  const existing = db.prepare("SELECT 1 FROM bookmarks WHERE user_id = ? AND file_id = ?").get(auth.user.id, fileId);
+  if (existing) {
+    db.prepare("DELETE FROM bookmarks WHERE user_id = ? AND file_id = ?").run(auth.user.id, fileId);
+    return NextResponse.json({ bookmarked: false });
+  }
+  db.prepare("INSERT OR IGNORE INTO bookmarks (user_id, file_id) VALUES (?, ?)").run(auth.user.id, fileId);
+  return NextResponse.json({ bookmarked: true });
+}
+
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin();
+  if (!auth.ok) return auth.response;
+  const { id } = await params;
+  const fileId = Number(id);
+  const db = getDb();
+  const row = db.prepare("SELECT id, title, storage_key FROM files WHERE id = ?").get(fileId) as
+    | { id: number; title: string; storage_key: string }
+    | undefined;
+  if (!row) return NextResponse.json({ error: "Not found." }, { status: 404 });
+
+  if (row.storage_key) storage.deleteFile(row.storage_key);
+  db.prepare("DELETE FROM files WHERE id = ?").run(fileId);
+  logActivity(auth.user, "delete", "file", fileId, `Deleted file "${row.title}"`);
+  return NextResponse.json({ ok: true });
+}
