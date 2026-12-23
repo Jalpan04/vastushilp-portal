@@ -15,14 +15,18 @@ interface SearchHit {
 
 const DEFAULT_SHORTCUTS: SearchHit[] = [
   { type: "Page", title: "Announcements", meta: "Home", href: "/" },
-  { type: "Page", title: "Onboarding & Guides", meta: "Intern & Staff", href: "/onboarding" },
-  { type: "Page", title: "Meetings", meta: "Schedule & Rooms", href: "/rooms" },
-  { type: "Page", title: "Studio Forms", meta: "Reimbursement, Leave, Handover, CV", href: "/forms" },
-  { type: "Page", title: "Curriculum Vitae (CV)", meta: "Edit & Export Studio CV", href: "/forms/cv" },
-  { type: "Page", title: "Studio Formats", meta: "Snag, MOM, Signature", href: "/formats" },
-  { type: "Page", title: "Architecture Documents", meta: "Documents", href: "/documents/architecture" },
-  { type: "Page", title: "Engineering Documents", meta: "Documents", href: "/documents/engineering" },
-  { type: "Page", title: "Software & AI", meta: "Documents", href: "/documents/software-ai" },
+  { type: "Page", title: "Travel & Reimbursement", meta: "Work", href: "/forms/travel" },
+  { type: "Page", title: "Leave Request", meta: "Work", href: "/forms/leave" },
+  { type: "Page", title: "Employee Handover", meta: "Work", href: "/forms/handover" },
+  { type: "Page", title: "CV", meta: "Work", href: "/forms/cv" },
+  { type: "Page", title: "Onboarding (Read Me)", meta: "Work", href: "/onboarding" },
+  { type: "Page", title: "Meetings", meta: "Work", href: "/rooms" },
+  { type: "Page", title: "Architecture", meta: "Library", href: "/documents/architecture" },
+  { type: "Page", title: "Engineering", meta: "Library", href: "/documents/engineering" },
+  { type: "Page", title: "Graphics & Communication", meta: "Library", href: "/documents/graphics" },
+  { type: "Page", title: "Software & AI", meta: "Library", href: "/documents/software-ai" },
+  { type: "Page", title: "Tenders", meta: "Library", href: "/documents/tenders" },
+  { type: "Page", title: "Misc", meta: "Library", href: "/documents/misc" },
 ];
 
 export function SearchDialog() {

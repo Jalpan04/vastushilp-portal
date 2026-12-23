@@ -65,7 +65,9 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
         pathname.startsWith("/forms/travel") ||
         pathname.startsWith("/forms/leave") ||
         pathname.startsWith("/forms/handover") ||
-        pathname.startsWith("/forms/cv")
+        pathname.startsWith("/forms/cv") ||
+        pathname.startsWith("/onboarding") ||
+        pathname.startsWith("/rooms")
       : l.href === "/formats"
       ? pathname === "/formats" ||
         pathname.startsWith("/forms/snag") ||
@@ -162,14 +164,14 @@ export const ONBOARDING_LINKS: SectionLink[] = [
 ];
 
 export const WORK_LINKS: SectionLink[] = [
-  { href: "/forms", label: "Forms" },
+  { href: "/forms", label: "Overview" },
   { href: "/formats", label: "Formats", staffOnly: true },
   { href: "/forms/submissions", label: "My Submissions", staffOnly: true },
   { href: "/transmittals", label: "Transmittals", staffOnly: true },
   { href: "/drawings", label: "Drawing Register", staffOnly: true },
 ];
 
-export const DOCUMENTS_LINKS: SectionLink[] = [
+export const LIBRARY_LINKS: SectionLink[] = [
   { href: "/documents/architecture", label: "Architecture", countCategories: ["standard", "reference", "lineweight"] },
   { href: "/documents/engineering", label: "Engineering", countCategories: ["quantity", "compliance", "graphic"] },
   {

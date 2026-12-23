@@ -37,45 +37,27 @@ const PORTAL_GROUPS: QuickGroup[] = [
   {
     title: "Work",
     items: [
-      {
-        href: "/forms",
-        label: "Forms",
-        keywords: "reimbursement travel food expense claim leave holiday sick casual wfh signature handover exit transfer keys server files",
-      },
-      {
-        href: "/formats",
-        label: "Formats",
-        keywords: "snag defect site inspection report weather workforce progress project summary milestone consultant mom minutes of meeting word docx email signature outlook gmail templates",
-        staffOnly: true,
-      },
+      { href: "/forms/travel", label: "Travel & Reimbursement", keywords: "travel food expense claim reimbursement" },
+      { href: "/forms/leave", label: "Leave Request", keywords: "leave holiday sick casual absence" },
+      { href: "/forms/handover", label: "Employee Handover", keywords: "handover exit transfer keys server files", staffOnly: true },
+      { href: "/forms/cv", label: "CV", keywords: "curriculum vitae resume profile export", staffOnly: true },
+      { href: "/onboarding", label: "Onboarding (Read Me)", keywords: "day 1 printer lan setup checklist readme" },
+      { href: "/rooms", label: "Meetings", keywords: "schedule meeting room calendar block" },
+      { href: "/formats", label: "Formats", keywords: "snag site report project report mom email signature", staffOnly: true },
       { href: "/forms/submissions", label: "My Submissions", keywords: "status revision history claims", staffOnly: true },
       { href: "/transmittals", label: "Transmittals", keywords: "drawings issue cover sheet", staffOnly: true },
       { href: "/drawings", label: "Drawing Register", keywords: "sheet number code reserve", staffOnly: true },
     ],
   },
   {
-    title: "Documents",
+    title: "Library",
     items: [
-      { href: "/documents/architecture", label: "Architecture", keywords: "archicad standards layers pen tables references lineweights" },
-      { href: "/documents/engineering", label: "Engineering", keywords: "quantity boq compliance nbc gdcr graphic standards" },
-      { href: "/documents/graphics", label: "Graphics & Communication", keywords: "visualization renders textures lighting presets" },
-      { href: "/documents/software-ai", label: "Software & AI", keywords: "software installers plugins prompts comfyui ai" },
-      { href: "/documents/tenders", label: "Tenders", keywords: "tenders bid boq packages", staffOnly: true },
-      { href: "/documents/misc", label: "Misc", keywords: "miscellaneous vendor printer directory" },
-    ],
-  },
-  {
-    title: "Meetings",
-    items: [
-      { href: "/rooms", label: "Schedule Meeting & Room", keywords: "schedule meeting room calendar block" },
-    ],
-  },
-  {
-    title: "Onboarding",
-    items: [
-      { href: "/onboarding", label: "Onboarding Checklist", keywords: "day 1 printer lan setup" },
-      { href: "/internship", label: "Internship Format", keywords: "intern joining log portfolio" },
-      { href: "/handbook", label: "Employee Handbook", keywords: "policy hr leave rules", staffOnly: true },
+      { href: "/documents/architecture", label: "Architecture", keywords: "archicad standards documentation 3d modelling shortcuts template drawing list transmittal gfc site visit snaglist mom" },
+      { href: "/documents/engineering", label: "Engineering", keywords: "mom boq terms of contract vendor list data sheets rds" },
+      { href: "/documents/graphics", label: "Graphics & Communication", keywords: "graphics standards project report keynote instagram automated email company profile" },
+      { href: "/documents/software-ai", label: "Software & AI", keywords: "github file folder setup nbc chatbot archicad inspection plugin prompt bank" },
+      { href: "/documents/tenders", label: "Tenders", keywords: "documents to apply experience certificate cv green rating project list", staffOnly: true },
+      { href: "/documents/misc", label: "Misc", keywords: "email signature miscellaneous" },
     ],
   },
 ];
@@ -90,7 +72,7 @@ export function QuickNavDrawer({
   role: Role;
 }) {
   const [query, setQuery] = useState("");
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ Work: true, Documents: true });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ Work: true, Library: true });
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {

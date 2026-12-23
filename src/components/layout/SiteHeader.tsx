@@ -9,9 +9,8 @@ import { useSearch } from "@/components/providers/SearchProvider";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
-const ONBOARDING_PREFIXES = ["/onboarding", "/internship", "/handbook"];
-const WORK_PREFIXES = ["/forms", "/formats", "/transmittals", "/drawings", "/signature"];
-const DOCUMENTS_PREFIXES = ["/documents", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
+const WORK_PREFIXES = ["/forms", "/formats", "/transmittals", "/drawings", "/signature", "/onboarding", "/internship", "/handbook", "/rooms"];
+const LIBRARY_PREFIXES = ["/documents", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
 
 interface NotificationItem {
   id: string;
@@ -389,27 +388,18 @@ export function SiteHeader() {
   );
 
   const navItems: HeaderNavItem[] =
-    role === "guest"
+    role === "admin"
       ? [
           { href: "/", label: "Home" },
-          { href: "/onboarding", label: "Onboarding", prefixes: ONBOARDING_PREFIXES },
-          { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
-          { href: "/rooms", label: "Meetings" },
+          { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
+          { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+          { href: "/admin", label: "Console", admin: true },
         ]
-      : role === "admin"
-        ? [
-            { href: "/", label: "Home" },
-            { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
-            { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
-            { href: "/rooms", label: "Meetings" },
-            { href: "/admin", label: "Console", admin: true },
-          ]
-        : [
-            { href: "/", label: "Home" },
-            { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
-            { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
-            { href: "/rooms", label: "Meetings" },
-          ];
+      : [
+          { href: "/", label: "Home" },
+          { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
+          { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+        ];
 
   return (
     <>

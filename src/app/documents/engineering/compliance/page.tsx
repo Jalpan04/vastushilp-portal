@@ -11,7 +11,7 @@ export default function EngineeringCompliancePage() {
         </Link>
       </div>
       <div className="page-header">
-        <h1 className="page-title">Compliance</h1>
+        <h1 className="page-title">Data Sheets</h1>
       </div>
       <FileLibraryView category="compliance" />
     </div>

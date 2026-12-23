@@ -11,7 +11,7 @@ export default function EngineeringQuantityPage() {
         </Link>
       </div>
       <div className="page-header">
-        <h1 className="page-title">Quantity</h1>
+        <h1 className="page-title">BOQ</h1>
       </div>
       <FileLibraryView category="quantity" />
     </div>
