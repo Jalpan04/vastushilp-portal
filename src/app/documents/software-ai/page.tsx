@@ -49,6 +49,16 @@ export default function SoftwareAiPage() {
             <ArrowDown size={16} strokeWidth={1.65} className="form-hub-arrow" />
           </div>
         </Link>
+
+        <Link href="/documents/software-ai/gemini-styles" className="card card-interactive form-hub-card">
+          <h2 style={{ fontSize: "1.4rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+            Gemini Render Styles
+          </h2>
+          <div className="row-between">
+            <span className="tabular muted text-xs">Open</span>
+            <ArrowDown size={16} strokeWidth={1.65} className="form-hub-arrow" />
+          </div>
+        </Link>
       </div>
     </div>
   );

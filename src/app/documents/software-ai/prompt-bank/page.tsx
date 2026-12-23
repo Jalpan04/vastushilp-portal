@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, Download, ExternalLink } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
 
 interface PromptItem {
@@ -134,25 +134,6 @@ Also, redline or circle with a red circle the issues on the PDFs.`,
   },
 ];
 
-const SHARED_STYLES = [
-  {
-    title: "Bhalka — Dining",
-    url: "https://gemini.google.com/shared-style/3755e5f0-ec7f-4811-8a67-bdc15b323853.wISCvRLY22yQc7IQCnjjMw",
-  },
-  {
-    title: "Bhalka — Nighttime",
-    url: "https://gemini.google.com/shared-style/45a7583d-b6c7-4877-a937-47e64d7a2cce.mKK6omQJ6SmsxfXDozVmYA",
-  },
-  {
-    title: "Bhalka — Daytime Exterior",
-    url: "https://gemini.google.com/shared-style/190e1ba7-2c40-4b32-a607-36a580f9c622.hkDtSMgDfhMap2Z5fxVtmw",
-  },
-  {
-    title: "Foyer — Interior Daytime",
-    url: "https://gemini.google.com/shared-style/896d171f-663c-461c-a477-82500367490d.Vi8chX_UL9b89q9c0o8xCA",
-  },
-];
-
 export default function PromptBankPage() {
   const [filter, setFilter] = useState<"All" | "Rendering" | "Drawing QA">("All");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -192,18 +173,15 @@ export default function PromptBankPage() {
         </div>
       </div>
 
-      <div className="stack-lg" style={{ marginBottom: 40 }}>
+      <div className="stack-lg">
         {visible.map((item) => {
           const isCopied = copiedId === item.id;
           return (
             <section key={item.id} className="card stack-md" style={{ padding: 24 }}>
               <div className="row-between" style={{ gap: 12 }}>
-                <div className="row" style={{ gap: 10 }}>
-                  <h2 style={{ fontSize: "1.1rem", fontWeight: 500, letterSpacing: "-0.01em" }}>
-                    {item.title}
-                  </h2>
-                  <span className="badge">{item.category}</span>
-                </div>
+                <h2 style={{ fontSize: "1.1rem", fontWeight: 500, letterSpacing: "-0.01em" }}>
+                  {item.title}
+                </h2>
                 <button
                   type="button"
                   className="btn btn-hairline btn-sm"
@@ -236,25 +214,6 @@ export default function PromptBankPage() {
           );
         })}
       </div>
-
-      <section className="stack-sm">
-        <h2 className="section-label">Shared Gemini Render Styles</h2>
-        <div className="grid-2">
-          {SHARED_STYLES.map((style) => (
-            <a
-              key={style.title}
-              href={style.url}
-              target="_blank"
-              rel="noreferrer"
-              className="card card-interactive row-between"
-              style={{ padding: "16px 20px" }}
-            >
-              <span style={{ fontWeight: 500 }}>{style.title}</span>
-              <ExternalLink size={14} strokeWidth={1.65} className="muted" />
-            </a>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

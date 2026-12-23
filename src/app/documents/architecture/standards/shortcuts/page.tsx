@@ -7,7 +7,7 @@ import { BackLink } from "@/components/ui/BackLink";
 interface ShortcutRow {
   command: string;
   shortcut: string;
-  procedure: string;
+  procedure?: string;
 }
 
 interface ShortcutGroup {
@@ -16,120 +16,117 @@ interface ShortcutGroup {
 }
 
 const XML_SCHEMES = [
-  { id: 115, title: "Aniruddha Shortcuts", filename: "VSC_Aniruddha_Shortcuts.xml" },
-  { id: 116, title: "Pranchal Shortcuts", filename: "VSC_PRANCHAL.xml" },
-  { id: 117, title: "Saurav Shortcuts", filename: "VSC_Saurav.xml" },
-  { id: 118, title: "Ritika Shortcuts", filename: "VSS_Ritika.xml" },
+  { id: 115, title: "Aniruddha", filename: "VSC_Aniruddha_Shortcuts.xml" },
+  { id: 116, title: "Pranchal", filename: "VSC_PRANCHAL.xml" },
+  { id: 117, title: "Saurav", filename: "VSC_Saurav.xml" },
+  { id: 118, title: "Ritika", filename: "VSS_Ritika.xml" },
 ];
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     category: "Drawing & Modeling",
     rows: [
-      { command: "Text", shortcut: "T", procedure: "Text Tool" },
-      { command: "Fill", shortcut: "'", procedure: "Fill Tool" },
-      { command: "Line", shortcut: "V", procedure: "Line Tool" },
-      { command: "Arc / Circle", shortcut: "1", procedure: "Arc / Circle Tool" },
-      { command: "Polyline", shortcut: "2", procedure: "Polyline Tool" },
-      { command: "Spline", shortcut: "3", procedure: "Spline Tool" },
-      { command: "Dimension", shortcut: "M", procedure: "Dimension Tool" },
-      { command: "Wall", shortcut: "9", procedure: "Wall Tool" },
-      { command: "Column", shortcut: "L", procedure: "Column Tool" },
-      { command: "Beam", shortcut: "B", procedure: "Beam Tool" },
-      { command: "Slab", shortcut: "U", procedure: "Slab Tool" },
-      { command: "Window", shortcut: "W", procedure: "Window Tool" },
-      { command: "Door", shortcut: "D", procedure: "Door Tool" },
-      { command: "Zone", shortcut: "opt '", procedure: "Zone Tool" },
+      { command: "Text", shortcut: "T" },
+      { command: "Fill", shortcut: "'" },
+      { command: "Line", shortcut: "V" },
+      { command: "Arc / Circle", shortcut: "1" },
+      { command: "Polyline", shortcut: "2" },
+      { command: "Spline", shortcut: "3" },
+      { command: "Dimension", shortcut: "M" },
+      { command: "Wall", shortcut: "9" },
+      { command: "Column", shortcut: "L" },
+      { command: "Beam", shortcut: "B" },
+      { command: "Slab", shortcut: "U" },
+      { command: "Window", shortcut: "W" },
+      { command: "Door", shortcut: "D" },
+      { command: "Zone", shortcut: "opt '" },
     ],
   },
   {
     category: "Selection",
     rows: [
-      { command: "Selection", shortcut: "X", procedure: "Activates the selection mode" },
-      { command: "Marquee", shortcut: "0 (zero)", procedure: "Draws a marquee for selection (thick marquee selects all floors)" },
-      { command: "Quick Sel'n / Magnet Toggle", shortcut: "Spacebar", procedure: "Temporarily enables/disables selection of elements by their surfaces" },
-      { command: "Select Elements", shortcut: "⌘ opt A", procedure: "Find & Select" },
-      { command: "Highlight Toggle", shortcut: "TAB", procedure: "Toggles among overlapping elements with Highlight (selection or element input)" },
-      { command: "Element Snap Toggle", shortcut: "Spacebar", procedure: "When element snap is on: toggles among moving element's snappable points" },
-      { command: "Switch Geometry Methods", shortcut: "G", procedure: "Switches among the Geometry Methods in the Info Box" },
-      { command: "Switch Construction Methods", shortcut: "⌥C", procedure: "Switches among the Construction Methods in the Info Box" },
+      { command: "Selection Mode", shortcut: "X" },
+      { command: "Marquee", shortcut: "0", procedure: "Thick marquee selects all floors" },
+      { command: "Quick Sel'n / Magnet", shortcut: "Space", procedure: "Toggle selection by surface" },
+      { command: "Find & Select", shortcut: "⌘ opt A" },
+      { command: "Highlight Toggle", shortcut: "TAB", procedure: "Cycle overlapping elements" },
+      { command: "Element Snap Toggle", shortcut: "Space", procedure: "Cycle snappable points" },
+      { command: "Geometry Methods", shortcut: "G", procedure: "Switch Info Box geometry" },
+      { command: "Construction Methods", shortcut: "⌥C", procedure: "Switch Info Box construction" },
     ],
   },
   {
     category: "Editing",
     rows: [
-      { command: "Element Selection Settings", shortcut: "S or ⌘T", procedure: "Brings up the selection settings dialogue box" },
-      { command: "Drag", shortcut: "M or ⌘M", procedure: "Drags the selected items" },
-      { command: "Rotate", shortcut: "R or =", procedure: "Rotates the selected items" },
-      { command: "Mirror", shortcut: "7", procedure: "Mirrors the selected items" },
-      { command: "Fillet / Chamfer", shortcut: "8", procedure: "Applies a fillet or chamfer to the selected element(s)" },
-      { command: "Intersect", shortcut: "⌘J", procedure: "Stretches or shrinks the selected lines/arcs or walls until the intersection point" },
-      { command: "Explode", shortcut: "⌘=", procedure: "Explodes elements" },
-      { command: "Adjust", shortcut: "⌘-", procedure: "Adjusts the selected items to a line or other item" },
-      { command: "Trim", shortcut: "⌘ Click", procedure: "If no selection: trims the clicked part of an element beyond the endpoint or intersection point" },
-      { command: "Offset", shortcut: "O", procedure: "Offsets selected element(s)" },
-      { command: "Group", shortcut: "⌘G", procedure: "Creates a new group with the selected items" },
-      { command: "Ungroup", shortcut: "⌘U", procedure: "Removes the effect of the last group command on the selected items" },
-      { command: "Suspend Groups On/Off", shortcut: "opt G", procedure: "Toggle suspension of group" },
-      { command: "Bring to Front", shortcut: "⌘F", procedure: "Brings the selected items to front" },
-      { command: "Send to Back", shortcut: "⌘B", procedure: "Sends the selected items to back" },
-      { command: "Pick Up Parameters", shortcut: "Alt", procedure: "Pick an element's parameters to be the default" },
-      { command: "Delete / Cancel Input", shortcut: "Backspace", procedure: "During input: cancel the operation; otherwise deletes the selected item(s)" },
-      { command: "Inject Parameters", shortcut: "opt ⌘", procedure: "Inject the default parameters into an element" },
-      { command: "Magic Wand", shortcut: "Spacebar", procedure: "Activate the Magic Wand tool on the fly with other tools" },
-      { command: "Delete Elements", shortcut: "Delete", procedure: "Delete selected elements" },
-      { command: "Multiply", shortcut: "⌘D", procedure: "Multiplies in various ways (copy and array)" },
-      { command: "Cursor Snap Variants", shortcut: "⌥Q", procedure: "Switches among Cursor Snap Variants" },
-      { command: "Nudge", shortcut: "⌘ Arrow Keys", procedure: "Nudge up, down, left, right" },
-      { command: "Stretch", shortcut: "ctrl S", procedure: "Stretches the selected (covered) corners/ends" },
-      { command: "Nudge Fast", shortcut: "opt ⌘ Arrow Keys", procedure: "Nudge up, down, left, right (large step)" },
+      { command: "Selection Settings", shortcut: "S / ⌘T" },
+      { command: "Drag", shortcut: "M / ⌘M" },
+      { command: "Rotate", shortcut: "R / =" },
+      { command: "Mirror", shortcut: "7" },
+      { command: "Fillet / Chamfer", shortcut: "8" },
+      { command: "Intersect", shortcut: "⌘J", procedure: "Stretch/shrink to intersection" },
+      { command: "Explode", shortcut: "⌘=" },
+      { command: "Adjust", shortcut: "⌘-", procedure: "Extend/trim to line" },
+      { command: "Trim", shortcut: "⌘ Click", procedure: "Trim clicked segment" },
+      { command: "Offset", shortcut: "O" },
+      { command: "Group / Ungroup", shortcut: "⌘G / ⌘U" },
+      { command: "Suspend Groups", shortcut: "opt G" },
+      { command: "Bring to Front", shortcut: "⌘F" },
+      { command: "Send to Back", shortcut: "⌘B" },
+      { command: "Pick Up Parameters", shortcut: "Alt" },
+      { command: "Inject Parameters", shortcut: "opt ⌘" },
+      { command: "Magic Wand", shortcut: "Space", procedure: "Activate on the fly" },
+      { command: "Delete / Cancel", shortcut: "Backspace" },
+      { command: "Delete Elements", shortcut: "Delete" },
+      { command: "Multiply (Array)", shortcut: "⌘D" },
+      { command: "Cursor Snap Variants", shortcut: "⌥Q" },
+      { command: "Stretch", shortcut: "ctrl S" },
+      { command: "Nudge", shortcut: "⌘ Arrows" },
+      { command: "Nudge Fast", shortcut: "opt ⌘ Arrows" },
     ],
   },
   {
     category: "Exploring",
     rows: [
-      { command: "Zoom Extents", shortcut: "—", procedure: "Fits all contents in 2D window (plan, section, elevation, detail, or worksheet)" },
-      { command: "Go Up / Down a Story", shortcut: "F1 / F2", procedure: "Navigates up or down one story" },
-      { command: "Show Plan Window", shortcut: "⌘2", procedure: "Brings the plan window to front" },
-      { command: "Selected 3D", shortcut: "⌘4", procedure: "Shows selected or Marqueed 3D" },
-      { command: "All 3D", shortcut: "⌘3", procedure: "Shows All 3D (with respective filtered & cut plane setting)" },
-      { command: "Orbit", shortcut: "⌘5", procedure: "Activates orbiting of model in 3D window" },
-      { command: "Walk", shortcut: "⌘6", procedure: "Enables walk-through in 3D window" },
-      { command: "Zoom", shortcut: "Z", procedure: "Zoom by dragging a window" },
-      { command: "Cancel Operation", shortcut: "Esc", procedure: "Cancel input, remove guide lines, deselect items/Marquee, or switch to Arrow tool" },
-      { command: "Layers...", shortcut: "⌘1", procedure: "Layer control dialogue box" },
-      { command: "Measure", shortcut: "D or ctrl D", procedure: "Measure distance, cumulative distance, angle, and area onscreen" },
-      { command: "Element Information", shortcut: "Ctrl E (Alt E Win)", procedure: "Opens Element Information palette" },
-      { command: "Trace On/Off", shortcut: "F4", procedure: "Toggles Trace reference On/Off" },
+      { command: "Go Up / Down Story", shortcut: "F1 / F2" },
+      { command: "Show Plan Window", shortcut: "⌘2" },
+      { command: "Selected 3D", shortcut: "⌘4", procedure: "Show selected / Marqueed 3D" },
+      { command: "All 3D", shortcut: "⌘3" },
+      { command: "Orbit", shortcut: "⌘5" },
+      { command: "Walk", shortcut: "⌘6" },
+      { command: "Zoom Window", shortcut: "Z" },
+      { command: "Cancel / Deselect", shortcut: "Esc", procedure: "Cancel, clear guides, Arrow tool" },
+      { command: "Layers Dialogue", shortcut: "⌘1" },
+      { command: "Measure", shortcut: "D / ctrl D", procedure: "Distance, angle, area" },
+      { command: "Element Information", shortcut: "Ctrl E", procedure: "Alt E on Windows" },
+      { command: "Trace On / Off", shortcut: "F4" },
     ],
   },
   {
     category: "Palettes",
     rows: [
-      { command: "Info Box Palette", shortcut: "opt I", procedure: "Show/hide Info Box palette" },
-      { command: "Favorites", shortcut: "F", procedure: "Show/hide Favorites palette" },
-      { command: "Navigator", shortcut: "N", procedure: "Show/hide Navigator" },
-      { command: "Previous Tool in Toolbox", shortcut: "PageUp", procedure: "Activates the tool located above the currently active tool in the Classic Toolbox" },
-      { command: "Next Tool in Toolbox", shortcut: "PageDown", procedure: "Activates the tool located below the currently active tool in the Classic Toolbox" },
+      { command: "Info Box Palette", shortcut: "opt I" },
+      { command: "Favorites", shortcut: "F" },
+      { command: "Navigator", shortcut: "N" },
+      { command: "Prev Tool in Toolbox", shortcut: "PageUp" },
+      { command: "Next Tool in Toolbox", shortcut: "PageDown" },
     ],
   },
   {
     category: "Attributes",
     rows: [
-      { command: "Layers...", shortcut: "⌘1", procedure: "Layer setting dialogue box" },
-      { command: "Composites...", shortcut: "Alt C", procedure: "Composite setting dialogue box" },
-      { command: "Zone Categories...", shortcut: "Alt Z", procedure: "Zone category setting dialogue box" },
-      { command: "Pens & Colors...", shortcut: "Alt P", procedure: "Pensets & colors" },
-      { command: "Fill Types...", shortcut: "Alt F", procedure: "Opens Fill Type settings" },
+      { command: "Layers", shortcut: "⌘1" },
+      { command: "Composites", shortcut: "Alt C" },
+      { command: "Zone Categories", shortcut: "Alt Z" },
+      { command: "Pens & Colors", shortcut: "Alt P" },
+      { command: "Fill Types", shortcut: "Alt F" },
     ],
   },
   {
     category: "Rendering",
     rows: [
-      { command: "Previous Tool in Toolbox", shortcut: "PageUp", procedure: "Activates the tool located above the currently active tool in the Classic Toolbox" },
-      { command: "Next Tool in Toolbox", shortcut: "PageDown", procedure: "Activates the tool located below the currently active tool in the Classic Toolbox" },
-      { command: "Rendering Settings...", shortcut: "Alt F7", procedure: "Opens Rendering Settings dialogue box" },
-      { command: "Render the Scene", shortcut: "F7", procedure: "Renders the current scene of 3D window" },
+      { command: "Rendering Settings", shortcut: "Alt F7" },
+      { command: "Render Scene", shortcut: "F7" },
+      { command: "Prev / Next Tool", shortcut: "PgUp / PgDn" },
     ],
   },
 ];
@@ -151,7 +148,7 @@ export default function ArchicadShortcutsPage() {
               (r) =>
                 r.command.toLowerCase().includes(q) ||
                 r.shortcut.toLowerCase().includes(q) ||
-                r.procedure.toLowerCase().includes(q)
+                (r.procedure || "").toLowerCase().includes(q)
             )
           : g.rows,
       }))
@@ -168,104 +165,142 @@ export default function ArchicadShortcutsPage() {
         </a>
       </div>
 
-      <section style={{ marginBottom: 40 }} className="stack-sm">
-        <h2 className="section-label">Shortcut Schemes (.xml)</h2>
-        <div className="grid-2">
+      {/* Compact single-row XML scheme downloads */}
+      <section style={{ marginBottom: 24 }}>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="section-label" style={{ marginRight: 6 }}>XML Schemes</span>
           {XML_SCHEMES.map((scheme) => (
             <a
               key={scheme.id}
               href={`/api/files/${scheme.id}/download`}
               download={scheme.filename}
-              className="card card-interactive row-between"
-              style={{ padding: "18px 20px" }}
+              className="btn btn-hairline btn-sm"
+              style={{ gap: 8 }}
             >
-              <div>
-                <div style={{ fontWeight: 500 }}>{scheme.title}</div>
-                <div className="tabular muted text-xs">{scheme.filename}</div>
-              </div>
-              <div className="row" style={{ gap: 8 }}>
-                <span className="file-ext-tag">XML</span>
-                <Download size={15} strokeWidth={1.65} className="muted" />
-              </div>
+              <span>{scheme.title}</span>
+              <span className="tabular muted text-xs">.xml</span>
+              <Download size={13} strokeWidth={1.65} className="muted" />
             </a>
           ))}
         </div>
       </section>
 
-      <section className="stack-md">
-        <div className="section-head">
-          <div className="filter-bar">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`filter-chip ${catFilter === c ? "active" : ""}`}
-                onClick={() => setCatFilter(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="input-search-wrap" style={{ position: "relative" }}>
-            <Search size={14} strokeWidth={1.65} className="input-search-icon" />
-            <input
-              type="text"
-              className="input-box"
-              style={{ width: 220, paddingRight: query ? 28 : undefined }}
-              placeholder="Filter commands or keys..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-icon"
-                aria-label="Clear filter"
-                onClick={() => setQuery("")}
-                style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)" }}
-              >
-                <X size={13} strokeWidth={1.65} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="stack-lg">
-          {filteredGroups.map((group) => (
-            <div key={group.category} className="stack-xs">
-              <h2 className="section-label">{group.category}</h2>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: "26%" }}>Command Name</th>
-                      <th style={{ width: "18%" }}>Shortcut</th>
-                      <th>Command Procedure</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.rows.map((r) => (
-                      <tr key={`${group.category}-${r.command}-${r.shortcut}`}>
-                        <td className="cell-sans" style={{ fontWeight: 500 }}>{r.command}</td>
-                        <td>
-                          <span className="file-ext-tag" style={{ textTransform: "none" }}>
-                            {r.shortcut}
-                          </span>
-                        </td>
-                        <td className="cell-sans muted">{r.procedure}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+      <div className="section-head" style={{ marginBottom: 20 }}>
+        <div className="filter-bar">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`filter-chip ${catFilter === c ? "active" : ""}`}
+              onClick={() => setCatFilter(c)}
+            >
+              {c}
+            </button>
           ))}
         </div>
-
-        <div className="muted text-xs" style={{ paddingTop: 8 }}>
-          Note from studio sheet: Merge / Fill consolidation.
+        <div className="input-search-wrap" style={{ position: "relative" }}>
+          <Search size={14} strokeWidth={1.65} className="input-search-icon" />
+          <input
+            type="text"
+            className="input-box"
+            style={{ width: 220, paddingRight: query ? 28 : undefined }}
+            placeholder="Filter commands or keys..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              aria-label="Clear filter"
+              onClick={() => setQuery("")}
+              style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)" }}
+            >
+              <X size={13} strokeWidth={1.65} />
+            </button>
+          )}
         </div>
-      </section>
+      </div>
+
+      {/* Dense 2-column Swiss cheat sheet */}
+      <div
+        style={{
+          columnCount: filteredGroups.length === 1 ? 1 : 2,
+          columnGap: 20,
+        }}
+      >
+        {filteredGroups.map((group) => (
+          <section
+            key={group.category}
+            className="card"
+            style={{
+              breakInside: "avoid",
+              pageBreakInside: "avoid",
+              marginBottom: 20,
+              padding: "16px 20px",
+            }}
+          >
+            <div
+              className="row-between"
+              style={{
+                paddingBottom: 10,
+                marginBottom: 6,
+                borderBottom: "1px solid var(--hairline)",
+              }}
+            >
+              <h2 className="section-label" style={{ margin: 0, color: "var(--ink)" }}>
+                {group.category}
+              </h2>
+              <span className="tabular muted text-xs">{group.rows.length}</span>
+            </div>
+
+            <div>
+              {group.rows.map((r, idx) => (
+                <div
+                  key={`${group.category}-${r.command}-${idx}`}
+                  className="row-between"
+                  style={{
+                    padding: "8px 0",
+                    gap: 12,
+                    borderBottom: idx === group.rows.length - 1 ? "none" : "1px solid var(--hairline)",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.9375rem", fontWeight: 500, color: "var(--ink)", lineHeight: 1.25 }}>
+                      {r.command}
+                    </div>
+                    {r.procedure && (
+                      <div className="muted text-xs" style={{ marginTop: 2, lineHeight: 1.3 }}>
+                        {r.procedure}
+                      </div>
+                    )}
+                  </div>
+                  <kbd
+                    style={{
+                      flexShrink: 0,
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "0.875rem",
+                      fontWeight: 600,
+                      color: "var(--ink)",
+                      background: "var(--surface)",
+                      border: "1px solid var(--hairline-strong)",
+                      padding: "4px 10px",
+                      lineHeight: 1.2,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {r.shortcut}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="muted text-xs" style={{ paddingTop: 4 }}>
+        Note from studio sheet: Merge / Fill consolidation.
+      </div>
     </div>
   );
 }
