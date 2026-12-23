@@ -1,0 +1,135 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { getDb } from "./db";
+import { hashSessionToken } from "./crypto";
+
+export type Role = "guest" | "employee" | "admin";
+
+export interface SessionUser {
+  id: number;
+  email: string;
+  name: string;
+  designation: string;
+  phone: string;
+  credentials: string;
+  role: "employee" | "admin";
+  last_seen_at: string | null;
+}
+
+export interface SessionContext {
+  role: Role;
+  user: SessionUser | null;
+}
+
+export const SESSION_COOKIE = "sangath_session";
+const SESSION_TTL_DAYS = 14;
+
+export function createSession(userId: number): { token: string; expiresAt: string } {
+  const db = getDb();
+  const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashSessionToken(token);
+  const expires = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000).toISOString();
+
+  db.prepare(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)"
+  ).run(tokenHash, userId, expires);
+
+  db.prepare("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?").run(userId);
+  return { token, expiresAt: expires };
+}
+
+export function destroySessionByToken(token: string | undefined): void {
+  if (!token) return;
+  const db = getDb();
+  db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashSessionToken(token));
+}
+
+export function attachSessionCookie(res: NextResponse, token: string, expiresAt: string): void {
+  res.cookies.set({
+    name: SESSION_COOKIE,
+    value: token,
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    expires: new Date(expiresAt),
+  });
+}
+
+export function clearSessionCookie(res: NextResponse): void {
+  res.cookies.set({
+    name: SESSION_COOKIE,
+    value: "",
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+export async function getSession(): Promise<SessionContext> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!raw) return { role: "guest", user: null };
+
+  const db = getDb();
+  const tokenHash = hashSessionToken(raw);
+  const row = db
+    .prepare(
+      `SELECT u.id, u.email, u.name, u.designation, u.phone, u.credentials, u.role, u.last_seen_at, s.expires_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ? AND u.active = 1`
+    )
+    .get(tokenHash) as (SessionUser & { expires_at: string }) | undefined;
+
+  if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+    return { role: "guest", user: null };
+  }
+
+  return {
+    role: row.role,
+    user: {
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      designation: row.designation,
+      phone: row.phone,
+      credentials: row.credentials,
+      role: row.role,
+      last_seen_at: row.last_seen_at,
+    },
+  };
+}
+
+export async function requireEmployee(): Promise<
+  { ok: true; user: SessionUser; role: "employee" | "admin" } | { ok: false; response: NextResponse }
+> {
+  const session = await getSession();
+  if (!session.user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Sign in with your studio email to access this resource." }, { status: 401 }),
+    };
+  }
+  return { ok: true, user: session.user, role: session.user.role };
+}
+
+export async function requireAdmin(): Promise<
+  { ok: true; user: SessionUser } | { ok: false; response: NextResponse }
+> {
+  const session = await getSession();
+  if (!session.user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
+    };
+  }
+  if (session.user.role !== "admin") {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Admin permission required." }, { status: 403 }),
+    };
+  }
+  return { ok: true, user: session.user };
+}
