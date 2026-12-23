@@ -8,12 +8,13 @@ Official studio standard for all **Vastushilpa Sangath LLP** documents — Word 
 
 | Property | Millimeters | Points | Word OOXML (Twips / DXA) | CSS (`print.css`) |
 | --- | --- | --- | --- | --- |
-| **Paper Size** | `210 × 297 mm` (A4 Portrait) | `595 × 842 pt` | `w:w="11900" w:h="16840"` | `size: A4 portrait;` |
-| **Page Edge -> Outer Red Border** | `4.34 mm` (all 4 sides) | `12.3 pt` | `posOffset="156210"` EMU | `@page { margin: 4.34mm; }` |
-| **Content Left / Right Margin** | `15.87 mm` from page edge | `45.0 pt` | `w:left="900" w:right="900"` | `padding: 0 11.53mm;` (inside border) |
-| **Content Top Margin** | `30.87 mm` from page top | `87.5 pt` | `w:top="1750"` | `.vss-print-header-space { height: 26.5mm; }` |
-| **Content Bottom Margin** | `21.17 mm` from page bottom | `60.0 pt` | `w:bottom="1200"` | `.vss-print-footer-space { height: 18mm; }` |
-| **Printable Content Width** | `178.26 mm` | `505.0 pt` | `10100 dxa` | `100%` inside `11.53mm` padding |
+| **Paper Size** | `210 × 297 mm` (A4 Portrait) | `595.3 × 841.9 pt` | `w:w="11906" w:h="16838"` | `size: A4 portrait;` |
+| **Top Margin** | `30 mm` (`3 cm`) | `85.0 pt` | `w:top="1701"` | `.vss-print-header-space { height: 26mm; }` (inside `4mm` `@page`) |
+| **Bottom Margin** | `20 mm` (`2 cm`) | `56.7 pt` | `w:bottom="1134"` | `.vss-print-footer-space { height: 16mm; }` (inside `4mm` `@page`) |
+| **Left & Right Margins** | `15 mm` each | `42.5 pt` | `w:left="850" w:right="850"` | `padding: 0 11mm;` (inside `4mm` `@page`) |
+| **Header from Top** | `10 mm` (`1 cm`) | `28.3 pt` | `w:header="567"` | `.vss-print-frame-inner { padding-top: 4mm; }` (`4+2+4=10mm`) |
+| **Footer from Bottom** | `12 mm` | `34.0 pt` | `w:footer="680"` | `.vss-print-frame-inner { padding-bottom: 6mm; }` (`4+2+6=12mm`) |
+| **Content Width** | `180 mm` (`18 cm`) | `510.2 pt` | `10205 dxa` | `100%` inside `11mm` padding |
 
 ---
 
@@ -36,11 +37,11 @@ Every page of every VSS document — including multi-page continuations and shor
 
 | Layer | Distance from Page Edge | Stroke Width | Style & Color | Word OOXML (`header1.xml`) | CSS (`print.css`) |
 | --- | --- | --- | --- | --- | --- |
-| **Outer Border** | `4.34 mm` (`12.3 pt`) | `0.8 pt` | Solid `#a8424d` | `570.7pt × 817.3pt` rect (`ln w="10605"`) | `.vss-print-frame { border: 0.8pt solid #a8424d; padding: 4.5pt; }` |
-| **Gap Between Lines** | `1.59 mm` (`4.5 pt`) | — | White space | `16.8pt - 12.3pt = 4.5pt` | `padding: 4.5pt;` |
-| **Inner Border** | `5.93 mm` (`16.8 pt`) | `0.8 pt` | Solid `#a8424d` | `561.8pt × 808.4pt` rect (`ln w="10605"`) | `.vss-print-frame-inner { border: 0.8pt solid #a8424d; }` |
+| **Outer Line** | `4 mm` from all 4 edges | `1 pt` | Solid `#a8424d` | `posOffset="144000"`, `202×289 mm` (`7272000×10404000` EMU), `ln w="12700"` | `@page { margin: 4mm; }` + `.vss-print-frame { border: 1pt solid #a8424d; padding: 2mm; }` |
+| **White Gap** | `2 mm` between lines | — | Clean white gap | `6mm - 4mm = 2mm` | `padding: 2mm;` |
+| **Inner Line** | `6 mm` from all 4 edges | `1 pt` | Solid `#a8424d` | `posOffset="216000"`, `198×285 mm` (`7128000×10260000` EMU), `ln w="12700"` | `.vss-print-frame-inner { border: 1pt solid #a8424d; }` |
 
-- **Why Word uses header rectangles instead of `w:pgBorders`:** Word's built-in `w:pgBorders w:val="double"` enforces a narrow hardcoded line gap. Two anchored vector rectangles inside `word/header1.xml` guarantee the exact `4.5pt` gap on every page.
+- **Why Word uses header rectangles instead of `w:pgBorders`:** Word's built-in `w:pgBorders w:val="double"` enforces a narrow hardcoded line gap. Two anchored vector rectangles inside `word/header1.xml` guarantee the exact `2 mm` gap on every page.
 - **Why PDF print uses `position: fixed`:** Inside `@media print`, `.vss-print-frame` is `position: fixed; inset: 0;` (with `transform`/`will-change`/`animation` cleared on `.app-shell` and `.page-transition`), repeating the closed 4-sided double border on every A4 page automatically.
 
 ---
@@ -49,16 +50,16 @@ Every page of every VSS document — including multi-page continuations and shor
 
 ### Header — Centered VSS Sun Mark
 - **Asset:** `public/brand/sangath-sun-red.png`
-- **Exact Size:** **`54 × 54 px`** = **`14.3 × 14.3 mm`** = **`514350 × 514350 EMU`** (exact parity across Word, PDF, and blank templates).
+- **Exact Size:** **`14 × 14 mm`** = **`504000 × 504000 EMU`** (never stretch or resize).
 - **Horizontal Alignment:** Centered on the A4 page.
-- **Vertical Placement:** Starts **`9.5 mm`** (`540 twips`) from the top page edge (`3.6 mm` below the inner top red border).
+- **Vertical Placement:** Starts **`10 mm`** (`567 twips`) from the top page edge (`4 mm` below the inner top red border).
 - **Repeats:** On **every page** (`word/header1.xml` in Word; inside `.vss-print-frame-inner` in PDF).
 
 ### Footer — Studio Wordmark
 - **Exact Text:** `VASTUSHILPA SANGATH LLP` (ALL CAPS, no punctuation).
 - **Font:** `SF Pro Display`, **`10 pt`** (`w:sz="20"`), Regular (`400`, upright), `#231f20`, letter-spacing `0.02em`.
 - **Horizontal Alignment:** Centered on the A4 page.
-- **Vertical Placement:** **`12.0 mm`** (`680 twips`) from the bottom page edge (`6.0 mm` above the inner bottom red border).
+- **Vertical Placement:** **`12 mm`** (`680 twips`) from the bottom page edge (`6 mm` above the inner bottom red border).
 - **Repeats:** Pinned to the bottom of **every page**, even on a short final page.
 
 ---
@@ -67,44 +68,44 @@ Every page of every VSS document — including multi-page continuations and shor
 
 | Property | Standard Value | Word OOXML | CSS (`base.css` / `print.css`) |
 | --- | --- | --- | --- |
-| **Font Family** | **SF Pro Display** | `w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"` | `"VSS SF Pro"` (self-hosted from `public/fonts/sf-pro/*.OTF`) |
+| **Font Family** | **SF Pro Display (Upright)** | `w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"` | `"VSS SF Pro"` (self-hosted from `public/fonts/sf-pro/*.OTF`) |
 | **Font Size (Everything)** | **`10 pt`** | `w:sz="20" w:szCs="20"` | `font-size: 10pt !important;` |
 | **Upright Weights** | `400` Regular, `500/600` Medium, `700` Bold | `w:b w:val="0"` (regular) / `w:b w:val="1"` (bold) | `SFPRODISPLAYREGULAR.OTF` (`400`), `SFPRODISPLAYMEDIUM.OTF` (`500`/`600`), `SFPRODISPLAYBOLD.OTF` (`700`) |
-| **Italic Rule** | **Never italic on normal text** | `w:i` omitted unless explicitly italicized by author | Explicit `font-style: normal` mapped only to upright `.OTF` files |
-| **Line Height** | `1.15×` (Word) / `1.4` (bullets) | `w:line="276" w:lineRule="auto"` | `line-height: 1.4;` |
+| **Italic Rule** | **Upright text only** | `w:i` omitted for normal paragraphs and tables | `font-style: normal !important;` |
+| **Line Spacing** | **`1.15`** | `w:line="276" w:lineRule="auto"` | `line-height: 1.15;` |
 
-### Hierarchy (Via Weight & Case, Not Oversized Fonts)
-- **Document Title** (e.g., `MINUTES OF MEETING`, `CURRICULUM VITAE`): `10 pt`, Bold (`600`/`700`), ALL CAPS, centered, `after: 60–160 twips`.
-- **Subtitle / Firm Line** (e.g., `Project : ...`, `VSS | Vastushilpa Sangath LLP`): `10 pt`, Regular (`400`), centered, `after: 200–400 twips`.
-- **Section Headings** (e.g., `PERSONAL DETAILS`, `EDUCATION`, `ATTENDEES`): `10 pt`, Bold (`600`/`700`), ALL CAPS, left-aligned, `before: 220–360 twips`, `after: 80–160 twips`, **`keepNext` / `break-after: avoid`**.
-- **Body Text & Bullets:** `10 pt`, Regular (`400`), `#231f20`, left-aligned. Bullet indent: `left: 360 dxa`, `hanging: 360 dxa`, `after: 200 twips` (`8pt` in PDF).
+### Hierarchy (Via Weight, Case & VSS Red — Never Oversized Fonts)
+- **Document Title** (e.g., `MINUTES OF MEETING`, `CURRICULUM VITAE`): `10 pt`, Bold (`700`), ALL CAPS, `#231f20`, centered near the top below the Sun logo.
+- **Subtitle / Firm Line** (e.g., `Project : ...`, `VSS | Vastushilpa Sangath LLP`): `10 pt`, Regular (`400`), `#231f20`, centered.
+- **Section Headings** (e.g., `PERSONAL DETAILS`, `EDUCATION`, `ATTENDEES`): `10 pt`, Bold (`700`), ALL CAPS, left-aligned in **VSS Red (`#a8424d`)**, **`keepNext` / `break-after: avoid`**.
+- **Body Text & Bullets:** `10 pt`, Regular (`400`), `#231f20`, left-aligned, `1.15` line spacing with clean gaps between bullets.
 
 ---
 
 ## 6. Table Standards
 
 ### Default VSS Red-Bordered Table (`.vss-red-table`)
-- **Total Width:** `100%` of content area (`10100 dxa` / `178.26 mm`), `tblLayout="fixed"`.
-- **Border Stroke:** `0.75 pt` (`w:sz="6"`), solid **`#a8424d`**, collapsed (`border-collapse: collapse`).
-- **Cell Padding:** `70–80 dxa` top/bottom, `80–100 dxa` left/right (`5px 6px` in CSS).
-- **Minimum Row Height:** `250–255 dxa` (`24px` in CSS).
-- **Table Header Cells (`<th>`):** `10 pt`, Bold (`600`), ALL CAPS (except `VSS LLP` / External Firm in MOM where regular weight is used), `#231f20`, white background (no shading fill).
-- **Vertical Alignment:** `middle` for single-line rows; `top` for multi-line lists and bio boxes.
-- **Row Protection:** `break-inside: avoid` on every `<tr>` so no table row splits mid-line across a page break.
+- **Total Width:** Full content width **`180 mm`** (`18 cm` / `10205 dxa` / `100%`), centered, `tblLayout="fixed"`.
+- **Border Stroke:** **`0.75 pt`** (`3/4 pt`, `w:sz="6"`), solid **`#a8424d`**, collapsed (`border-collapse: collapse`).
+- **Cell Backgrounds:** Pure white (`#ffffff`, no shading).
+- **Cell Padding:** **`1 mm`** top & bottom (`57 dxa`), **`2 mm`** left & right (`113 dxa`) (`padding: 1mm 2mm;`).
+- **Header Row (`<th>`):** `10 pt`, Bold (`700`), ALL CAPS, `#231f20`, repeat as header row (`<w:tblHeader/>` / `<thead>`).
+- **Long Tables:** Never allow a row to split mid-line across pages (`<w:cantSplit/>` / `tr { break-inside: avoid; }`).
+- **Borderless Info Blocks:** Remove borders and use Muted Label (`#444444`) for labels.
 
 ### Exact Column Splits by Document Type
 
 | Document | Table | Column Widths (DXA / %) | Borders |
 | --- | --- | --- | --- |
-| **Minutes of Meeting (MOM)** | Venue / Date & Time | `2600 / 7500 dxa` (`25.7% / 74.3%`) | `#a8424d` `0.75pt` |
-| **Minutes of Meeting (MOM)** | Attendees (2-col) | `5040 / 5060 dxa` (`50% / 50%`), body min-height `2151 dxa` | `#a8424d` `0.75pt` |
-| **Curriculum Vitae (CV)** | Personal Details | `3400 / 6700 dxa` (`34% / 66%`) | **Borderless (`none`)** |
-| **Curriculum Vitae (CV)** | Education / Employment | `2200 / 7900 dxa` (`22% / 78%`) | `#a8424d` `0.75pt` |
-| **Curriculum Vitae (CV)** | Project Experience (3-col) | `1400 / 2700 / 6000 dxa` (`14% / 27% / 59%`) — `YEAR`, `PROJECT CATEGORY`, `PROJECT` | `#a8424d` `0.75pt` |
-| **Curriculum Vitae (CV)** | Memberships / Bio | `10100 dxa` (`100%`) | `#a8424d` `0.75pt` |
+| **Minutes of Meeting (MOM)** | Venue / Date & Time | `2551 / 7654 dxa` (`25% / 75%`) | `#a8424d` `0.75pt` |
+| **Minutes of Meeting (MOM)** | Attendees (2-col) | `5102 / 5103 dxa` (`50% / 50%`) | `#a8424d` `0.75pt` |
+| **Curriculum Vitae (CV)** | Personal Details | `3405 / 6800 dxa` (`34% / 66%`) | **Borderless (`none`)**, `#444444` labels |
+| **Curriculum Vitae (CV)** | Education / Employment | `2205 / 8000 dxa` (`22% / 78%`) | `#a8424d` `0.75pt` |
+| **Curriculum Vitae (CV)** | Project Experience (3-col) | `1405 / 2700 / 6100 dxa` (`14% / 27% / 59%`) — `YEAR`, `PROJECT CATEGORY`, `PROJECT` | `#a8424d` `0.75pt` |
+| **Curriculum Vitae (CV)** | Memberships / Bio | `10205 dxa` (`100%`) | `#a8424d` `0.75pt` |
 | **Travel Reimbursement** | Claim Grid (7-col) | `17 / 14 / 13 / 15 / 11 / 15 / 15 %` | `#a8424d` `0.75pt` |
 | **Food Reimbursement** | Claim Grid (6-col) | `13 / 22 / 17 / 18 / 16 / 14 %` | `#a8424d` `0.75pt` |
-| **Leave Application** | Field Rows | `205px` label + `14px` `:` + `1fr` `0.75px` `#000` underline | Bottom rule only |
+| **Leave Application** | Field Rows | `205px` label + `14px` `:` + `1fr` `0.75pt` `#231f20` underline | Bottom rule only |
 
 ---
 

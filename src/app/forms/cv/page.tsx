@@ -776,14 +776,14 @@ export default function CvFormPage() {
       {/* Official VSS Print Sheet — Clean, Borderless Personal Details, Sorted Latest -> Oldest, No Empty Fields, No Parentheses */}
       <VssPrintSheet>
         <div style={{ textAlign: "center", marginBottom: 14 }}>
-          <div style={{ fontSize: "12pt", fontWeight: 400, letterSpacing: "0.02em" }}>CURRICULUM VITAE</div>
-          <div style={{ fontSize: "9.5pt", marginTop: 3 }}>VSS &nbsp;|&nbsp; Vastushilpa Sangath LLP</div>
+          <div className="vss-sheet-title">CURRICULUM VITAE</div>
+          <div style={{ marginTop: 3, color: "#231f20" }}>VSS &nbsp;|&nbsp; Vastushilpa Sangath LLP</div>
         </div>
 
         {personalPrintPairs.length > 0 && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginBottom: 6 }}>PERSONAL DETAILS</div>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9.5pt", marginBottom: 4 }}>
+            <div className="vss-section-heading" style={{ marginBottom: 6 }}>PERSONAL DETAILS</div>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 4 }}>
               <tbody>
                 {personalPrintPairs.map(([label, val]) => (
                   <tr key={label}>
@@ -798,7 +798,7 @@ export default function CvFormPage() {
 
         {eduPrintRows.length > 0 && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EDUCATION</div>
+            <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 5 }}>EDUCATION</div>
             <table className="vss-red-table">
               <tbody>
                 {eduPrintRows.map((e) => (
@@ -814,7 +814,7 @@ export default function CvFormPage() {
 
         {empPrintRows.length > 0 && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EMPLOYMENT HISTORY</div>
+            <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 5 }}>EMPLOYMENT HISTORY</div>
             <table className="vss-red-table">
               <tbody>
                 {empPrintRows.map((e) => (
@@ -830,7 +830,7 @@ export default function CvFormPage() {
 
         {memPrintRows.length > 0 && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROFESSIONAL MEMBERSHIPS</div>
+            <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 5 }}>PROFESSIONAL MEMBERSHIPS</div>
             <table className="vss-red-table">
               <tbody>
                 {memPrintRows.map((m, i) => (
@@ -845,7 +845,7 @@ export default function CvFormPage() {
 
         {projPrintRows.length > 0 && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROJECT EXPERIENCE</div>
+            <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 5 }}>PROJECT EXPERIENCE</div>
             <table className="vss-red-table">
               <thead>
                 <tr>
@@ -869,11 +869,11 @@ export default function CvFormPage() {
 
         {cv.bio.trim() && (
           <div className="vss-keep-together">
-            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>BRIEF DESCRIPTION OF YOURSELF</div>
+            <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 5 }}>BRIEF DESCRIPTION OF YOURSELF</div>
             <table className="vss-red-table">
               <tbody>
                 <tr>
-                  <td style={{ minHeight: 56, verticalAlign: "top", whiteSpace: "pre-wrap", padding: "8px 8px" }}>
+                  <td style={{ minHeight: 56, verticalAlign: "top", whiteSpace: "pre-wrap" }}>
                     {cv.bio.trim()}
                   </td>
                 </tr>

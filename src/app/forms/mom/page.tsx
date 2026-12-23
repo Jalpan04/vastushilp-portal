@@ -760,58 +760,56 @@ export default function MomPage() {
           <tbody>
             <tr>
               <td>
-                <div style={{ textAlign: "center", marginBottom: 20 }}>
-                  <div className="vss-sheet-title" style={{ fontSize: "12pt", fontWeight: 400, color: "#231f20", letterSpacing: "0.01em" }}>
-                    MINUTES OF MEETING
-                  </div>
-                  <div style={{ marginTop: 8, fontSize: "10pt", color: "#231f20" }}>
+                <div style={{ textAlign: "center", marginBottom: 14 }}>
+                  <div className="vss-sheet-title">MINUTES OF MEETING</div>
+                  <div style={{ marginTop: 6, color: "#231f20" }}>
                     Project : {projectName}
                   </div>
                 </div>
 
-                <table className="vss-red-table" style={{ marginTop: 14, fontSize: "10pt", color: "#231f20" }}>
+                <table className="vss-red-table" style={{ marginTop: 10 }}>
                   <tbody>
                     <tr>
-                      <td style={{ width: "25.7%", borderColor: "#a8424d", padding: "5px 6px" }}>Venue :</td>
-                      <td style={{ width: "74.3%", borderColor: "#a8424d", padding: "5px 6px" }}>{venue}</td>
+                      <td style={{ width: "25%" }}>Venue :</td>
+                      <td style={{ width: "75%" }}>{venue}</td>
                     </tr>
                     <tr>
-                      <td style={{ borderColor: "#a8424d", padding: "5px 6px" }}>Date &amp; Time :</td>
-                      <td style={{ borderColor: "#a8424d", padding: "5px 6px" }}>{dateTimeLabel}</td>
+                      <td>Date &amp; Time :</td>
+                      <td>{dateTimeLabel}</td>
                     </tr>
                   </tbody>
                 </table>
 
-                <div style={{ marginTop: 16, marginBottom: 8, fontSize: "10pt", color: "#231f20" }}>
+                <div className="vss-section-heading" style={{ marginTop: 14, marginBottom: 6 }}>
                   ATTENDEES
                 </div>
 
-                <table className="vss-red-table" style={{ fontSize: "10pt", color: "#231f20" }}>
+                <table className="vss-red-table">
                   <thead>
                     <tr>
-                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#a8424d", padding: "5px 6px" }}>VSS LLP</th>
-                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#a8424d", padding: "5px 6px" }}>
-                        {externalFirm || "CLIENT / EXTERNAL"}
+                      <th style={{ width: "50%" }}>VSS LLP</th>
+                      <th style={{ width: "50%" }}>
+                        {(externalFirm || "CLIENT / EXTERNAL").toUpperCase()}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#a8424d", minHeight: 80 }}>
+                      <td style={{ verticalAlign: "top", minHeight: 72 }}>
                         {vssAttendees.map((name) => (
-                          <div key={name} style={{ marginBottom: 4 }}>{name}</div>
+                          <div key={name} style={{ marginBottom: 3 }}>{name}</div>
                         ))}
                       </td>
-                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#a8424d", minHeight: 80 }}>
+                      <td style={{ verticalAlign: "top", minHeight: 72 }}>
                         {externalAttendees.map((name) => (
-                          <div key={name} style={{ marginBottom: 4 }}>{name}</div>
+                          <div key={name} style={{ marginBottom: 3 }}>{name}</div>
                         ))}
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                <div style={{ marginTop: 18, marginBottom: 10, fontSize: "10pt", color: "#231f20" }}>
+                <div className="vss-section-heading" style={{ marginTop: 16, marginBottom: 8 }}>
                   MINUTES OF MEETING
                 </div>
               </td>

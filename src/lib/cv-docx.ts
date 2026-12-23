@@ -31,6 +31,8 @@ export interface CvData {
 
 const RED = "A8424D";
 const INK = "231F20";
+const MUTED = "444444";
+const CONTENT_W = 10205; // 180 mm (18 cm) exact content width
 
 function escXml(str: string): string {
   return (str || "")
@@ -52,24 +54,25 @@ function cellXml(widthDxa: number, paragraphsXml: string, bordered = true): stri
   const borders = bordered
     ? `<w:top w:val="single" w:sz="6" w:space="0" w:color="${RED}"/><w:left w:val="single" w:sz="6" w:space="0" w:color="${RED}"/><w:bottom w:val="single" w:sz="6" w:space="0" w:color="${RED}"/><w:right w:val="single" w:sz="6" w:space="0" w:color="${RED}"/>`
     : `<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>`;
+  // 1 mm top/bottom (57 dxa), 2 mm left/right (113 dxa)
   const pad = bordered
-    ? `<w:top w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="100" w:type="dxa"/>`
-    : `<w:top w:w="40" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/>`;
-  return `<w:tc><w:tcPr><w:tcW w:w="${widthDxa}" w:type="dxa"/><w:tcBorders>${borders}</w:tcBorders><w:tcMar>${pad}</w:tcMar><w:vAlign w:val="center"/></w:tcPr>${paragraphsXml}</w:tc>`;
+    ? `<w:top w:w="57" w:type="dxa"/><w:left w:w="113" w:type="dxa"/><w:bottom w:w="57" w:type="dxa"/><w:right w:w="113" w:type="dxa"/>`
+    : `<w:top w:w="40" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/>`;
+  return `<w:tc><w:tcPr><w:tcW w:w="${widthDxa}" w:type="dxa"/><w:tcBorders>${borders}</w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:tcMar>${pad}</w:tcMar><w:vAlign w:val="center"/></w:tcPr>${paragraphsXml}</w:tc>`;
 }
 
-function cellParaXml(text: string, size = 20, bold = false): string {
+function cellParaXml(text: string, size = 20, bold = false, color = INK): string {
   const lines = (text || "").split(/\r?\n/);
   return lines
     .map(
       (line) =>
-        `<w:p><w:pPr><w:spacing w:before="20" w:after="20" w:line="260" w:lineRule="auto"/></w:pPr>${runXml(line, { size, bold })}</w:p>`
+        `<w:p><w:pPr><w:spacing w:before="20" w:after="20" w:line="276" w:lineRule="auto"/></w:pPr>${runXml(line, { size, bold, color })}</w:p>`
     )
     .join("");
 }
 
 function sectionHeadXml(label: string): string {
-  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr>${runXml(label, { size: 20, bold: true })}</w:p>`;
+  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80" w:line="276" w:lineRule="auto"/></w:pPr>${runXml(label.toUpperCase(), { size: 20, bold: true, color: RED })}</w:p>`;
 }
 
 function tableWrapXml(cols: number[], rowsXml: string, bordered = true): string {
@@ -81,8 +84,16 @@ function tableWrapXml(cols: number[], rowsXml: string, bordered = true): string 
   return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:jc w:val="center"/>${tblBorders}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>`;
 }
 
-function twoColRowXml(w1: number, w2: number, left: string, right: string, bordered = true, minH = 240): string {
-  return `<w:tr><w:trPr><w:trHeight w:val="${minH}" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(left), bordered)}${cellXml(w2, cellParaXml(right), bordered)}</w:tr>`;
+function twoColRowXml(
+  w1: number,
+  w2: number,
+  left: string,
+  right: string,
+  bordered = true,
+  minH = 240,
+  leftColor = INK
+): string {
+  return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${minH}" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(left, 20, false, leftColor), bordered)}${cellXml(w2, cellParaXml(right), bordered)}</w:tr>`;
 }
 
 function threeColRowXml(
@@ -92,13 +103,14 @@ function threeColRowXml(
   c1: string,
   c2: string,
   c3: string,
-  bold = false
+  isHeader = false
 ): string {
-  return `<w:tr><w:trPr><w:trHeight w:val="250" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(c1, 20, bold))}${cellXml(w2, cellParaXml(c2, 20, bold))}${cellXml(w3, cellParaXml(c3, 20, bold))}</w:tr>`;
+  const hdrXml = isHeader ? `<w:tblHeader/>` : "";
+  return `<w:tr><w:trPr><w:cantSplit/>${hdrXml}<w:trHeight w:val="250" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(c1, 20, isHeader))}${cellXml(w2, cellParaXml(c2, 20, isHeader))}${cellXml(w3, cellParaXml(c3, 20, isHeader))}</w:tr>`;
 }
 
 function singleColRowXml(w: number, text: string, minH = 250): string {
-  return `<w:tr><w:trPr><w:trHeight w:val="${minH}" w:hRule="atLeast"/></w:trPr>${cellXml(w, cellParaXml(text))}</w:tr>`;
+  return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${minH}" w:hRule="atLeast"/></w:trPr>${cellXml(w, cellParaXml(text))}</w:tr>`;
 }
 
 function formatDobYmd(iso: string): string {
@@ -149,45 +161,45 @@ function buildCvBodyXml(cv: CvData): string {
   if (personalPairs.length > 0) {
     xml += sectionHeadXml("PERSONAL DETAILS");
     const rows = personalPairs
-      .map(([label, val]) => twoColRowXml(3400, 6700, label, val, false, 220))
+      .map(([label, val]) => twoColRowXml(3405, 6800, label, val, false, 220, MUTED))
       .join("");
-    xml += tableWrapXml([3400, 6700], rows, false);
+    xml += tableWrapXml([3405, 6800], rows, false);
   }
 
   const eduList = sortPeriodEntriesLatestFirst(cv.education);
   if (eduList.length > 0) {
     xml += sectionHeadXml("EDUCATION");
-    const rows = eduList.map((e) => twoColRowXml(2200, 7900, e.period.trim(), e.details.trim())).join("");
-    xml += tableWrapXml([2200, 7900], rows);
+    const rows = eduList.map((e) => twoColRowXml(2205, 8000, e.period.trim(), e.details.trim())).join("");
+    xml += tableWrapXml([2205, 8000], rows);
   }
 
   const empList = sortPeriodEntriesLatestFirst(cv.employment);
   if (empList.length > 0) {
     xml += sectionHeadXml("EMPLOYMENT HISTORY");
-    const rows = empList.map((e) => twoColRowXml(2200, 7900, e.period.trim(), e.details.trim())).join("");
-    xml += tableWrapXml([2200, 7900], rows);
+    const rows = empList.map((e) => twoColRowXml(2205, 8000, e.period.trim(), e.details.trim())).join("");
+    xml += tableWrapXml([2205, 8000], rows);
   }
 
   const memList = cv.memberships.map((m) => m.trim()).filter(Boolean);
   if (memList.length > 0) {
     xml += sectionHeadXml("PROFESSIONAL MEMBERSHIPS");
-    const rows = memList.map((m) => singleColRowXml(10100, m)).join("");
-    xml += tableWrapXml([10100], rows);
+    const rows = memList.map((m) => singleColRowXml(CONTENT_W, m)).join("");
+    xml += tableWrapXml([CONTENT_W], rows);
   }
 
   const projList = sortProjectEntriesLatestFirst(cv.projects);
   if (projList.length > 0) {
     xml += sectionHeadXml("PROJECT EXPERIENCE");
-    const headerRow = threeColRowXml(1400, 2700, 6000, "YEAR", "PROJECT CATEGORY", "PROJECT", true);
+    const headerRow = threeColRowXml(1405, 2700, 6100, "YEAR", "PROJECT CATEGORY", "PROJECT", true);
     const dataRows = projList
-      .map((p) => threeColRowXml(1400, 2700, 6000, p.year.trim(), p.category.trim(), p.project.trim()))
+      .map((p) => threeColRowXml(1405, 2700, 6100, p.year.trim(), p.category.trim(), p.project.trim()))
       .join("");
-    xml += tableWrapXml([1400, 2700, 6000], headerRow + dataRows);
+    xml += tableWrapXml([1405, 2700, 6100], headerRow + dataRows);
   }
 
   if (cv.bio.trim()) {
     xml += sectionHeadXml("BRIEF DESCRIPTION OF YOURSELF");
-    xml += tableWrapXml([10100], singleColRowXml(10100, cv.bio.trim(), 900));
+    xml += tableWrapXml([CONTENT_W], singleColRowXml(CONTENT_W, cv.bio.trim(), 900));
   }
 
   return xml;

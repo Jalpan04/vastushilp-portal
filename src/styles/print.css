@@ -24,7 +24,7 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 4.34mm;
+    margin: 4mm;
   }
 
   html,
@@ -32,6 +32,7 @@
   body * {
     font-family: "VSS SF Pro", -apple-system, BlinkMacSystemFont, sans-serif !important;
     font-size: 10pt !important;
+    font-style: normal !important;
   }
 
   .vss-keep-together {
@@ -40,6 +41,9 @@
   }
 
   .vss-section-heading {
+    color: #a8424d !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
     break-after: avoid;
     page-break-after: avoid;
   }
@@ -49,6 +53,7 @@
     background: #ffffff !important;
     color: #231f20 !important;
     font-size: 10pt !important;
+    line-height: 1.15 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -166,53 +171,59 @@
 
   .vss-sheet-head {
     text-align: center;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
 
   .vss-sheet-head img {
-    width: 54px;
-    height: 54px;
+    width: 14mm;
+    height: 14mm;
     object-fit: contain;
     margin: 0 auto 8px;
     display: block;
   }
 
   .vss-sheet-firm {
-    font-size: 12pt;
+    font-size: 10pt;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
-    line-height: 1.2;
-    margin-bottom: 2px;
+    line-height: 1.15;
+    margin-bottom: 3px;
+    color: #231f20;
   }
 
   .vss-sheet-title {
-    font-size: 9.5pt;
-    font-weight: 400;
+    font-size: 10pt;
+    font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
-    line-height: 1.3;
-    color: #000000;
+    line-height: 1.15;
+    color: #231f20;
   }
 
   .vss-red-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 8.5pt;
+    font-size: 10pt;
+    line-height: 1.15;
+    color: #231f20;
+    background: #ffffff;
   }
 
   .vss-red-table th,
   .vss-red-table td {
-    border: 0.75px solid #a8424d;
-    padding: 6px 6px;
+    border: 0.75pt solid #a8424d;
+    padding: 1mm 2mm;
     vertical-align: middle;
+    background: #ffffff;
+    color: #231f20;
   }
 
   .vss-red-table th {
-    font-weight: 600;
-    font-size: 7.5pt;
+    font-weight: 700;
+    font-size: 10pt;
     text-align: center;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
   }
 
@@ -224,26 +235,31 @@
     display: grid;
     grid-template-columns: 205px 14px 1fr;
     align-items: end;
-    margin-bottom: 11px;
-    font-size: 9.5pt;
+    margin-bottom: 10px;
+    font-size: 10pt;
+    line-height: 1.15;
+    color: #231f20;
   }
 
   .vss-leave-line {
-    border-bottom: 0.75px solid #000000;
+    border-bottom: 0.75pt solid #231f20;
     min-height: 17px;
     padding: 0 4px 2px;
   }
 
   .vss-sheet-foot {
     text-align: center;
-    font-size: 9pt;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    font-size: 10pt;
+    font-weight: 400;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
     padding-top: 12px;
+    color: #231f20;
   }
 
-  /* Multi-Page Repeating Double Red Border + Fixed Header/Footer for PDF Print (matches reference .docx) */
+  /* Multi-Page Repeating Double Red Border + Fixed Header/Footer (Official VSS Format Standards) */
+  /* Outer line: 4mm from edge (1pt #a8424d); White gap: 2mm; Inner line: 6mm from edge (1pt #a8424d) */
+  /* Header Sun logo: 14x14mm at 10mm from top; Footer: VASTUSHILPA SANGATH LLP at 12mm from bottom */
   .vss-print-frame {
     position: fixed;
     top: 0;
@@ -252,8 +268,8 @@
     left: 0;
     width: 100%;
     height: 100%;
-    border: 0.8pt solid #a8424d;
-    padding: 4.5pt;
+    border: 1pt solid #a8424d;
+    padding: 2mm;
     pointer-events: none;
     box-sizing: border-box;
     z-index: 9999;
@@ -262,13 +278,13 @@
   .vss-print-frame-inner {
     width: 100%;
     height: 100%;
-    border: 0.8pt solid #a8424d;
+    border: 1pt solid #a8424d;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    padding: 3.6mm 10mm 6.0mm;
+    padding: 4mm 9mm 6mm;
   }
 
   .vss-print-frame-footer {
@@ -279,6 +295,7 @@
     font-weight: 400;
     letter-spacing: 0.02em;
     text-transform: uppercase;
+    line-height: 1;
     color: #231f20;
   }
 
@@ -329,25 +346,26 @@
     border: none;
   }
 
+  /* Top margin 30mm (26mm inside 4mm @page), Bottom margin 20mm (16mm inside 4mm @page), L/R 15mm (11mm inside 4mm @page) -> 180mm content width */
   .vss-print-header-space {
-    height: 26.5mm;
+    height: 26mm;
   }
 
   .vss-print-footer-space {
-    height: 18mm;
+    height: 16mm;
   }
 
   .vss-print-table > tbody > tr > td,
   .vss-print-shell > tbody > tr > td {
     display: table-cell !important;
-    padding: 0 11.53mm;
+    padding: 0 11mm;
     border: none;
     vertical-align: top;
   }
 
   .vss-print-logo {
-    width: 54px;
-    height: 54px;
+    width: 14mm;
+    height: 14mm;
     object-fit: contain;
     display: block;
     margin: 0 auto;
@@ -356,9 +374,9 @@
   .print-bullet-row {
     position: relative;
     font-size: 10pt;
-    line-height: 1.4;
+    line-height: 1.15;
     color: #231f20;
-    margin-bottom: 8pt;
+    margin-bottom: 6pt;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -368,23 +386,27 @@
     left: 0;
     top: 0;
     font-size: 10pt;
-    line-height: 1.4;
+    line-height: 1.15;
     color: #231f20;
   }
 
   .print-heading-row {
-    color: #231f20;
-    margin: 8pt 0 5pt;
-    line-height: 1.3;
+    color: #a8424d;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin: 10pt 0 4pt;
+    line-height: 1.15;
+    break-after: avoid;
+    page-break-after: avoid;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
   .print-para-row {
     font-size: 10pt;
-    line-height: 1.4;
+    line-height: 1.15;
     color: #231f20;
-    margin-bottom: 8pt;
+    margin-bottom: 6pt;
     break-inside: avoid;
     page-break-inside: avoid;
   }

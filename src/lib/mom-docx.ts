@@ -11,8 +11,9 @@ export interface MomDocData {
 }
 
 const RED = "a8424d";
+const RED_UPPER = "A8424D";
 const INK = "231f20";
-const INK_UPPER = "231F20";
+const CONTENT_W = 10205; // 180 mm (18 cm) exact content width
 
 function escXml(str: string): string {
   return str
@@ -28,14 +29,17 @@ interface RunStyle {
   italic?: boolean;
   strike?: boolean;
   size?: number;
+  color?: string;
 }
 
 function makeRunXml(text: string, style: RunStyle = {}): string {
   const sz = style.size ?? 20;
-  const bXml = style.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : "";
+  const color = style.color ?? INK;
+  const colorUpper = color.toUpperCase();
+  const bXml = style.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : `<w:b w:val="0"/><w:bCs w:val="0"/>`;
   const iXml = style.italic ? `<w:i w:val="1"/><w:iCs w:val="1"/>` : "";
   const sXml = style.strike ? `<w:strike w:val="1"/>` : "";
-  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}${sXml}<w:outline w:val="0"/><w:color w:val="${INK}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl w:val="0"/><w:lang w:val="en-US"/><w14:textFill><w14:solidFill><w14:srgbClr w14:val="${INK_UPPER}"/></w14:solidFill></w14:textFill></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}${sXml}<w:outline w:val="0"/><w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl w:val="0"/><w:lang w:val="en-US"/><w14:textFill><w14:solidFill><w14:srgbClr w14:val="${colorUpper}"/></w14:solidFill></w14:textFill></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
 }
 
 function collectInlineRunsXml(node: Node, style: RunStyle = {}): string {
@@ -66,22 +70,23 @@ function collectInlineRunsXml(node: Node, style: RunStyle = {}): string {
   return out;
 }
 
-function makeBodyParaXml(runsXml: string, spacingAttr = `w:before="0" w:after="200"`, extraPpr = ""): string {
+function makeBodyParaXml(runsXml: string, spacingAttr = `w:before="0" w:after="140" w:line="276" w:lineRule="auto"`, extraPpr = ""): string {
   return `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing ${spacingAttr}/>${extraPpr}</w:pPr>${runsXml}</w:p>`;
 }
 
 function makeBulletParaXml(runsXml: string, level = 0): string {
   const ilvl = Math.min(Math.max(level, 0), 2);
-  return `<w:p><w:pPr><w:pStyle w:val="List Bullet"/><w:numPr><w:ilvl w:val="${ilvl}"/><w:numId w:val="2"/></w:numPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US"/></w:rPr></w:pPr>${runsXml}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="List Bullet"/><w:numPr><w:ilvl w:val="${ilvl}"/><w:numId w:val="2"/></w:numPr><w:spacing w:before="0" w:after="100" w:line="276" w:lineRule="auto"/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US"/></w:rPr></w:pPr>${runsXml}</w:p>`;
 }
 
 function makeCellXml(widthDxa: number, paragraphsXml: string): string {
-  return `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${widthDxa}"/><w:tcBorders><w:top w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:left w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:bottom w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:right w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/></w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="auto"/><w:tcMar><w:top w:type="dxa" w:w="80"/><w:left w:type="dxa" w:w="80"/><w:bottom w:type="dxa" w:w="80"/><w:right w:type="dxa" w:w="80"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr>${paragraphsXml}</w:tc>`;
+  // 3/4 pt (sz=6) VSS Red borders, white fill, 1mm T/B (57 dxa) x 2mm L/R (113 dxa) padding
+  return `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${widthDxa}"/><w:tcBorders><w:top w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:left w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:bottom w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/><w:right w:val="single" w:color="${RED}" w:sz="6" w:space="0" w:shadow="0" w:frame="0"/></w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:tcMar><w:top w:type="dxa" w:w="57"/><w:left w:type="dxa" w:w="113"/><w:bottom w:type="dxa" w:w="57"/><w:right w:type="dxa" w:w="113"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr>${paragraphsXml}</w:tc>`;
 }
 
-function makeCellParaXml(text: string, center = false): string {
+function makeCellParaXml(text: string, center = false, bold = false): string {
   const jc = center ? `<w:jc w:val="center"/>` : "";
-  return `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="40" w:after="40"/>${jc}</w:pPr>${makeRunXml(text)}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="20" w:after="20" w:line="276" w:lineRule="auto"/>${jc}</w:pPr>${makeRunXml(text, { bold })}</w:p>`;
 }
 
 const BLOCK_SELECTOR = "div, p, ul, ol, li, h1, h2, h3, h4, table, section, article, blockquote";
@@ -136,22 +141,24 @@ function tableToXml(tableEl: HTMLElement): string {
   const trs = Array.from(tableEl.querySelectorAll("tr"));
   if (trs.length === 0) return "";
   const colCount = Math.max(1, ...trs.map((tr) => tr.querySelectorAll("th, td").length));
-  const colW = Math.floor(10100 / colCount);
+  const colW = Math.floor(CONTENT_W / colCount);
   const gridXml = Array.from({ length: colCount }, () => `<w:gridCol w:w="${colW}"/>`).join("");
   const rowsXml = trs
-    .map((tr) => {
+    .map((tr, rIdx) => {
       const cells = Array.from(tr.querySelectorAll("th, td"))
         .map((c) => {
           const isTh = c.tagName.toLowerCase() === "th";
-          const runs = makeRunXml((c.textContent || "").trim(), { bold: isTh });
+          const txt = (c.textContent || "").trim();
+          const runs = makeRunXml(isTh ? txt.toUpperCase() : txt, { bold: isTh });
           const jc = isTh ? `<w:jc w:val="center"/>` : "";
-          return makeCellXml(colW, `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="40" w:after="40"/>${jc}</w:pPr>${runs}</w:p>`);
+          return makeCellXml(colW, `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="20" w:after="20" w:line="276" w:lineRule="auto"/>${jc}</w:pPr>${runs}</w:p>`);
         })
         .join("");
-      return `<w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${cells}</w:tr>`;
+      const hdr = rIdx === 0 && tr.querySelector("th") ? `<w:tblHeader/>` : "";
+      return `<w:tr><w:trPr><w:cantSplit/>${hdr}<w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${cells}</w:tr>`;
     })
     .join("");
-  return `<w:tbl><w:tblPr><w:tblW w:w="10100" w:type="dxa"/><w:jc w:val="center"/><w:tblInd w:w="108" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>${rowsXml}</w:tbl><w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="160"/></w:pPr></w:p>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_W}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>${rowsXml}</w:tbl><w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="140"/></w:pPr></w:p>`;
 }
 
 function nodesToXml(container: Node, inherited: RunStyle = {}): string {
@@ -183,18 +190,16 @@ function nodesToXml(container: Node, inherited: RunStyle = {}): string {
     } else if (tag === "table") {
       flushInline();
       out += tableToXml(el);
-    } else if (tag === "h1" && !hasBlockDescendant(el)) {
+    } else if ((tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") && !hasBlockDescendant(el)) {
       flushInline();
       const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="200" w:after="120"`);
-    } else if (tag === "h2" && !hasBlockDescendant(el)) {
-      flushInline();
-      const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="160" w:after="100"`);
-    } else if ((tag === "h3" || tag === "h4") && !hasBlockDescendant(el)) {
-      flushInline();
-      const text = (el.textContent || "").trim();
-      if (text) out += makeBodyParaXml(makeRunXml(text, { ...inherited, bold: true, size: 20 }), `w:before="120" w:after="80"`);
+      if (text) {
+        out += makeBodyParaXml(
+          makeRunXml(text.toUpperCase(), { ...inherited, bold: true, size: 20, color: RED_UPPER }),
+          `w:before="180" w:after="80" w:line="276" w:lineRule="auto"`,
+          `<w:keepNext/>`
+        );
+      }
     } else if (hasBlockDescendant(el)) {
       flushInline();
       const nextStyle: RunStyle = {
@@ -242,22 +247,20 @@ function buildBodyInnerXml(data: MomDocData): string {
       ? data.externalAttendees.map((name) => makeCellParaXml(name)).join("")
       : makeCellParaXml("");
 
-  const titleXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="160"/><w:jc w:val="center"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 20, bold: true })}</w:p>`;
-  const projectXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="400"/><w:jc w:val="center"/></w:pPr>${makeRunXml(`Project : ${data.projectName || ""}`, { size: 20 })}</w:p>`;
+  const titleXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="0" w:after="80" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 20, bold: true })}</w:p>`;
+  const projectXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="0" w:after="260" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${makeRunXml(`Project : ${data.projectName || ""}`, { size: 20 })}</w:p>`;
 
-  const metaTableXml = `<w:tbl><w:tblPr><w:tblW w:w="10100" w:type="dxa"/><w:jc w:val="center"/><w:tblInd w:w="108" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:left w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:bottom w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:right w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideH w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideV w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2600"/><w:gridCol w:w="7500"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2600, makeCellParaXml("Venue :"))}${makeCellXml(7500, makeCellParaXml(data.venue || ""))}</w:tr><w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2600, makeCellParaXml("Date & Time :"))}${makeCellXml(7500, makeCellParaXml(data.dateTimeLabel || ""))}</w:tr></w:tbl>`;
+  const metaTableXml = `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_W}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2551"/><w:gridCol w:w="7654"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2551, makeCellParaXml("Venue :"))}${makeCellXml(7654, makeCellParaXml(data.venue || ""))}</w:tr><w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(2551, makeCellParaXml("Date & Time :"))}${makeCellXml(7654, makeCellParaXml(data.dateTimeLabel || ""))}</w:tr></w:tbl>`;
 
-  const spacer1Xml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:widowControl w:val="0"/><w:spacing w:after="400" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr></w:p>`;
-  const attendeesLabelXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="360" w:after="160"/></w:pPr>${makeRunXml("ATTENDEES", { size: 20 })}</w:p>`;
+  const attendeesLabelXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:keepNext/><w:spacing w:before="240" w:after="100" w:line="276" w:lineRule="auto"/></w:pPr>${makeRunXml("ATTENDEES", { size: 20, bold: true, color: RED_UPPER })}</w:p>`;
 
-  const attendeesTableXml = `<w:tbl><w:tblPr><w:tblW w:w="10100" w:type="dxa"/><w:jc w:val="center"/><w:tblInd w:w="108" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:left w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:bottom w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:right w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideH w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/><w:insideV w:val="single" w:color="ffffff" w:sz="8" w:space="0" w:shadow="0" w:frame="0"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5040"/><w:gridCol w:w="5060"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(5040, makeCellParaXml("VSS LLP", true))}${makeCellXml(5060, makeCellParaXml(data.externalFirm || "CLIENT / EXTERNAL", true))}</w:tr><w:tr><w:trPr><w:trHeight w:val="2151" w:hRule="atLeast"/></w:trPr>${makeCellXml(5040, vssParasXml)}${makeCellXml(5060, extParasXml)}</w:tr></w:tbl>`;
+  const attendeesTableXml = `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_W}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5102"/><w:gridCol w:w="5103"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/><w:tblHeader/><w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${makeCellXml(5102, makeCellParaXml("VSS LLP", true, true))}${makeCellXml(5103, makeCellParaXml((data.externalFirm || "CLIENT / EXTERNAL").toUpperCase(), true, true))}</w:tr><w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="1800" w:hRule="atLeast"/></w:trPr>${makeCellXml(5102, vssParasXml)}${makeCellXml(5103, extParasXml)}</w:tr></w:tbl>`;
 
-  const spacer2Xml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:widowControl w:val="0"/><w:spacing w:before="360" w:after="160" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr></w:p>`;
-  const momLabelXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="360" w:after="160"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 20 })}</w:p>`;
+  const momLabelXml = `<w:p><w:pPr><w:pStyle w:val="Body"/><w:keepNext/><w:spacing w:before="260" w:after="100" w:line="276" w:lineRule="auto"/></w:pPr>${makeRunXml("MINUTES OF MEETING", { size: 20, bold: true, color: RED_UPPER })}</w:p>`;
 
   const bodyXml = htmlToDocxBodyXml(data.bodyHtml);
 
-  return titleXml + projectXml + metaTableXml + spacer1Xml + attendeesLabelXml + attendeesTableXml + spacer2Xml + momLabelXml + bodyXml;
+  return titleXml + projectXml + metaTableXml + attendeesLabelXml + attendeesTableXml + momLabelXml + bodyXml;
 }
 
 export async function buildMomDocxBlob(data: MomDocData): Promise<Blob> {
