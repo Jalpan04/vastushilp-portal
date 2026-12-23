@@ -30,6 +30,7 @@ interface FileLibraryViewProps {
   title?: string;
   showVersion?: boolean;
   emptyText?: string;
+  fixedSubcategory?: string;
 }
 
 const PREVIEWABLE_EXTS = new Set([
@@ -49,6 +50,7 @@ export function FileLibraryView({
   title,
   showVersion = false,
   emptyText = "No files available in this section yet.",
+  fixedSubcategory,
 }: FileLibraryViewProps) {
   const { role } = useAuth();
   const [files, setFiles] = useState<FileEntry[]>([]);
@@ -108,15 +110,16 @@ export function FileLibraryView({
   }, [load, role]);
 
   const subcategories = useMemo(
-    () => ["All", ...Array.from(new Set(files.map((f) => f.subcategory).filter(Boolean)))],
-    [files]
+    () => (fixedSubcategory ? [] : ["All", ...Array.from(new Set(files.map((f) => f.subcategory).filter(Boolean)))]),
+    [files, fixedSubcategory]
   );
 
   const q = query.trim().toLowerCase();
 
   const matchesFilter = useCallback(
     (f: FileEntry) => {
-      if (subFilter !== "All" && f.subcategory !== subFilter) return false;
+      if (fixedSubcategory && f.subcategory !== fixedSubcategory) return false;
+      if (!fixedSubcategory && subFilter !== "All" && f.subcategory !== subFilter) return false;
       if (!q) return true;
       return (
         f.title.toLowerCase().includes(q) ||
@@ -126,7 +129,7 @@ export function FileLibraryView({
         (f.original_name || "").toLowerCase().includes(q)
       );
     },
-    [subFilter, q]
+    [fixedSubcategory, subFilter, q]
   );
 
   const currentFiles = useMemo(

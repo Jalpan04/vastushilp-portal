@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
+import { FileLibraryView } from "@/components/features/FileLibraryView";
 
 const SNAG_FILES = [
   {
@@ -29,26 +30,30 @@ export default function SnagFormatPage() {
         <h1 className="page-title">Snag List</h1>
       </div>
 
-      <div className="grid-2">
-        {SNAG_FILES.map((file) => (
-          <a
-            key={file.filename}
-            href={file.href}
-            download={file.filename}
-            className="card card-interactive form-hub-card"
-          >
-            <div className="stack-xs">
-              <h2 style={{ fontSize: "1.35rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
-                {file.title}
-              </h2>
-              <span className="tabular muted text-xs">{file.filename}</span>
-            </div>
-            <div className="row-between">
-              <span className="tabular muted text-xs">{file.meta}</span>
-              <Download size={16} strokeWidth={1.65} className="form-hub-arrow" />
-            </div>
-          </a>
-        ))}
+      <div className="stack-lg">
+        <div className="grid-2">
+          {SNAG_FILES.map((file) => (
+            <a
+              key={file.filename}
+              href={file.href}
+              download={file.filename}
+              className="card card-interactive form-hub-card"
+            >
+              <div className="stack-xs">
+                <h2 style={{ fontSize: "1.35rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                  {file.title}
+                </h2>
+                <span className="tabular muted text-xs">{file.filename}</span>
+              </div>
+              <div className="row-between">
+                <span className="tabular muted text-xs">{file.meta}</span>
+                <Download size={16} strokeWidth={1.65} className="form-hub-arrow" />
+              </div>
+            </a>
+          ))}
+        </div>
+
+        <FileLibraryView category="template" fixedSubcategory="Snag List" title="Reference & Format Files" />
       </div>
     </div>
   );
