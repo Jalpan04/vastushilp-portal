@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Lock, Plus, Search } from "lucide-reac
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { FloodButton } from "@/components/ui/Button";
+import { BackLink } from "@/components/ui/BackLink";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Inputs";
 import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
@@ -110,6 +111,7 @@ export default function DrawingsPage() {
   if (!user) {
     return (
       <div className="container page-section">
+        <BackLink fallbackHref="/forms" />
         <div className="page-header">
           <h1 className="page-title">Drawing Register</h1>
         </div>
@@ -130,6 +132,7 @@ export default function DrawingsPage() {
 
   return (
     <div className="container page-section">
+      <BackLink fallbackHref="/forms" />
       <div className="page-header">
         <h1 className="page-title">Drawing Register</h1>
         <FloodButton size="sm" onClick={() => setReserveOpen(true)}>

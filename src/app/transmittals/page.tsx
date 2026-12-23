@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Lock, Plus, Printer, Trash2 } from "lu
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { FloodButton } from "@/components/ui/Button";
+import { BackLink } from "@/components/ui/BackLink";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Drawer } from "@/components/ui/Drawer";
 import { AutoGrowTextarea, Checkbox, Select } from "@/components/ui/Inputs";
@@ -141,6 +142,7 @@ export default function TransmittalsPage() {
   if (!user) {
     return (
       <div className="container page-section">
+        <BackLink fallbackHref="/forms" />
         <div className="page-header">
           <h1 className="page-title">Transmittals</h1>
         </div>
@@ -170,6 +172,7 @@ export default function TransmittalsPage() {
         />
       )}
 
+      <BackLink fallbackHref="/forms" />
       <div className="page-header no-print">
         <h1 className="page-title">Transmittals</h1>
         <FloodButton size="sm" onClick={() => setCreateOpen(true)}>
