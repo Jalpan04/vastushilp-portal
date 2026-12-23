@@ -131,55 +131,60 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
 ];
 
-function KeyCaps({ chord }: { chord: string }) {
+function KeyCaps({ chord, pressed }: { chord: string; pressed: boolean }) {
   const tokens = chord.split(" ");
+  let capIndex = 0;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-      {tokens.map((tok, i) =>
-        tok === "or" ? (
-          <span
-            key={i}
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 12,
-              color: "var(--ink-muted)",
-              padding: "0 2px",
-            }}
-          >
-            or
-          </span>
-        ) : (
+      {tokens.map((tok, i) => {
+        if (tok === "or") {
+          return (
+            <span
+              key={i}
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 12,
+                color: "var(--ink-muted)",
+                padding: "0 2px",
+              }}
+            >
+              or
+            </span>
+          );
+        }
+        const delay = capIndex * 32;
+        capIndex += 1;
+        return (
           <kbd
             key={i}
-            style={{
-              minWidth: 28,
-              height: 27,
-              boxSizing: "border-box",
-              padding: "0 5px",
-              border: "1px solid #BDB4B4",
-              borderBottomWidth: 3,
-              background: "#FFFFFF",
-              color: "var(--ink)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontFamily: "var(--font-mono)",
-              fontSize: 13.5,
-              fontWeight: 500,
-              lineHeight: 1,
-              whiteSpace: "nowrap",
-            }}
+            className={`shortcut-keycap ${pressed ? "pressed" : ""}`}
+            style={{ animationDelay: pressed ? `${delay}ms` : undefined }}
           >
             {tok}
           </kbd>
-        )
-      )}
+        );
+      })}
     </span>
   );
 }
 
 export default function ArchicadShortcutsPage() {
   const [selectedId, setSelectedId] = useState<string>("Drawing & Modeling/Wall");
+  const [pressedId, setPressedId] = useState<string | null>(null);
+
+  const triggerPress = (id: string, name: string, keys: string) => {
+    setSelectedId(id);
+    setPressedId(null);
+    requestAnimationFrame(() => {
+      setPressedId(id);
+      window.setTimeout(() => {
+        setPressedId((cur) => (cur === id ? null : cur));
+      }, 360);
+    });
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(`${name}: ${keys}`).catch(() => {});
+    }
+  };
 
   return (
     <div className="container page-section">
@@ -239,17 +244,18 @@ export default function ArchicadShortcutsPage() {
               {group.items.map((item) => {
                 const id = `${group.title}/${item.name}`;
                 const active = selectedId === id;
+                const pressed = pressedId === id;
                 return (
                   <button
                     key={id}
                     type="button"
-                    className={`shortcuts-row ${active ? "active" : ""}`}
+                    className={`shortcuts-row ${active ? "active" : ""} ${pressed ? "pressed" : ""}`}
                     onMouseEnter={() => setSelectedId(id)}
                     onFocus={() => setSelectedId(id)}
-                    onClick={() => setSelectedId(id)}
+                    onClick={() => triggerPress(id, item.name, item.keys)}
                   >
                     <span className="shortcuts-name">{item.name}</span>
-                    <KeyCaps chord={item.keys} />
+                    <KeyCaps chord={item.keys} pressed={pressed} />
                   </button>
                 );
               })}

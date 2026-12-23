@@ -1360,6 +1360,8 @@
 
 /* Archicad Shortcuts 4-Column Cheat Sheet & Presets */
 .shortcut-preset-btn {
+  position: relative;
+  overflow: hidden;
   height: 64px;
   border: 1px solid var(--accent);
   background: var(--bg);
@@ -1370,16 +1372,31 @@
   align-items: center;
   text-align: left;
   text-decoration: none;
-  transition: background 180ms ease, color 180ms ease;
+  isolation: isolate;
+  transition: color 260ms var(--ease-expo), transform 120ms ease;
+}
+
+.shortcut-preset-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 340ms var(--ease-expo);
+  z-index: -1;
 }
 
 .shortcut-preset-btn:hover {
-  background: var(--accent);
   color: #ffffff;
 }
 
+.shortcut-preset-btn:hover::before {
+  transform: scaleY(1);
+}
+
 .shortcut-preset-btn:active {
-  transform: scale(0.99);
+  transform: scale(0.97);
 }
 
 .shortcuts-masonry {
@@ -1423,7 +1440,7 @@
   text-align: left;
   cursor: pointer;
   break-inside: avoid;
-  transition: background 120ms ease;
+  transition: background 140ms ease, transform 90ms ease;
 }
 
 .shortcuts-row:hover,
@@ -1431,9 +1448,88 @@
   background: rgba(168, 66, 77, 0.08);
 }
 
+.shortcuts-row:active {
+  background: rgba(168, 66, 77, 0.14);
+}
+
 .shortcuts-name {
   min-width: 0;
   line-height: 1.25;
+  transition: transform 180ms var(--ease-expo);
+}
+
+.shortcuts-row:hover .shortcuts-name,
+.shortcuts-row.active .shortcuts-name {
+  transform: translateX(2px);
+}
+
+/* Mechanical tactile keycaps (silent) */
+.shortcut-keycap {
+  min-width: 28px;
+  height: 27px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border: 1px solid #bdb4b4;
+  border-bottom-width: 3px;
+  background: #ffffff;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(0);
+  transition:
+    transform 120ms var(--ease-expo),
+    border-bottom-width 120ms var(--ease-expo),
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.shortcuts-row:hover .shortcut-keycap {
+  border-color: #8f8484;
+}
+
+.shortcuts-row:active .shortcut-keycap {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+  background: var(--accent);
+  border-color: var(--accent);
+  border-bottom-color: #7c2d36;
+  color: #ffffff;
+}
+
+@keyframes keycap-clack {
+  0% {
+    transform: translateY(0);
+    border-bottom-width: 3px;
+    background: #ffffff;
+    border-color: #bdb4b4;
+    color: var(--ink);
+  }
+  28% {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+    background: var(--accent);
+    border-color: var(--accent);
+    border-bottom-color: #7c2d36;
+    color: #ffffff;
+  }
+  100% {
+    transform: translateY(0);
+    border-bottom-width: 3px;
+    background: #ffffff;
+    border-color: #bdb4b4;
+    color: var(--ink);
+  }
+}
+
+.shortcut-keycap.pressed {
+  animation: keycap-clack 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .empty-state {
