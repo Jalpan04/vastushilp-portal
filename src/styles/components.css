@@ -1358,6 +1358,84 @@
   width: 84px;
 }
 
+/* Archicad Shortcuts 4-Column Cheat Sheet & Presets */
+.shortcut-preset-btn {
+  height: 64px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  text-decoration: none;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.shortcut-preset-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.shortcut-preset-btn:active {
+  transform: scale(0.99);
+}
+
+.shortcuts-masonry {
+  columns: 4 270px;
+  column-gap: 24px;
+}
+
+.shortcuts-group {
+  margin-bottom: 22px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.shortcuts-group-title {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.shortcuts-row {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 1px solid #eae5e5;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+  break-inside: avoid;
+  transition: background 120ms ease;
+}
+
+.shortcuts-row:hover,
+.shortcuts-row.active {
+  background: rgba(168, 66, 77, 0.08);
+}
+
+.shortcuts-name {
+  min-width: 0;
+  line-height: 1.25;
+}
+
 .empty-state {
   border: 1px solid var(--hairline);
   background: var(--surface);
