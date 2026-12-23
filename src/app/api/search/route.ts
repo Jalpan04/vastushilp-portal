@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
     reference: "/documents/architecture/documentation",
     lineweight: "/documents/architecture/documentation",
     software: "/documents/software-ai",
-    ai_resource: "/documents/software-ai",
+    ai_resource: "/documents/software-ai/prompt-bank",
     visualization: "/documents/graphics/standards",
     graphics_outreach: "/documents/graphics/standards",
     graphics_standards: "/documents/graphics/standards",
