@@ -1,0 +1,57 @@
+:root {
+  /* Light-Only Monochrome Palette (goodui Option A) */
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --surface-hover: #f2f2f2;
+  --ink: #000000;
+  --ink-secondary: #525252;
+  --ink-muted: #737373;
+  --hairline: #e5e5e5;
+  --hairline-strong: #000000;
+
+  /* Rare Brand Accent & Dedicated Semantic Tokens (Zero Blue) */
+  --accent: #ab4552;
+  --accent-dark: #87313c;
+  --danger: #991b1b;
+  --success: #166534;
+  --warning: #92400e;
+  --neutral-info: #525252;
+
+  /* Typography */
+  --font-sans: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, sans-serif;
+  --font-serif: "Times New Roman", Times, Georgia, serif;
+
+  /* Spacing Scale (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-24: 96px;
+
+  /* Layout */
+  --max-width: 1280px;
+  --gutter: 24px;
+
+  /* 3-Tier Motion Budget */
+  --t-exit: 200ms;
+  --t-route: 380ms;
+  --t-hero: 620ms;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Deterministic Z-Index Stack */
+  --z-base: 0;
+  --z-header: 100;
+  --z-popover: 200;
+  --z-drawer-backdrop: 290;
+  --z-drawer: 300;
+  --z-modal: 400;
+  --z-search: 500;
+  --z-toast: 600;
+}

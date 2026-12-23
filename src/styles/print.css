@@ -1,0 +1,393 @@
+.print-only {
+  display: none;
+}
+
+.vss-print-shell {
+  display: block;
+  width: 100%;
+}
+
+.vss-print-shell > thead,
+.vss-print-shell > tfoot {
+  display: none;
+}
+
+.vss-print-shell > tbody,
+.vss-print-shell > tbody > tr,
+.vss-print-shell > tbody > tr > td {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  body * {
+    font-family: "SF Pro", "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #231f20 !important;
+    font-size: 10pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .site-header,
+  .site-footer,
+  .sub-nav,
+  .no-print,
+  .toast-stack,
+  .drawer-backdrop,
+  .drawer-panel,
+  .modal-backdrop,
+  .search-overlay,
+  .living-rail,
+  .dev-note-bar,
+  .micro-tooltip {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .app-shell,
+  .page-transition {
+    transform: none !important;
+    animation: none !important;
+    will-change: auto !important;
+    filter: none !important;
+    contain: none !important;
+    min-height: 0 !important;
+  }
+
+  main {
+    min-height: 0 !important;
+  }
+
+  .container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .page-section {
+    padding: 0 !important;
+  }
+
+  .card,
+  .table-wrap {
+    border-color: #000000 !important;
+    break-inside: avoid;
+  }
+
+  /* Render form inputs as crisp borderless text on paper */
+  input,
+  textarea,
+  select {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    color: #000000 !important;
+    resize: none !important;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 6px 8px !important;
+    font-size: 8.5pt !important;
+    border-color: #999999 !important;
+  }
+
+  .print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1.5px solid #ab4552;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+
+  .print-signoff {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid #000000;
+    font-size: 8.5pt;
+    break-inside: avoid;
+  }
+
+  /* Exact VSS Official Double Red Border Sheet (Project.pdf, Leave, Travel & MOM) */
+  .vss-sheet {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1pt solid #ab4552;
+    padding: 3pt;
+    background: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+    color: #000000;
+  }
+
+  .vss-sheet-inner {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1pt solid #ab4552;
+    padding: 12mm 11mm 10mm;
+    min-height: 270mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .vss-sheet-head {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .vss-sheet-head img {
+    width: 54px;
+    height: 54px;
+    object-fit: contain;
+    margin: 0 auto 8px;
+    display: block;
+  }
+
+  .vss-sheet-firm {
+    font-size: 12pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+
+  .vss-sheet-title {
+    font-size: 9.5pt;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: #000000;
+  }
+
+  .vss-red-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+  }
+
+  .vss-red-table th,
+  .vss-red-table td {
+    border: 0.75px solid #ab4552;
+    padding: 6px 6px;
+    vertical-align: middle;
+  }
+
+  .vss-red-table th {
+    font-weight: 600;
+    font-size: 7.5pt;
+    text-align: center;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .vss-red-table td {
+    height: 24px;
+  }
+
+  .vss-leave-row {
+    display: grid;
+    grid-template-columns: 205px 14px 1fr;
+    align-items: end;
+    margin-bottom: 11px;
+    font-size: 9.5pt;
+  }
+
+  .vss-leave-line {
+    border-bottom: 0.75px solid #000000;
+    min-height: 17px;
+    padding: 0 4px 2px;
+  }
+
+  .vss-sheet-foot {
+    text-align: center;
+    font-size: 9pt;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding-top: 12px;
+  }
+
+  /* Multi-Page Repeating Double Red Border + Fixed Header/Footer for PDF Print (matches reference .docx) */
+  .vss-print-frame {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0.8pt solid #b64756;
+    padding: 4.5pt;
+    pointer-events: none;
+    box-sizing: border-box;
+    z-index: 9999;
+  }
+
+  .vss-print-frame-inner {
+    width: 100%;
+    height: 100%;
+    border: 0.8pt solid #b64756;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5.5mm 10mm 6.5mm;
+  }
+
+  .vss-print-frame-footer {
+    text-align: center;
+    font-family: "SF Pro", "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 10pt;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #231f20;
+  }
+
+  .vss-print-table,
+  .vss-print-table * {
+    font-family: "SF Pro", "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  }
+
+  .vss-print-table,
+  .vss-print-shell {
+    display: table !important;
+    width: 100%;
+    border-collapse: collapse;
+    color: #231f20;
+  }
+
+  .vss-print-table > thead,
+  .vss-print-shell > thead {
+    display: table-header-group !important;
+  }
+
+  .vss-print-table > tfoot,
+  .vss-print-shell > tfoot {
+    display: table-footer-group !important;
+  }
+
+  .vss-print-table > tbody,
+  .vss-print-shell > tbody {
+    display: table-row-group !important;
+  }
+
+  .vss-print-table > thead > tr,
+  .vss-print-table > tfoot > tr,
+  .vss-print-table > tbody > tr,
+  .vss-print-shell > thead > tr,
+  .vss-print-shell > tfoot > tr,
+  .vss-print-shell > tbody > tr {
+    display: table-row !important;
+  }
+
+  .vss-print-table > thead > tr > td,
+  .vss-print-table > tfoot > tr > td,
+  .vss-print-shell > thead > tr > td,
+  .vss-print-shell > tfoot > tr > td {
+    display: table-cell !important;
+    padding: 0;
+    border: none;
+  }
+
+  .vss-print-header-space {
+    height: 25mm;
+  }
+
+  .vss-print-footer-space {
+    height: 18mm;
+  }
+
+  .vss-print-table > tbody > tr > td,
+  .vss-print-shell > tbody > tr > td {
+    display: table-cell !important;
+    padding: 0 9mm;
+    border: none;
+    vertical-align: top;
+  }
+
+  .vss-print-logo {
+    width: 54px;
+    height: 54px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .print-bullet-row {
+    position: relative;
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #231f20;
+    margin-bottom: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-bullet-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #231f20;
+  }
+
+  .print-heading-row {
+    color: #231f20;
+    margin: 8pt 0 5pt;
+    line-height: 1.3;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-para-row {
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #231f20;
+    margin-bottom: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-body li,
+  .print-body tr,
+  .print-body h1,
+  .print-body h2,
+  .print-body h3,
+  .print-body h4,
+  .vss-red-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+}
