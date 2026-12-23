@@ -33,10 +33,12 @@ interface FileLibraryViewProps {
   fixedSubcategory?: string;
 }
 
+// Only formats that render with 100% native fidelity in the browser.
+// Office (.docx, .xlsx, .xls, .pptx), BIM/CAD (.ifc, .pln, .pla, .mod, .dwg), and Apple/Adobe binaries download directly.
 const PREVIEWABLE_EXTS = new Set([
-  "pdf", "docx", "pptx", "xlsx", "xls", "csv", "tsv", "zip", "ifc",
+  "pdf", "csv", "tsv", "zip",
   "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp",
-  "txt", "md", "json", "xml", "html", "htm", "css", "js", "ts", "log", "yml", "yaml",
+  "txt", "md", "json", "xml", "log", "yml", "yaml",
 ]);
 
 function getFileExt(filename: string): string {

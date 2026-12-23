@@ -235,16 +235,6 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
 
   if (ext === "pdf") return { ...base, kind: "pdf" };
   if (IMAGE_EXTS.has(ext)) return { ...base, kind: "image" };
-  if (ext === "docx") return { ...base, kind: "docx" };
-
-  if (ext === "xlsx" || ext === "xls") {
-    const buf = fs.readFileSync(absPath);
-    const sheets = previewSpreadsheet(buf);
-    if (sheets.length > 0) {
-      return { ...base, kind: "workbook", sheets };
-    }
-    return { ...base, kind: "unsupported", note: "Empty spreadsheet or unreadable workbook." };
-  }
 
   if (ext === "csv" || ext === "tsv") {
     const text = fs.readFileSync(absPath, "utf8").slice(0, 200_000);
@@ -254,22 +244,10 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
     return { ...base, kind: "table", headers: parsed[0] || [], rows: parsed.slice(1) };
   }
 
-  if (ext === "pptx") {
-    const buf = fs.readFileSync(absPath);
-    const slides = await previewPptx(buf);
-    if (slides.length > 0) return { ...base, kind: "slides", slides };
-    return { ...base, kind: "unsupported", note: "Download to open in Microsoft PowerPoint." };
-  }
-
   if (ext === "zip") {
     const buf = fs.readFileSync(absPath);
     const { entries, totalFiles } = await previewZip(buf);
     return { ...base, kind: "archive", entries, totalFiles };
-  }
-
-  if (ext === "ifc") {
-    const text = fs.readFileSync(absPath, "utf8").slice(0, 3_000_000);
-    return { ...base, kind: "bim", bim: previewIfc(text) };
   }
 
   if (TEXT_EXTS.has(ext)) {
@@ -280,6 +258,6 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
   return {
     ...base,
     kind: "unsupported",
-    note: `Direct browser preview is not available for .${ext} files. Download to open in the native studio application.`,
+    note: `Direct browser preview is disabled for .${ext} files so formatting is never lost. Download to open in the native application.`,
   };
 }

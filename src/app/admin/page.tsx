@@ -1038,7 +1038,7 @@ export default function AdminPage() {
                     <td className="num muted">{formatBytes(f.size_bytes)}</td>
                     <td className="num">
                       <div className="row" style={{ justifyContent: "flex-end", gap: 4 }}>
-                        {/\.(pdf|docx|pptx|xlsx|xls|csv|tsv|zip|ifc|png|jpe?g|webp|gif|svg|txt|md|json)$/i.test(f.original_name || f.title) && (
+                        {/\.(pdf|csv|tsv|zip|png|jpe?g|webp|gif|svg|bmp|txt|md|json|xml|yml|yaml|log)$/i.test(f.original_name || f.title) && (
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
