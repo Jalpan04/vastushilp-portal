@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
-import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 
 const WORK_ITEMS = [
   { href: "/forms/travel", title: "Travel & Reimbursement" },
@@ -21,7 +20,6 @@ export default function WorkHubPage() {
       <div className="page-header">
         <h1 className="page-title">Work</h1>
       </div>
-      <SectionNav links={WORK_LINKS} />
 
       <section style={{ marginBottom: 44 }}>
         <div className="grid-3">

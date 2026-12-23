@@ -9,8 +9,9 @@ import { useSearch } from "@/components/providers/SearchProvider";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
-const WORK_PREFIXES = ["/forms", "/formats", "/transmittals", "/drawings", "/signature", "/onboarding", "/internship", "/handbook", "/rooms"];
+const WORK_PREFIXES = ["/forms/travel", "/forms/leave", "/forms/handover", "/forms/cv", "/forms/snag", "/forms/site-report", "/forms/project-report", "/forms/mom", "/formats", "/transmittals", "/drawings", "/signature", "/onboarding", "/internship", "/handbook", "/rooms"];
 const LIBRARY_PREFIXES = ["/documents", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
+const SUBMISSIONS_PREFIXES = ["/forms/submissions"];
 
 interface NotificationItem {
   id: string;
@@ -23,6 +24,7 @@ interface NotificationItem {
 
 function isActive(pathname: string, base: string, prefixes?: string[]): boolean {
   if (base === "/") return pathname === "/";
+  if (base === "/forms" && pathname === "/forms") return true;
   if (prefixes) return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return pathname === base || pathname.startsWith(`${base}/`);
 }
@@ -393,12 +395,14 @@ export function SiteHeader() {
           { href: "/", label: "Home" },
           { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+          { href: "/forms/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
           { href: "/admin", label: "Console", admin: true },
         ]
       : [
           { href: "/", label: "Home" },
           { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+          { href: "/forms/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
         ];
 
   return (

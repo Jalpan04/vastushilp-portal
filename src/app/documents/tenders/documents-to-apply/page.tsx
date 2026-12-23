@@ -3,7 +3,7 @@
 import React from "react";
 import { BackLink } from "@/components/ui/BackLink";
 
-const TENDER_REQUIRED_DOCS = [
+const TENDER_REQUIRED_CARDS = [
   "Experience Certificate",
   "Key Personnel CVs",
   "Green Rating Certificates",
@@ -18,23 +18,21 @@ export default function TenderDocumentsToApplyPage() {
         <h1 className="page-title">Documents to Apply</h1>
       </div>
 
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Required Document</th>
-              <th style={{ width: 160 }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {TENDER_REQUIRED_DOCS.map((label) => (
-              <tr key={label}>
-                <td className="cell-sans">{label}</td>
-                <td><span className="badge badge-muted">Placeholder</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="grid-3">
+        {TENDER_REQUIRED_CARDS.map((title) => (
+          <div
+            key={title}
+            className="card form-hub-card"
+            style={{ opacity: 0.65, cursor: "default" }}
+          >
+            <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+              {title}
+            </h2>
+            <div className="row-between">
+              <span className="badge badge-muted">Placeholder</span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

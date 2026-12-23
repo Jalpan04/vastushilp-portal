@@ -163,14 +163,6 @@ export const ONBOARDING_LINKS: SectionLink[] = [
   { href: "/handbook", label: "Handbook", staffOnly: true },
 ];
 
-export const WORK_LINKS: SectionLink[] = [
-  { href: "/forms", label: "Overview" },
-  { href: "/formats", label: "Formats", staffOnly: true },
-  { href: "/forms/submissions", label: "My Submissions", staffOnly: true },
-  { href: "/transmittals", label: "Transmittals", staffOnly: true },
-  { href: "/drawings", label: "Drawing Register", staffOnly: true },
-];
-
 export const LIBRARY_LINKS: SectionLink[] = [
   { href: "/documents/architecture", label: "Architecture", countCategories: ["standard", "reference"] },
   { href: "/documents/engineering", label: "Engineering", countCategories: ["quantity", "compliance", "tender"] },

@@ -2,18 +2,23 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, Download } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
 
-const DOCUMENTATION_ITEMS: Array<{ label: string; status: "available" | "placeholder"; href?: string }> = [
-  { label: "Template File (.tpl)", status: "placeholder" },
-  { label: "Drawing List", status: "available", href: "/drawings" },
-  { label: "Transmittal List", status: "available", href: "/transmittals" },
-  { label: "GFC Drawing Checklist", status: "available" },
-  { label: "Site Visit Report", status: "available", href: "/forms/site-report" },
-  { label: "Snaglist Report", status: "available", href: "/forms/snag" },
-  { label: "MOM", status: "available", href: "/forms/mom" },
+const DOCUMENTATION_CARDS: Array<{
+  title: string;
+  href?: string;
+  download?: boolean;
+  placeholder?: boolean;
+}> = [
+  { title: "Template File (.tpl)", placeholder: true },
+  { title: "Drawing List", href: "/drawings" },
+  { title: "Transmittal List", href: "/transmittals" },
+  { title: "GFC Drawing Checklist", href: "/api/files/9/download", download: true },
+  { title: "Site Visit Report", href: "/forms/site-report" },
+  { title: "Snaglist Report", href: "/forms/snag" },
+  { title: "MOM", href: "/forms/mom" },
 ];
 
 export default function DocumentationStandardsPage() {
@@ -24,38 +29,44 @@ export default function DocumentationStandardsPage() {
         <h1 className="page-title">Documentation Standards</h1>
       </div>
 
-      <section style={{ marginBottom: 32 }}>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th style={{ width: 160 }}>Status</th>
-                <th className="num" style={{ width: 120 }} aria-label="Open" />
-              </tr>
-            </thead>
-            <tbody>
-              {DOCUMENTATION_ITEMS.map((item) => (
-                <tr key={item.label}>
-                  <td className="cell-sans" style={{ fontWeight: item.status === "available" ? 500 : 400 }}>
-                    {item.label}
-                  </td>
-                  <td>
-                    <span className={`badge ${item.status === "available" ? "badge-ok" : "badge-muted"}`}>
-                      {item.status === "available" ? "Available" : "Placeholder"}
-                    </span>
-                  </td>
-                  <td className="num">
-                    {item.href && (
-                      <Link href={item.href} className="link-underline text-xs row" style={{ gap: 4, justifyContent: "flex-end" }}>
-                        Open <ArrowRight size={12} strokeWidth={1.65} />
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section style={{ marginBottom: 40 }}>
+        <div className="grid-3">
+          {DOCUMENTATION_CARDS.map((card) =>
+            card.placeholder ? (
+              <div
+                key={card.title}
+                className="card form-hub-card"
+                style={{ opacity: 0.65, cursor: "default" }}
+              >
+                <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                  {card.title}
+                </h2>
+                <div className="row-between">
+                  <span className="badge badge-muted">Placeholder</span>
+                </div>
+              </div>
+            ) : card.download ? (
+              <a key={card.title} href={card.href} className="card card-interactive form-hub-card">
+                <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                  {card.title}
+                </h2>
+                <div className="row-between">
+                  <span className="tabular muted text-xs">Download</span>
+                  <Download size={15} strokeWidth={1.65} className="form-hub-arrow" />
+                </div>
+              </a>
+            ) : (
+              <Link key={card.title} href={card.href!} className="card card-interactive form-hub-card">
+                <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                  {card.title}
+                </h2>
+                <div className="row-between">
+                  <span className="tabular muted text-xs">Open</span>
+                  <ArrowDown size={15} strokeWidth={1.65} className="form-hub-arrow" />
+                </div>
+              </Link>
+            )
+          )}
         </div>
       </section>
 

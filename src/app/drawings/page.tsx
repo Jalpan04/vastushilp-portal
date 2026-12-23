@@ -8,7 +8,6 @@ import { FloodButton } from "@/components/ui/Button";
 import { BackLink } from "@/components/ui/BackLink";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Inputs";
-import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 import { playConfirmationTone } from "@/lib/audio";
 import { formatDate } from "@/lib/format";
 
@@ -115,7 +114,6 @@ export default function DrawingsPage() {
         <div className="page-header">
           <h1 className="page-title">Drawing Register</h1>
         </div>
-        <SectionNav links={WORK_LINKS} />
         <div className="access-gate">
           <div className="row" style={{ marginBottom: 10 }}>
             <Lock size={18} strokeWidth={1.65} />
@@ -139,7 +137,6 @@ export default function DrawingsPage() {
           <Plus size={15} strokeWidth={1.65} /> Reserve Number
         </FloodButton>
       </div>
-      <SectionNav links={WORK_LINKS} />
 
       <div className="section-head">
         <div className="filter-bar">

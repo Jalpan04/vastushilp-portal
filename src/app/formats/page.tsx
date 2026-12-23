@@ -3,8 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
-import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 
 const STUDIO_FORMATS = [
   { href: "/forms/snag", title: "Snag List" },
@@ -17,10 +17,10 @@ const STUDIO_FORMATS = [
 export default function FormatsHubPage() {
   return (
     <div className="container page-section">
+      <BackLink fallbackHref="/forms" />
       <div className="page-header">
         <h1 className="page-title">Studio Formats</h1>
       </div>
-      <SectionNav links={WORK_LINKS} />
 
       <section style={{ marginBottom: 44 }}>
         <div className="grid-3">

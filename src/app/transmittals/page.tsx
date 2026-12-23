@@ -11,7 +11,6 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { Drawer } from "@/components/ui/Drawer";
 import { AutoGrowTextarea, Checkbox, Select } from "@/components/ui/Inputs";
 import { PrintHeader, PrintSignoff } from "@/components/ui/PrintHeader";
-import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 import { playConfirmationTone } from "@/lib/audio";
 import { formatDate } from "@/lib/format";
 
@@ -146,7 +145,6 @@ export default function TransmittalsPage() {
         <div className="page-header">
           <h1 className="page-title">Transmittals</h1>
         </div>
-        <SectionNav links={WORK_LINKS} />
         <div className="access-gate">
           <div className="row" style={{ marginBottom: 10 }}>
             <Lock size={18} strokeWidth={1.65} />
@@ -179,8 +177,6 @@ export default function TransmittalsPage() {
           <Plus size={15} strokeWidth={1.65} /> Issue Transmittal
         </FloodButton>
       </div>
-
-      <SectionNav links={WORK_LINKS} />
 
       {selected && (
         <section className="card stack-md" style={{ marginBottom: 28, padding: 24 }}>

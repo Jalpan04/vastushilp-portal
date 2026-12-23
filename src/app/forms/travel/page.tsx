@@ -14,7 +14,34 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { playConfirmationTone } from "@/lib/audio";
 import { formatCurrency, todayLocalIso } from "@/lib/format";
 
-type ReimbursementKind = "travel" | "food";
+type ReimbursementKind = "travel" | "food" | "material" | "stationary";
+
+const KIND_LABELS: Record<ReimbursementKind, { tab: string; title: string; printTitle: string; boughtBy: string }> = {
+  travel: {
+    tab: "Travel Reimbursement",
+    title: "Travel Reimbursement",
+    printTitle: "VSS LLP TRAVEL REIMBURSEMENT FORM",
+    boughtBy: "Name of Applicant",
+  },
+  food: {
+    tab: "Food Reimbursement",
+    title: "Food Reimbursement",
+    printTitle: "VSS LLP FOOD REIMBURSEMENT FORM",
+    boughtBy: "Food Bought By",
+  },
+  material: {
+    tab: "Material Reimbursement",
+    title: "Material Reimbursement",
+    printTitle: "VSS LLP MATERIAL REIMBURSEMENT FORM",
+    boughtBy: "Material Bought By",
+  },
+  stationary: {
+    tab: "Stationary",
+    title: "Stationary Reimbursement",
+    printTitle: "VSS LLP STATIONARY REIMBURSEMENT FORM",
+    boughtBy: "Stationary Bought By",
+  },
+};
 
 interface TravelRow {
   id: string;
@@ -256,10 +283,8 @@ export default function TravelFormPage() {
         kind === "travel"
           ? travelRows.map((r) => r.site_name).filter(Boolean).join(", ")
           : foodRows.map((r) => r.project).filter(Boolean).join(", ");
-      const claimTitle =
-        kind === "travel"
-          ? `Travel Reimbursement${projectSummary ? ` — ${projectSummary.slice(0, 80)}` : ""}`
-          : `Food Reimbursement${projectSummary ? ` — ${projectSummary.slice(0, 80)}` : ""}`;
+      const isExpense = kind !== "travel";
+      const claimTitle = `${KIND_LABELS[kind].title}${projectSummary ? ` — ${projectSummary.slice(0, 80)}` : ""}`;
 
       fd.append(
         "data",
@@ -267,19 +292,18 @@ export default function TravelFormPage() {
           form_type: "travel",
           title: claimTitle,
           project_name: projectSummary.slice(0, 140),
-          total_amount: kind === "food" ? foodTotal : 0,
+          total_amount: isExpense ? foodTotal : 0,
           payload: {
             reimbursementType: kind,
-            applicantName:
-              kind === "food"
-                ? (foodApplicants.length > 0 ? foodApplicants.join(", ") : user?.name || "")
-                : applicantName || user?.name || "",
-            ...(kind === "food" ? { applicants: foodApplicants, foodRows } : { travelRows, totalKm: travelKmTotal }),
+            applicantName: isExpense
+              ? (foodApplicants.length > 0 ? foodApplicants.join(", ") : user?.name || "")
+              : applicantName || user?.name || "",
+            ...(isExpense ? { applicants: foodApplicants, foodRows } : { travelRows, totalKm: travelKmTotal }),
           },
         })
       );
 
-      if (kind === "food") {
+      if (isExpense) {
         activeRows.forEach((r, idx) => {
           const file = receipts[r.id];
           if (file) fd.append(`attachment_${idx}`, file);
@@ -310,7 +334,7 @@ export default function TravelFormPage() {
   };
 
   const displayApplicant =
-    kind === "food"
+    kind !== "travel"
       ? (foodApplicants.length > 0 ? foodApplicants.join(", ") : user?.name || "")
       : applicantName || user?.name || "";
   const paddedTravelRows = [
@@ -343,8 +367,10 @@ export default function TravelFormPage() {
         <div className="row-between" style={{ alignItems: "flex-start" }}>
           <Tabs
             items={[
-              { id: "travel", label: "Travel Reimbursement" },
-              { id: "food", label: "Food Reimbursement" },
+              { id: "travel", label: KIND_LABELS.travel.tab },
+              { id: "food", label: KIND_LABELS.food.tab },
+              { id: "material", label: KIND_LABELS.material.tab },
+              { id: "stationary", label: KIND_LABELS.stationary.tab },
             ]}
             activeId={kind}
             onChange={(id) => setKind(id as ReimbursementKind)}
@@ -362,7 +388,7 @@ export default function TravelFormPage() {
           ) : (
             <div className="stack-xs" style={{ minWidth: 320, maxWidth: 440, flex: "0 1 420px" }}>
               <EmployeePicker
-                label="Food Bought By"
+                label={KIND_LABELS[kind].boughtBy}
                 value={foodPicker}
                 onChange={addFoodApplicant}
                 allowCustom
@@ -639,9 +665,7 @@ export default function TravelFormPage() {
       <VssPrintSheet landscape>
         <div className="vss-sheet-head">
           <div className="vss-sheet-firm">VASTUSHILPA SANGATH LLP</div>
-          <div className="vss-sheet-title">
-            {kind === "travel" ? "VSS LLP TRAVEL REIMBURSEMENT FORM" : "VSS LLP FOOD REIMBURSEMENT FORM"}
-          </div>
+          <div className="vss-sheet-title">{KIND_LABELS[kind].printTitle}</div>
         </div>
 
             <div style={{ marginBottom: 14, fontSize: "9.5pt" }}>

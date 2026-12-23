@@ -6,7 +6,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Lock, Search, X } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FloodButton } from "@/components/ui/Button";
 import { HairlineFigure } from "@/components/ui/HairlineFigure";
-import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 import { SubmissionInspectModal } from "@/components/features/SubmissionInspectModal";
 import { FORM_ROUTE, formatCurrency, formatDate, statusBadgeClass } from "@/lib/format";
 
@@ -109,9 +108,8 @@ export default function MySubmissionsPage() {
     return (
       <div className="container page-section">
         <div className="page-header">
-          <h1 className="page-title">My Submissions</h1>
+          <h1 className="page-title">Submissions</h1>
         </div>
-        <SectionNav links={WORK_LINKS} />
         <div className="access-gate">
           <div className="row" style={{ marginBottom: 10 }}>
             <Lock size={18} strokeWidth={1.65} />
@@ -129,9 +127,8 @@ export default function MySubmissionsPage() {
   return (
     <div className="container page-section">
       <div className="page-header">
-        <h1 className="page-title">My Submissions</h1>
+        <h1 className="page-title">Submissions</h1>
       </div>
-      <SectionNav links={WORK_LINKS} />
 
       {pendingSigns.length > 0 && (
         <section style={{ marginBottom: 32 }}>

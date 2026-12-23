@@ -2,15 +2,19 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
 
-const GRAPHICS_STANDARD_ITEMS: Array<{ label: string; status: "available" | "placeholder"; href?: string }> = [
-  { label: "Project Report Template", status: "available", href: "/forms/project-report" },
-  { label: "Keynote Template", status: "available", href: "/forms/site-report" },
-  { label: "Instagram Templates", status: "available", href: "/documents/graphics/social-media" },
-  { label: "Automated Email Response Template", status: "placeholder" },
-  { label: "Company Profile Template", status: "placeholder" },
+const GRAPHICS_STANDARD_CARDS: Array<{
+  title: string;
+  href?: string;
+  placeholder?: boolean;
+}> = [
+  { title: "Project Report Template", href: "/forms/project-report" },
+  { title: "Keynote Template", href: "/forms/site-report" },
+  { title: "Instagram Templates", href: "/documents/graphics/social-media" },
+  { title: "Automated Email Response Template", placeholder: true },
+  { title: "Company Profile Template", placeholder: true },
 ];
 
 export default function GraphicsStandardsPage() {
@@ -21,37 +25,33 @@ export default function GraphicsStandardsPage() {
         <h1 className="page-title">Graphics Standards</h1>
       </div>
 
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th style={{ width: 160 }}>Status</th>
-              <th className="num" style={{ width: 120 }} aria-label="Open" />
-            </tr>
-          </thead>
-          <tbody>
-            {GRAPHICS_STANDARD_ITEMS.map((item) => (
-              <tr key={item.label}>
-                <td className="cell-sans" style={{ fontWeight: item.status === "available" ? 500 : 400 }}>
-                  {item.label}
-                </td>
-                <td>
-                  <span className={`badge ${item.status === "available" ? "badge-ok" : "badge-muted"}`}>
-                    {item.status === "available" ? "Available" : "Placeholder"}
-                  </span>
-                </td>
-                <td className="num">
-                  {item.href && (
-                    <Link href={item.href} className="link-underline text-xs row" style={{ gap: 4, justifyContent: "flex-end" }}>
-                      Open <ArrowRight size={12} strokeWidth={1.65} />
-                    </Link>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="grid-3">
+        {GRAPHICS_STANDARD_CARDS.map((card) =>
+          card.placeholder ? (
+            <div
+              key={card.title}
+              className="card form-hub-card"
+              style={{ opacity: 0.65, cursor: "default" }}
+            >
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                {card.title}
+              </h2>
+              <div className="row-between">
+                <span className="badge badge-muted">Placeholder</span>
+              </div>
+            </div>
+          ) : (
+            <Link key={card.title} href={card.href!} className="card card-interactive form-hub-card">
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                {card.title}
+              </h2>
+              <div className="row-between">
+                <span className="tabular muted text-xs">Open</span>
+                <ArrowDown size={15} strokeWidth={1.65} className="form-hub-arrow" />
+              </div>
+            </Link>
+          )
+        )}
       </div>
     </div>
   );
