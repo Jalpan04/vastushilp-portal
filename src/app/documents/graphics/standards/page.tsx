@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
 
 const GRAPHICS_STANDARD_ITEMS: Array<{ label: string; status: "available" | "placeholder"; href?: string }> = [
@@ -16,11 +17,7 @@ const GRAPHICS_STANDARD_ITEMS: Array<{ label: string; status: "available" | "pla
 export default function GraphicsStandardsPage() {
   return (
     <div className="container page-section">
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        <Link href="/documents/graphics" className="link-underline muted text-xs row" style={{ gap: 6, width: "fit-content" }}>
-          <ArrowLeft size={13} strokeWidth={1.65} /> Back
-        </Link>
-      </div>
+      <BackLink fallbackHref="/documents/graphics" />
       <div className="page-header">
         <h1 className="page-title">Graphics Standards</h1>
       </div>

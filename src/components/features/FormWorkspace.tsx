@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Lock, Plus, Printer, RotateCcw } from "lucide-react";
+import { CheckCircle2, Lock, Plus, Printer, RotateCcw } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { BackLink } from "@/components/ui/BackLink";
 import { FloodButton } from "@/components/ui/Button";
 import { PrintHeader, PrintSignoff } from "@/components/ui/PrintHeader";
 import { SubmissionInspectModal } from "./SubmissionInspectModal";
@@ -63,15 +64,7 @@ export function FormWorkspace({
 
   return (
     <div className="container page-section">
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        <Link
-          href={parentHref}
-          className="link-underline muted text-xs row"
-          style={{ gap: 5, display: "inline-flex" }}
-        >
-          <ArrowLeft size={13} strokeWidth={1.65} /> Back
-        </Link>
-      </div>
+      <BackLink fallbackHref={parentHref} />
 
       <div className="page-header no-print">
         <h1 className="page-title">{title}</h1>

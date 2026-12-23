@@ -952,23 +952,17 @@ export default function AdminPage() {
                 value={fCat}
                 onChange={setFCat}
                 options={[
-                  { value: "standard", label: "Archicad Standard" },
-                  { value: "reference", label: "Reference File" },
-                  { value: "lineweight", label: "Lineweight Drawing" },
-                  { value: "software", label: "Software" },
-                  { value: "graphics_outreach", label: "Outreach (Graphics & Comm.)" },
-                  { value: "graphics_standards", label: "Graphics Standards (Graphics & Comm.)" },
-                  { value: "graphics_social", label: "Social Media (Graphics & Comm.)" },
-                  { value: "graphics_models", label: "Models & Photographs (Graphics & Comm.)" },
-                  { value: "graphics_publications", label: "Publications (Graphics & Comm.)" },
-                  { value: "ai_resource", label: "AI Resources (Software & AI)" },
-                  { value: "quantity", label: "Quantity (Engineering)" },
-                  { value: "compliance", label: "Compliance (Engineering)" },
-                  { value: "graphic", label: "Graphic Standards (Engineering)" },
-                  { value: "tender", label: "Tender Documents" },
+                  { value: "standard", label: "Archicad Standards (Architecture)" },
+                  { value: "reference", label: "Documentation Standards (Architecture)" },
+                  { value: "quantity", label: "BOQ (Engineering)" },
+                  { value: "compliance", label: "Data Sheets (Engineering)" },
+                  { value: "graphics_standards", label: "Graphics Standards (Graphics)" },
+                  { value: "graphics_social", label: "Instagram Templates (Graphics)" },
+                  { value: "ai_resource", label: "Prompt Bank (Software & AI)" },
+                  { value: "tender", label: "Documents to Apply / Vendor List (Tenders)" },
                   { value: "misc", label: "Misc" },
                   { value: "template", label: "Blank Format (Formats)" },
-                  { value: "form_template", label: "Blank Form (Forms)" },
+                  { value: "form_template", label: "Blank Form (Work)" },
                 ]}
               />
               <label className="field">

@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
 
 const TENDER_REQUIRED_DOCS = [
@@ -15,11 +14,7 @@ const TENDER_REQUIRED_DOCS = [
 export default function TenderDocumentsToApplyPage() {
   return (
     <div className="container page-section">
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        <Link href="/documents/tenders" className="link-underline muted text-xs row" style={{ gap: 6, width: "fit-content" }}>
-          <ArrowLeft size={13} strokeWidth={1.65} /> Back
-        </Link>
-      </div>
+      <BackLink fallbackHref="/documents/tenders" />
       <div className="page-header">
         <h1 className="page-title">Documents to Apply</h1>
       </div>

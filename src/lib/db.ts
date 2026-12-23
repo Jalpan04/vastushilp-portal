@@ -173,7 +173,7 @@ function seedIfEmpty(db: Database.Database): void {
     insertPage.run(
       "onboarding-staff",
       "Permanent Staff Onboarding",
-      `## Day-1 Studio Setup (Staff)\n\n1. Request your \`@vssangath.org\` email activation from Studio Operations.\n2. Sign in to the portal to unlock the Employee Handbook, Email Signature Generator, and Studio Forms.\n3. Configure the A3/A1 studio plotters using the Lineweights guide under Documents -> Architecture.\n4. Review the Archicad 28 template v3.2 and naming conventions before creating project folders.\n5. Follow server folder etiquette: never store active CAD files on your local Desktop.\n6. Reserve sheet codes inside the Drawing Register and log outgoing sets in Transmittals.`,
+      `## Day-1 Studio Setup (Staff)\n\n1. Request your \`@vssangath.org\` email activation from Studio Operations.\n2. Sign in to the portal to unlock the Employee Handbook, Email Signature Generator, and Work forms.\n3. Review Archicad Standards and Documentation Standards under Library -> Architecture.\n4. Review the studio template and naming conventions before creating project folders.\n5. Follow server folder etiquette: never store active CAD files on your local Desktop.\n6. Reserve sheet codes inside the Drawing Register and log outgoing sets in Transmittals.`,
       "1.3",
       "guest",
       adminId
@@ -204,17 +204,17 @@ function seedIfEmpty(db: Database.Database): void {
     );
     insertPage.run(
       "quantity-guide",
-      "Quantity Surveying & BOQ Hub",
-      `## Standard Measurement & BOQ References\n\nThis modular hub hosts approved Bill of Quantities (BOQ) templates, built-up area calculation sheets, and rate reference documents.\n\n### Planned Expansion Slot\nInteractive area-statement calculators, live BOQ trackers, and material rate sheets will plug into this module once studio leads finalize field requirements.`,
-      "0.9",
+      "BOQ References",
+      `## BOQ & Rate References\n\nApproved Bill of Quantities (BOQ) templates and rate analysis reference sheets.`,
+      "1.0",
       "guest",
       adminId
     );
     insertPage.run(
       "compliance-guide",
-      "NBC & Municipal Compliance Hub",
-      `## Statutory Reference Repository\n\nOrganized reference checklists for National Building Code (NBC 2016), Gujarat Development Control Regulations (GDCR), fire-safety egress widths, and universal accessibility norms sorted by building typology.\n\n### Planned Expansion Slot\nAutomated rule checks and interactive project audit checklists will plug into this module once finalized with the studio team.`,
-      "0.9",
+      "Data Sheets & Compliance",
+      `## Room Data Sheets & Technical Matrices\n\nStudio MEPF, PHE, Access Control, and CCTV room data sheet references.`,
+      "1.0",
       "guest",
       adminId
     );

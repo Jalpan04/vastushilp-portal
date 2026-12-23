@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
 
 const PLACEHOLDER_ITEMS = [
@@ -13,11 +12,7 @@ const PLACEHOLDER_ITEMS = [
 export default function ArchicadStandardsPage() {
   return (
     <div className="container page-section">
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        <Link href="/documents/architecture" className="link-underline muted text-xs row" style={{ gap: 6, width: "fit-content" }}>
-          <ArrowLeft size={13} strokeWidth={1.65} /> Back
-        </Link>
-      </div>
+      <BackLink fallbackHref="/documents/architecture" />
       <div className="page-header">
         <h1 className="page-title">Archicad Standards</h1>
       </div>

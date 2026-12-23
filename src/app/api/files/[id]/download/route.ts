@@ -35,9 +35,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const absPath = storage.getAbsolutePath(file.storage_key);
   const stat = fs.statSync(absPath);
   const total = stat.size;
-  const inline = req.nextUrl.searchParams.get("inline") === "1";
+  const lowerName = (file.original_name || file.title || "").toLowerCase();
+  const isHtml = lowerName.endsWith(".html") || lowerName.endsWith(".htm") || file.mime_type === "text/html";
+  const isSvg = lowerName.endsWith(".svg") || file.mime_type === "image/svg+xml";
+  const inline = req.nextUrl.searchParams.get("inline") === "1" && !isHtml;
   const disp = `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(file.original_name || file.title)}"`;
   const range = req.headers.get("range");
+  const baseHeaders: Record<string, string> = {
+    "Accept-Ranges": "bytes",
+    "Content-Type": file.mime_type || "application/octet-stream",
+    "Content-Disposition": disp,
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (inline && isSvg) {
+    baseHeaders["Content-Security-Policy"] = "default-src 'none'; sandbox";
+  }
 
   if (range) {
     const match = range.match(/bytes=(\d+)-(\d*)/);
@@ -49,11 +61,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
         status: 206,
         headers: {
+          ...baseHeaders,
           "Content-Range": `bytes ${start}-${end}/${total}`,
-          "Accept-Ranges": "bytes",
           "Content-Length": String(chunkSize),
-          "Content-Type": file.mime_type || "application/octet-stream",
-          "Content-Disposition": disp,
         },
       });
     }
@@ -63,10 +73,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
     status: 200,
     headers: {
+      ...baseHeaders,
       "Content-Length": String(total),
-      "Accept-Ranges": "bytes",
-      "Content-Type": file.mime_type || "application/octet-stream",
-      "Content-Disposition": disp,
     },
   });
 }

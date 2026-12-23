@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { FORM_ROUTE } from "@/lib/format";
 
 export interface NotificationItem {
   id: string;
@@ -10,16 +11,6 @@ export interface NotificationItem {
   href: string;
   urgent?: boolean;
 }
-
-const FORM_ROUTE: Record<string, string> = {
-  travel: "/forms/travel",
-  leave: "/forms/leave",
-  handover: "/forms/handover",
-  mom: "/forms/mom",
-  snag: "/forms/snag",
-  site_report: "/forms/site-report",
-  project_report: "/forms/project-report",
-};
 
 export async function GET() {
   const session = await getSession();

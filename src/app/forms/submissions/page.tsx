@@ -8,7 +8,7 @@ import { FloodButton } from "@/components/ui/Button";
 import { HairlineFigure } from "@/components/ui/HairlineFigure";
 import { SectionNav, WORK_LINKS } from "@/components/features/SectionNav";
 import { SubmissionInspectModal } from "@/components/features/SubmissionInspectModal";
-import { FORM_ROUTE, formatCurrency, formatDate } from "@/lib/format";
+import { FORM_ROUTE, formatCurrency, formatDate, statusBadgeClass } from "@/lib/format";
 
 interface Submission {
   id: number;
@@ -56,7 +56,6 @@ export default function MySubmissionsPage() {
     if (!user) return;
     const qs = new URLSearchParams();
     if (filterType) qs.set("type", filterType);
-    if (filterQ.trim()) qs.set("project", filterQ.trim());
     fetch(`/api/forms?${qs.toString()}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { submissions: [] }))
       .then((d: { submissions: Submission[] }) =>
@@ -68,7 +67,7 @@ export default function MySubmissionsPage() {
       .then((r) => (r.ok ? r.json() : { submissions: [] }))
       .then((d: { submissions: PendingSignRow[] }) => setPendingSigns(d.submissions || []))
       .catch(() => {});
-  }, [user, filterType, filterQ, reloadTick]);
+  }, [user, filterType, reloadTick]);
 
   const toggleSort = (col: typeof sortBy) => {
     if (sortBy === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -87,18 +86,24 @@ export default function MySubmissionsPage() {
       <ArrowDown size={12} strokeWidth={1.65} />
     );
 
-  const sorted = [...submissions].sort((a, b) => {
+  const q = filterQ.trim().toLowerCase();
+  const filtered = q
+    ? submissions.filter(
+        (s) =>
+          (s.ref_no || "").toLowerCase().includes(q) ||
+          (s.title || "").toLowerCase().includes(q) ||
+          (s.project_name || "").toLowerCase().includes(q) ||
+          (s.status || "").toLowerCase().includes(q)
+      )
+    : submissions;
+
+  const sorted = [...filtered].sort((a, b) => {
     const av = String(a[sortBy] || "");
     const bv = String(b[sortBy] || "");
     return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
   });
 
-  const badge = (s: string) => {
-    if (s === "approved" || s === "settled") return "badge badge-ok";
-    if (s === "needs_revision") return "badge badge-danger";
-    if (s === "under_review") return "badge badge-warn";
-    return "badge";
-  };
+  const badge = statusBadgeClass;
 
   if (!user) {
     return (

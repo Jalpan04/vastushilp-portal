@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { FILE_CATEGORY_LABELS } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") || "").trim().toLowerCase();
@@ -45,20 +46,20 @@ export async function GET(req: NextRequest) {
 
   const catRoute: Record<string, string> = {
     standard: "/documents/architecture/standards",
-    reference: "/documents/architecture/references",
-    lineweight: "/documents/architecture/lineweights",
-    software: "/documents/software-ai/software",
-    ai_resource: "/documents/software-ai/ai",
-    visualization: "/documents/graphics",
-    graphics_outreach: "/documents/graphics/outreach",
+    reference: "/documents/architecture/documentation",
+    lineweight: "/documents/architecture/documentation",
+    software: "/documents/software-ai",
+    ai_resource: "/documents/software-ai",
+    visualization: "/documents/graphics/standards",
+    graphics_outreach: "/documents/graphics/standards",
     graphics_standards: "/documents/graphics/standards",
     graphics_social: "/documents/graphics/social-media",
-    graphics_models: "/documents/graphics/models-photographs",
-    graphics_publications: "/documents/graphics/publications",
+    graphics_models: "/documents/graphics/standards",
+    graphics_publications: "/documents/graphics/standards",
     quantity: "/documents/engineering/quantity",
     compliance: "/documents/engineering/compliance",
-    graphic: "/documents/engineering/graphic-standards",
-    tender: "/documents/tenders",
+    graphic: "/documents/graphics/standards",
+    tender: "/documents/tenders/documents-to-apply",
     misc: "/documents/misc",
     handbook: "/handbook",
     template: "/formats",
@@ -73,11 +74,12 @@ export async function GET(req: NextRequest) {
     project_tag: string;
   }>;
   for (const f of files) {
+    const label = FILE_CATEGORY_LABELS[f.category] || f.category;
     results.push({
       type: "File",
       title: f.title,
-      meta: `${f.category} v${f.version}${f.project_tag ? ` / ${f.project_tag}` : ""}`,
-      href: catRoute[f.category] || "/standards",
+      meta: `${label} v${f.version}${f.project_tag ? ` / ${f.project_tag}` : ""}`,
+      href: catRoute[f.category] || "/documents/architecture",
     });
   }
 
