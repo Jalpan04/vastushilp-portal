@@ -19,6 +19,7 @@ import {
   type CvPeriodEntry,
   type CvProjectEntry,
 } from "@/lib/cv-docx";
+import { applyImportedJsonToCv, CV_IMPORT_PROMPT } from "@/lib/cv-import";
 import { formatDateTime } from "@/lib/format";
 
 function makeId(): string {
@@ -29,62 +30,6 @@ function makeId(): string {
 
 const emptyPeriod = (): CvPeriodEntry => ({ id: makeId(), period: "", details: "" });
 const emptyProject = (): CvProjectEntry => ({ id: makeId(), year: "", category: "", project: "" });
-
-const CV_IMPORT_PROMPT = `Extract the resume I attached/pasted into STRICT JSON ONLY using this exact schema. Do not add markdown commentary, explanations, or extra keys.
-
-Rules:
-- Return ONLY a valid JSON object.
-- Sort "education", "employment", and "projects" from LATEST to OLDEST.
-- Format "dob" as "YYYY-MM-DD" (or "" if missing).
-- If a field is missing from the resume, use "" (or [] for arrays).
-- Leave "firm" as "" for internal Vastushilpa Sangath LLP staff.
-- For "memberships", return an array of short strings.
-- For "projects", extract "year", "category" (e.g. Housing, Cultural, Institutional, Urban Design, Interior), and "project" name/location.
-- Keep "bio" as a concise 2 to 4 sentence professional summary in third person (or "" if none).
-- Do not include parentheses helper text.
-
-Exact JSON schema:
-{
-  "name": "",
-  "firm": "",
-  "profession": "",
-  "dob": "",
-  "nationality": "Indian",
-  "yearsExperience": "",
-  "email": "",
-  "mobile": "",
-  "education": [
-    { "period": "2018-2023", "details": "B.Arch, University Name, City" }
-  ],
-  "employment": [
-    { "period": "2023-present", "details": "Role, Firm Name, City" }
-  ],
-  "memberships": [
-    "Council of Architecture"
-  ],
-  "projects": [
-    { "year": "2025", "category": "Cultural", "project": "Project Name, City" }
-  ],
-  "bio": ""
-}`;
-
-function extractJsonObject(raw: string): Record<string, unknown> {
-  const cleaned = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("No JSON object found. Paste the complete AI output.");
-  }
-  const parsed: unknown = JSON.parse(cleaned.slice(start, end + 1));
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Expected a JSON object matching the CV schema.");
-  }
-  return parsed as Record<string, unknown>;
-}
 
 function normalizeProjects(raw: unknown): CvProjectEntry[] {
   if (!Array.isArray(raw) || raw.length === 0) return [emptyProject()];
@@ -314,79 +259,29 @@ export default function CvFormPage() {
   const handleImportJson = () => {
     setImportError("");
     try {
-      const obj = extractJsonObject(importText);
-      const str = (k: string, fallback: string) =>
-        typeof obj[k] === "string" ? String(obj[k]).trim() : fallback;
+      const { data, stats } = applyImportedJsonToCv(importText, cv);
+      setCv({
+        ...data,
+        education: data.education.length > 0 ? data.education : [emptyPeriod()],
+        employment: data.employment.length > 0 ? data.employment : [emptyPeriod()],
+        memberships: data.memberships.length > 0 ? data.memberships : [""],
+        projects: data.projects.length > 0 ? data.projects : [emptyProject()],
+      });
 
-      const nextEdu: CvPeriodEntry[] = Array.isArray(obj.education)
-        ? sortPeriodEntriesLatestFirst(
-            obj.education
-              .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
-              .map((x) => ({
-                id: makeId(),
-                period: typeof x.period === "string" ? x.period.trim() : "",
-                details: typeof x.details === "string" ? x.details.trim() : "",
-              }))
-          )
-        : cv.education;
-
-      const nextEmp: CvPeriodEntry[] = Array.isArray(obj.employment)
-        ? sortPeriodEntriesLatestFirst(
-            obj.employment
-              .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
-              .map((x) => ({
-                id: makeId(),
-                period: typeof x.period === "string" ? x.period.trim() : "",
-                details: typeof x.details === "string" ? x.details.trim() : "",
-              }))
-          )
-        : cv.employment;
-
-      const nextMem: string[] = Array.isArray(obj.memberships)
-        ? obj.memberships.map((m) => (typeof m === "string" ? m.trim() : "")).filter(Boolean)
-        : cv.memberships;
-
-      const nextProj: CvProjectEntry[] = Array.isArray(obj.projects)
-        ? sortProjectEntriesLatestFirst(
-            obj.projects.map((p) => {
-              if (typeof p === "string") {
-                return { id: makeId(), year: "", category: "", project: p.trim() };
-              }
-              const r = (p || {}) as Record<string, unknown>;
-              return {
-                id: makeId(),
-                year: typeof r.year === "string" || typeof r.year === "number" ? String(r.year).trim() : "",
-                category: typeof r.category === "string" ? r.category.trim() : "",
-                project: typeof r.project === "string" ? r.project.trim() : "",
-              };
-            })
-          )
-        : cv.projects;
-
-      setCv((prev) => ({
-        name: str("name", prev.name),
-        firm: str("firm", prev.firm),
-        profession: str("profession", prev.profession),
-        dob: str("dob", prev.dob),
-        nationality: str("nationality", prev.nationality || "Indian"),
-        yearsExperience:
-          typeof obj.yearsExperience === "number"
-            ? String(obj.yearsExperience)
-            : str("yearsExperience", prev.yearsExperience),
-        email: str("email", prev.email),
-        mobile: str("mobile", prev.mobile),
-        education: nextEdu.length > 0 ? nextEdu : [emptyPeriod()],
-        employment: nextEmp.length > 0 ? nextEmp : [emptyPeriod()],
-        memberships: nextMem.length > 0 ? nextMem : [""],
-        projects: nextProj.length > 0 ? nextProj : [emptyProject()],
-        bio: str("bio", prev.bio),
-      }));
+      const summaryParts: string[] = [];
+      if (stats.educationCount > 0) summaryParts.push(`${stats.educationCount} edu`);
+      if (stats.employmentCount > 0) summaryParts.push(`${stats.employmentCount} jobs`);
+      if (stats.projectCount > 0) summaryParts.push(`${stats.projectCount} projects`);
 
       setDirty(true);
       setImportOpen(false);
       setImportText("");
       playConfirmationTone();
-      toast("CV populated — review and click Save CV");
+      toast(
+        summaryParts.length > 0
+          ? `Populated (${summaryParts.join(", ")}) — click Save CV`
+          : "CV populated — review and click Save CV"
+      );
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Invalid JSON format.");
     }
