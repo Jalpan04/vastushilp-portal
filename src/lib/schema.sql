@@ -95,7 +95,8 @@ CREATE TABLE IF NOT EXISTS files (
   description TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL CHECK(category IN (
     'standard', 'reference', 'lineweight', 'software', 'visualization',
-    'quantity', 'compliance', 'ai_resource', 'graphic', 'tender', 'misc', 'handbook', 'template'
+    'graphics_outreach', 'graphics_standards', 'graphics_social', 'graphics_models', 'graphics_publications',
+    'quantity', 'compliance', 'ai_resource', 'graphic', 'tender', 'misc', 'handbook', 'template', 'form_template'
   )),
   subcategory TEXT NOT NULL DEFAULT '',
   project_tag TEXT NOT NULL DEFAULT '',
