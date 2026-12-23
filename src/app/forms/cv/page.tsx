@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, Download, FileInput, Lock, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, Download, FileInput, FileText, Lock, Plus, Printer, Save, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { AccentButton, FloodButton } from "@/components/ui/Button";
@@ -21,6 +22,9 @@ import {
 } from "@/lib/cv-docx";
 import { applyImportedJsonToCv, CV_IMPORT_PROMPT } from "@/lib/cv-import";
 import { formatDateTime } from "@/lib/format";
+import { usePresence } from "@/lib/usePresence";
+
+const CV_DRAFT_KEY = "sangath_cv_draft_v1";
 
 function makeId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -84,6 +88,43 @@ export default function CvFormPage() {
   const [promptCopied, setPromptCopied] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportPos, setExportPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const exportBtnRef = useRef<HTMLButtonElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const exportPresence = usePresence(exportOpen, 145);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const sync = () => {
+      const r = exportBtnRef.current?.getBoundingClientRect();
+      if (!r) return;
+      setExportPos({
+        top: r.top - 6,
+        left: Math.max(8, Math.min(r.right - 188, window.innerWidth - 196)),
+      });
+    };
+    sync();
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!exportBtnRef.current?.contains(t) && !exportMenuRef.current?.contains(t)) {
+        setExportOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExportOpen(false);
+    };
+    window.addEventListener("scroll", sync, true);
+    window.addEventListener("resize", sync);
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", sync, true);
+      window.removeEventListener("resize", sync);
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [exportOpen]);
 
   useEffect(() => {
     if (!user) {
@@ -107,10 +148,30 @@ export default function CvFormPage() {
           });
           setUpdatedAt(d.updated_at || null);
         } else {
-          setCv(defaultCv(user));
+          let restored = false;
+          try {
+            const raw = localStorage.getItem(CV_DRAFT_KEY);
+            if (raw) {
+              const draft = JSON.parse(raw) as CvData;
+              setCv({
+                ...defaultCv(user),
+                ...draft,
+                education: draft.education?.length ? sortPeriodEntriesLatestFirst(draft.education) : [emptyPeriod()],
+                employment: draft.employment?.length ? sortPeriodEntriesLatestFirst(draft.employment) : [emptyPeriod()],
+                memberships: draft.memberships?.length ? draft.memberships : [""],
+                projects: normalizeProjects(draft.projects),
+              });
+              setDirty(true);
+              restored = true;
+            }
+          } catch {}
+          if (!restored) {
+            setCv(defaultCv(user));
+            setDirty(false);
+          }
           setUpdatedAt(null);
         }
-        setDirty(false);
+        if (d?.cv) setDirty(false);
       })
       .catch(() => {})
       .finally(() => {
@@ -227,10 +288,22 @@ export default function CvFormPage() {
       });
       setUpdatedAt(data.updated_at || new Date().toISOString());
       setDirty(false);
+      try {
+        localStorage.removeItem(CV_DRAFT_KEY);
+      } catch {}
       playConfirmationTone();
       toast("CV saved");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(CV_DRAFT_KEY, JSON.stringify(buildSortedPayload()));
+      toast("Draft saved");
+    } catch {
+      toast("Could not save draft");
     }
   };
 
@@ -607,7 +680,7 @@ export default function CvFormPage() {
             />
           </section>
 
-          {/* Single Bottom Action Bar (All Export & Save Actions Together) */}
+          {/* Single Bottom Action Bar (Save Draft + Export + Save CV) */}
           <div className="row-between">
             <span className="tabular muted text-xs">
               {dirty ? "Changes not yet saved" : updatedAt ? `Last saved ${formatDateTime(updatedAt)}` : ""}
@@ -616,13 +689,22 @@ export default function CvFormPage() {
               <button
                 type="button"
                 className="btn btn-hairline btn-sm"
-                disabled={exporting}
-                onClick={() => void handleDownloadWord()}
+                onClick={handleSaveDraft}
               >
-                <Download size={14} strokeWidth={1.65} /> {exporting ? "Exporting..." : "Word (.docx)"}
+                <Save size={14} strokeWidth={1.65} /> Save Draft
               </button>
-              <button type="button" className="btn btn-hairline btn-sm" onClick={() => window.print()}>
-                <Printer size={14} strokeWidth={1.65} /> PDF / Print
+              <button
+                ref={exportBtnRef}
+                type="button"
+                className="btn btn-hairline btn-sm"
+                disabled={exporting}
+                aria-haspopup="menu"
+                aria-expanded={exportOpen}
+                onClick={() => setExportOpen((o) => !o)}
+              >
+                <Download size={14} strokeWidth={1.65} />
+                <span>{exporting ? "Exporting..." : "Export"}</span>
+                <ChevronDown size={13} strokeWidth={1.65} />
               </button>
               <AccentButton type="submit" loading={saving}>
                 {saving ? (
@@ -639,6 +721,55 @@ export default function CvFormPage() {
               </AccentButton>
             </div>
           </div>
+
+          {exportPresence.mounted &&
+            createPortal(
+              <div
+                ref={exportMenuRef}
+                role="menu"
+                className={`select-menu ${exportPresence.closing ? "closing" : ""}`}
+                style={{
+                  position: "fixed",
+                  top: exportPos.top,
+                  left: exportPos.left,
+                  width: 188,
+                  right: "auto",
+                  maxHeight: "none",
+                  zIndex: 560,
+                  padding: 4,
+                  transform: "translateY(-100%)",
+                  transformOrigin: "bottom right",
+                }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="select-option"
+                  onClick={() => {
+                    setExportOpen(false);
+                    void handleDownloadWord();
+                  }}
+                >
+                  <span className="row" style={{ gap: 8 }}>
+                    <FileText size={14} strokeWidth={1.65} /> Word (.docx)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="select-option"
+                  onClick={() => {
+                    setExportOpen(false);
+                    window.print();
+                  }}
+                >
+                  <span className="row" style={{ gap: 8 }}>
+                    <Printer size={14} strokeWidth={1.65} /> PDF / Print
+                  </span>
+                </button>
+              </div>,
+              document.body
+            )}
         </form>
       )}
 
