@@ -34,7 +34,7 @@ interface FileLibraryViewProps {
 }
 
 const PREVIEWABLE_EXTS = new Set([
-  "pdf", "docx", "pptx", "xlsx", "csv", "tsv",
+  "pdf", "docx", "pptx", "xlsx", "xls", "csv", "tsv", "zip", "ifc",
   "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp",
   "txt", "md", "json", "xml", "html", "htm", "css", "js", "ts", "log", "yml", "yaml",
 ]);

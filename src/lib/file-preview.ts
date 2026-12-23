@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
+import * as XLSX from "xlsx";
 
 export interface PreviewSlide {
   label: string;
@@ -8,8 +9,28 @@ export interface PreviewSlide {
   texts?: string[];
 }
 
+export interface PreviewSheet {
+  name: string;
+  headers: string[];
+  rows: string[][];
+  truncated?: boolean;
+}
+
+export interface PreviewArchiveEntry {
+  path: string;
+  sizeBytes: number;
+}
+
+export interface PreviewBimSummary {
+  schema: string;
+  authoringApp: string;
+  projectName: string;
+  storeys: string[];
+  entities: Array<{ type: string; count: number }>;
+}
+
 export interface FilePreviewPayload {
-  kind: "pdf" | "image" | "docx" | "slides" | "table" | "text" | "unsupported";
+  kind: "pdf" | "image" | "docx" | "slides" | "table" | "workbook" | "archive" | "bim" | "text" | "unsupported";
   ext: string;
   filename: string;
   sizeBytes: number;
@@ -17,6 +38,10 @@ export interface FilePreviewPayload {
   slides?: PreviewSlide[];
   headers?: string[];
   rows?: string[][];
+  sheets?: PreviewSheet[];
+  entries?: PreviewArchiveEntry[];
+  totalFiles?: number;
+  bim?: PreviewBimSummary;
   text?: string;
   note?: string;
 }
@@ -86,7 +111,6 @@ async function previewPptx(buf: Buffer): Promise<PreviewSlide[]> {
       if (line) texts.push(line);
     }
 
-    // Check slide relationships for a primary embedded image
     let imageDataUrl: string | undefined;
     const relPath = sp.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels";
     const relEntry = zip.file(relPath);
@@ -104,60 +128,104 @@ async function previewPptx(buf: Buffer): Promise<PreviewSlide[]> {
       }
     }
 
-    slides.push({
-      label: `Slide ${i + 1}`,
-      texts,
-      imageDataUrl,
-    });
+    slides.push({ label: `Slide ${i + 1}`, texts, imageDataUrl });
   }
   return slides;
 }
 
-async function previewXlsx(buf: Buffer): Promise<{ headers: string[]; rows: string[][] }> {
+function previewSpreadsheet(buf: Buffer): PreviewSheet[] {
+  const wb = XLSX.read(buf, { type: "buffer" });
+  const sheets: PreviewSheet[] = [];
+  const MAX_ROWS = 250;
+
+  for (const name of wb.SheetNames.slice(0, 15)) {
+    const ws = wb.Sheets[name];
+    if (!ws) continue;
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, {
+      header: 1,
+      defval: "",
+      blankrows: false,
+    });
+    if (matrix.length === 0) continue;
+
+    // Trim completely empty trailing columns
+    const maxCols = Math.min(24, Math.max(...matrix.slice(0, MAX_ROWS + 1).map((r) => r.length)));
+    const cleanMatrix = matrix.slice(0, MAX_ROWS + 1).map((r) =>
+      Array.from({ length: maxCols }, (_, i) => {
+        const v = r[i];
+        return v === null || v === undefined ? "" : String(v).trim();
+      })
+    );
+
+    const headers = cleanMatrix[0] || [];
+    const rows = cleanMatrix.slice(1);
+    sheets.push({
+      name,
+      headers,
+      rows,
+      truncated: matrix.length > MAX_ROWS + 1,
+    });
+  }
+  return sheets;
+}
+
+async function previewZip(buf: Buffer): Promise<{ entries: PreviewArchiveEntry[]; totalFiles: number }> {
   const zip = await JSZip.loadAsync(buf);
-  const sharedStrings: string[] = [];
-  const ssFile = zip.file("xl/sharedStrings.xml");
-  if (ssFile) {
-    const ssXml = await ssFile.async("string");
-    const siMatches = ssXml.match(/<si\b[\s\S]*?<\/si>/g) || [];
-    for (const si of siMatches) {
-      const ts = Array.from(si.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)).map((m) => decodeXmlEntities(m[1]));
-      sharedStrings.push(ts.join(""));
+  const allEntries: PreviewArchiveEntry[] = [];
+  zip.forEach((relPath, file) => {
+    if (file.dir || relPath.endsWith(".DS_Store") || relPath.startsWith("__MACOSX/")) return;
+    const raw = file as unknown as { _data?: { uncompressedSize?: number } };
+    allEntries.push({
+      path: relPath,
+      sizeBytes: raw._data?.uncompressedSize ?? 0,
+    });
+  });
+  allEntries.sort((a, b) => a.path.localeCompare(b.path));
+  return {
+    entries: allEntries.slice(0, 200),
+    totalFiles: allEntries.length,
+  };
+}
+
+function previewIfc(text: string): PreviewBimSummary {
+  const schemaMatch = text.match(/FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'/i);
+  const appMatch = text.match(/IFCAPPLICATION\s*\([^,]+,\s*'[^']*',\s*'([^']+)'/i);
+  const projMatch = text.match(/IFCPROJECT\s*\([^,]+,\s*[^,]+,\s*'([^']*)'/i);
+
+  const storeys: string[] = [];
+  const storeyRegex = /IFCBUILDINGSTOREY\s*\([^,]+,\s*[^,]+,\s*'([^']+)'/gi;
+  let sm: RegExpExecArray | null;
+  while ((sm = storeyRegex.exec(text)) !== null && storeys.length < 30) {
+    if (sm[1] && !storeys.includes(sm[1])) storeys.push(sm[1]);
+  }
+
+  const counts = new Map<string, number>();
+  const entityRegex = /^#\d+\s*=\s*(IFC[A-Z0-9]+)\s*\(/gm;
+  const INTERESTING = new Set([
+    "IFCWALL", "IFCWALLSTANDARDCASE", "IFCSLAB", "IFCDOOR", "IFCWINDOW",
+    "IFCCOLUMN", "IFCBEAM", "IFCSTAIR", "IFCROOF", "IFCRAILING",
+    "IFCSPACE", "IFCFURNISHINGELEMENT", "IFCCURTAINWALL", "IFCBUILDINGELEMENTPROXY",
+  ]);
+  let em: RegExpExecArray | null;
+  while ((em = entityRegex.exec(text)) !== null) {
+    const type = em[1];
+    if (INTERESTING.has(type)) {
+      counts.set(type, (counts.get(type) || 0) + 1);
     }
   }
 
-  const sheetFile = zip.file("xl/worksheets/sheet1.xml");
-  if (!sheetFile) return { headers: [], rows: [] };
-  const sheetXml = await sheetFile.async("string");
-  const rowMatches = sheetXml.match(/<row\b[\s\S]*?<\/row>/g) || [];
-  const parsed: string[][] = [];
+  const entities = Array.from(counts.entries())
+    .map(([type, count]) => ({ type: type.replace(/^IFC/, ""), count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
 
-  for (const rXml of rowMatches.slice(0, 120)) {
-    const cells: string[] = [];
-    const cMatches = rXml.match(/<c\b[\s\S]*?(?:<\/c>|\/>)/g) || [];
-    for (const cXml of cMatches) {
-      const isShared = /\bt="s"/.test(cXml);
-      const isInline = /\bt="inlineStr"/.test(cXml);
-      if (isInline) {
-        const t = cXml.match(/<t\b[^>]*>([\s\S]*?)<\/t>/);
-        cells.push(t ? decodeXmlEntities(t[1]) : "");
-      } else {
-        const v = cXml.match(/<v>([\s\S]*?)<\/v>/);
-        if (!v) {
-          cells.push("");
-        } else if (isShared) {
-          cells.push(sharedStrings[parseInt(v[1], 10)] ?? "");
-        } else {
-          cells.push(decodeXmlEntities(v[1]));
-        }
-      }
-    }
-    if (cells.some((c) => c.trim())) parsed.push(cells);
-  }
-
-  const headers = parsed[0] || [];
-  const rows = parsed.slice(1);
-  return { headers, rows };
+  return {
+    schema: schemaMatch?.[1] || "IFC",
+    authoringApp: appMatch?.[1] || "BIM Export",
+    projectName: projMatch?.[1] || "Untitled BIM Model",
+    storeys,
+    entities,
+  };
 }
 
 export async function extractFilePreview(absPath: string, filename: string): Promise<FilePreviewPayload> {
@@ -165,57 +233,43 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
   const ext = getExt(filename);
   const base = { ext, filename, sizeBytes: stat.size };
 
-  if (ext === "pdf") {
-    return { ...base, kind: "pdf" };
-  }
-  if (IMAGE_EXTS.has(ext)) {
-    return { ...base, kind: "image" };
-  }
+  if (ext === "pdf") return { ...base, kind: "pdf" };
+  if (IMAGE_EXTS.has(ext)) return { ...base, kind: "image" };
+  if (ext === "docx") return { ...base, kind: "docx" };
 
-  if (ext === "docx") {
-    return { ...base, kind: "docx" };
-  }
-
-  if (ext === "key") {
-    return {
-      ...base,
-      kind: "unsupported",
-      note: "Apple Keynote (.key) cannot be rendered natively in a browser. Download to open in Keynote.",
-    };
-  }
-
-  if (ext === "pptx") {
+  if (ext === "xlsx" || ext === "xls") {
     const buf = fs.readFileSync(absPath);
-    const slides = await previewPptx(buf);
-    if (slides.length > 0) {
-      return { ...base, kind: "slides", slides };
+    const sheets = previewSpreadsheet(buf);
+    if (sheets.length > 0) {
+      return { ...base, kind: "workbook", sheets };
     }
-    return { ...base, kind: "unsupported", note: "Download to open in Microsoft PowerPoint." };
-  }
-
-  if (ext === "ppt") {
-    return {
-      ...base,
-      kind: "unsupported",
-      note: "Legacy PowerPoint (.ppt) binary cannot be rendered natively in a browser. Download to open in PowerPoint.",
-    };
+    return { ...base, kind: "unsupported", note: "Empty spreadsheet or unreadable workbook." };
   }
 
   if (ext === "csv" || ext === "tsv") {
     const text = fs.readFileSync(absPath, "utf8").slice(0, 200_000);
     const delim = ext === "tsv" ? "\t" : ",";
-    const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 150);
+    const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 200);
     const parsed = lines.map((l) => parseCsvLine(l, delim));
     return { ...base, kind: "table", headers: parsed[0] || [], rows: parsed.slice(1) };
   }
 
-  if (ext === "xlsx") {
+  if (ext === "pptx") {
     const buf = fs.readFileSync(absPath);
-    const { headers, rows } = await previewXlsx(buf);
-    if (headers.length > 0 || rows.length > 0) {
-      return { ...base, kind: "table", headers, rows };
-    }
-    return { ...base, kind: "unsupported", note: "Empty spreadsheet or unsupported sheet format." };
+    const slides = await previewPptx(buf);
+    if (slides.length > 0) return { ...base, kind: "slides", slides };
+    return { ...base, kind: "unsupported", note: "Download to open in Microsoft PowerPoint." };
+  }
+
+  if (ext === "zip") {
+    const buf = fs.readFileSync(absPath);
+    const { entries, totalFiles } = await previewZip(buf);
+    return { ...base, kind: "archive", entries, totalFiles };
+  }
+
+  if (ext === "ifc") {
+    const text = fs.readFileSync(absPath, "utf8").slice(0, 3_000_000);
+    return { ...base, kind: "bim", bim: previewIfc(text) };
   }
 
   if (TEXT_EXTS.has(ext)) {

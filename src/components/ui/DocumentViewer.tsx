@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { HairlineFigure } from "@/components/ui/HairlineFigure";
+import { Tabs } from "@/components/ui/Tabs";
 import { formatBytes } from "@/lib/format";
 import { usePresence } from "@/lib/usePresence";
 import type { FilePreviewPayload } from "@/lib/file-preview";
@@ -100,6 +101,7 @@ function ViewerBody({
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<FilePreviewPayload | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [sheetIdx, setSheetIdx] = useState(0);
   const [actualSize, setActualSize] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -109,6 +111,7 @@ function ViewerBody({
     setError("");
     setPreview(null);
     setSlideIdx(0);
+    setSheetIdx(0);
     setActualSize(false);
 
     fetch(target.previewUrl, { cache: "no-store" })
@@ -344,6 +347,147 @@ function ViewerBody({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {!loading && !error && preview?.kind === "workbook" && preview.sheets && preview.sheets.length > 0 && (() => {
+          const activeSheet = preview.sheets[sheetIdx] || preview.sheets[0];
+          return (
+            <div className="doc-viewer-slides-wrap">
+              {preview.sheets.length > 1 && (
+                <div style={{ padding: "8px 16px", borderBottom: "1px solid var(--hairline)", background: "var(--bg)" }}>
+                  <Tabs
+                    items={preview.sheets.map((s, idx) => ({
+                      id: String(idx),
+                      label: s.name,
+                    }))}
+                    activeId={String(sheetIdx)}
+                    onChange={(id) => setSheetIdx(Number(id))}
+                  />
+                </div>
+              )}
+              <div className="doc-viewer-scroll" style={{ padding: 16 }}>
+                <div className="table-wrap" style={{ background: "var(--bg)" }}>
+                  <table className="data-table">
+                    {activeSheet.headers.length > 0 && (
+                      <thead>
+                        <tr>
+                          {activeSheet.headers.map((h, i) => (
+                            <th key={i}>{h || `Col ${i + 1}`}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                    )}
+                    <tbody>
+                      {activeSheet.rows.map((row, rIdx) => (
+                        <tr key={rIdx}>
+                          {row.map((cell, cIdx) => (
+                            <td key={cIdx} className="cell-sans">{cell}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {activeSheet.truncated && (
+                  <p className="tabular muted text-xs" style={{ marginTop: 10 }}>
+                    Showing first 250 rows. Download the workbook to view all rows.
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {!loading && !error && preview?.kind === "archive" && (
+          <div className="doc-viewer-scroll">
+            <div className="stack-sm" style={{ maxWidth: 920, margin: "0 auto" }}>
+              <div className="row-between">
+                <span className="section-label">Archive Contents</span>
+                <span className="tabular muted text-xs">{preview.totalFiles || 0} files</span>
+              </div>
+              <div className="table-wrap" style={{ background: "var(--bg)" }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>File Path</th>
+                      <th className="num">Size</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(preview.entries || []).map((entry) => (
+                      <tr key={entry.path}>
+                        <td className="cell-sans">{entry.path}</td>
+                        <td className="num muted">{formatBytes(entry.sizeBytes)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && preview?.kind === "bim" && preview.bim && (
+          <div className="doc-viewer-scroll">
+            <div className="stack-md" style={{ maxWidth: 780, margin: "0 auto" }}>
+              <div className="card stack-md" style={{ padding: 24, background: "var(--bg)" }}>
+                <div className="section-label">IFC BIM Model Summary</div>
+                <div className="grid-3">
+                  <div>
+                    <div className="tabular muted text-xs">Project</div>
+                    <div className="text-sm" style={{ fontWeight: 500 }}>{preview.bim.projectName}</div>
+                  </div>
+                  <div>
+                    <div className="tabular muted text-xs">IFC Schema</div>
+                    <div className="tabular text-sm" style={{ fontWeight: 500 }}>{preview.bim.schema}</div>
+                  </div>
+                  <div>
+                    <div className="tabular muted text-xs">Authoring App</div>
+                    <div className="text-sm" style={{ fontWeight: 500 }}>{preview.bim.authoringApp}</div>
+                  </div>
+                </div>
+                {preview.bim.storeys.length > 0 && (
+                  <div className="stack-xs">
+                    <div className="section-label">Building Storeys ({preview.bim.storeys.length})</div>
+                    <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                      {preview.bim.storeys.map((st) => (
+                        <span key={st} className="badge">{st}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {preview.bim.entities.length > 0 && (() => {
+                  const maxCount = Math.max(1, ...preview.bim!.entities.map((e) => e.count));
+                  return (
+                    <div className="stack-xs">
+                      <div className="section-label">Element Breakdown</div>
+                      <div className="stack-xs">
+                        {preview.bim!.entities.map((ent, idx) => (
+                          <div key={ent.type} className="stack-xs" style={{ gap: 4 }}>
+                            <div className="row-between">
+                              <span className="tabular text-xs" style={{ color: idx === 0 ? "var(--ink)" : "var(--ink-secondary)" }}>
+                                {ent.type}
+                              </span>
+                              <span className="tabular text-xs muted">{ent.count}</span>
+                            </div>
+                            <div style={{ height: 2, background: "var(--hairline)", width: "100%" }}>
+                              <div
+                                style={{
+                                  height: 2,
+                                  width: `${Math.max(4, Math.round((ent.count / maxCount) * 100))}%`,
+                                  background: idx === 0 ? "var(--accent)" : "var(--ink)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
           </div>
         )}
 
