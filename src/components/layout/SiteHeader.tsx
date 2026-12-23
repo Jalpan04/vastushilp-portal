@@ -9,9 +9,9 @@ import { useSearch } from "@/components/providers/SearchProvider";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
-const WORK_PREFIXES = ["/forms/travel", "/forms/leave", "/forms/handover", "/forms/cv", "/onboarding", "/internship", "/handbook", "/rooms"];
-const LIBRARY_PREFIXES = ["/documents", "/forms/snag", "/forms/site-report", "/forms/project-report", "/forms/mom", "/formats", "/transmittals", "/drawings", "/signature", "/standards", "/references", "/software", "/visualization", "/ai-resources", "/quantity", "/compliance"];
-const SUBMISSIONS_PREFIXES = ["/forms/submissions"];
+const WORK_PREFIXES = ["/work/reimbursement", "/work/leave", "/work/handover", "/work/cv", "/onboarding", "/internship", "/handbook", "/meetings"];
+const LIBRARY_PREFIXES = ["/library", "/work/snag", "/work/site-report", "/work/project-report", "/work/mom", "/formats", "/transmittals", "/drawings", "/signature"];
+const SUBMISSIONS_PREFIXES = ["/submissions"];
 
 interface NotificationItem {
   id: string;
@@ -24,7 +24,7 @@ interface NotificationItem {
 
 function isActive(pathname: string, base: string, prefixes?: string[]): boolean {
   if (base === "/") return pathname === "/";
-  if (base === "/forms" && pathname === "/forms") return true;
+  if (base === "/work" && pathname === "/work") return true;
   if (prefixes) return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return pathname === base || pathname.startsWith(`${base}/`);
 }
@@ -393,16 +393,16 @@ export function SiteHeader() {
     role === "admin"
       ? [
           { href: "/", label: "Home" },
-          { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
-          { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/forms/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
+          { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+          { href: "/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
           { href: "/admin", label: "Console", admin: true },
         ]
       : [
           { href: "/", label: "Home" },
-          { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
-          { href: "/documents/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/forms/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
+          { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
+          { href: "/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
         ];
 
   return (

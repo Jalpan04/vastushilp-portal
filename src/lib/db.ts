@@ -55,7 +55,7 @@ function seedIfEmpty(db: Database.Database): void {
 
     const empEmail = (process.env.SEED_EMPLOYEE_EMAIL || "architect@vssangath.org").toLowerCase();
     const empPw = process.env.SEED_EMPLOYEE_PASSWORD || "sangath-staff";
-    const empName = process.env.SEED_EMPLOYEE_NAME || "Jalpan Vyas";
+    const empName = process.env.SEED_EMPLOYEE_NAME || "Architect";
 
     const insertUser = db.prepare(
       `INSERT INTO users (email, name, designation, phone, credentials, role, password_hash)
@@ -71,22 +71,44 @@ function seedIfEmpty(db: Database.Database): void {
       "admin",
       hashPassword(adminPw)
     );
-    const empInfo = insertUser.run(
+    insertUser.run(
       empEmail,
       empName,
-      "Senior Architect",
+      "Architect",
       "+91-(0)79-2745 4539",
-      "B.Arch, CEPT",
+      "Vastushilpa SANGATH LLP",
       "employee",
       hashPassword(empPw)
     );
 
+    const teamAccounts: Array<[string, string]> = [
+      ["jacob@sangath.org", "Jacob"],
+      ["aalap@sangath.org", "Aalap"],
+      ["kunal@sangath.org", "Kunal"],
+      ["rajesh@sangath.org", "Rajesh"],
+      ["hirenparmar@sangath.org", "Hiren Parmar"],
+      ["yashg@sangath.org", "Yash G"],
+      ["chehara@sangath.org", "Chehara"],
+      ["raghuveer@sangath.org", "Raghuveer"],
+    ];
+    const teamHash = hashPassword("1234");
+    for (const [email, name] of teamAccounts) {
+      insertUser.run(
+        email,
+        name,
+        "Architect",
+        "+91-(0)79-2745 4537/39",
+        "Vastushilpa SANGATH LLP",
+        "employee",
+        teamHash
+      );
+    }
+
     const adminId = Number(adminInfo.lastInsertRowid);
-    const empId = Number(empInfo.lastInsertRowid);
 
     // Seed Rooms
     const insertRoom = db.prepare("INSERT OR IGNORE INTO rooms (name, capacity, equipment) VALUES (?, ?, ?)");
-    const mainRoom = insertRoom.run(
+    insertRoom.run(
       "Main Conference Room",
       14,
       "4K Projector, Video Conferencing Bar, Pin-up Wall"
@@ -97,28 +119,11 @@ function seedIfEmpty(db: Database.Database): void {
       "Large Drawing Table, Display Monitor, Tracing Rack"
     );
 
-    // Seed Sample Booking (today 14:00 - 15:30)
-    const today = new Date().toISOString().slice(0, 10);
-    db.prepare(
-      `INSERT INTO bookings (room_id, user_id, title, project_name, organizer_name, start_at, end_at, attendees, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      Number(mainRoom.lastInsertRowid),
-      empId,
-      "Schematic Design Pin-Up",
-      "Ahmedabad Civic Pavilion",
-      empName,
-      `${today}T14:00`,
-      `${today}T15:30`,
-      8,
-      "Bring printed A1 sections and material samples."
-    );
-
     // Seed Settings
     const setSetting = db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
     setSetting.run("guest_downloads_enabled", "true");
     setSetting.run("guest_software_catalog_visible", "true");
-    setSetting.run("studio_domain", process.env.STUDIO_EMAIL_DOMAIN || "vssangath.org");
+    setSetting.run("studio_domain", process.env.STUDIO_EMAIL_DOMAIN || "sangath.org");
     setSetting.run(
       "signature_address",
       "'SANGATH', Architect Balkrishna Doshi Marg, Thaltej Opp. TV Tower, Ahmedabad 380054, Gujarat, India"
@@ -126,36 +131,6 @@ function seedIfEmpty(db: Database.Database): void {
     setSetting.run("signature_phone", "+91-(0)79-2745 4537/39");
     setSetting.run("signature_email", "vsc@sangath.org");
     setSetting.run("signature_website", "https://www.vssangath.org");
-
-    // Seed Announcements
-    const insertAnn = db.prepare(
-      `INSERT INTO announcements (title, body, category, pinned, visibility, author_id)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    );
-    insertAnn.run(
-      "Archicad 28 Studio Template v3.2 Released",
-      "All new projects starting this quarter must use the v3.2 studio template. Existing projects can continue downloading v3.1 from the Standards archive.",
-      "Software Update",
-      1,
-      "public",
-      adminId
-    );
-    insertAnn.run(
-      "Friday Studio Review Schedule",
-      "Weekly pin-up reviews run from 16:00 to 18:00 in the Main Conference Room. Book slots early if you need consultant video-call equipment.",
-      "Studio Notice",
-      0,
-      "public",
-      adminId
-    );
-    insertAnn.run(
-      "Monthly Reimbursement & Site Claim Cutoff",
-      "Submit all travel, food, and site-visit reimbursement claims with scanned receipts by the 28th of the month so accounts can process settlements together.",
-      "Studio Notice",
-      0,
-      "employee",
-      adminId
-    );
 
     // Seed Living Pages
     const insertPage = db.prepare(
@@ -390,57 +365,6 @@ function seedIfEmpty(db: Database.Database): void {
       "VSS_AI_Render_Prompts_v1.2.txt",
       "Prompt 1 (Exposed Concrete + Kota): Architectural photography, overcast Ahmedabad daylight, board-formed concrete...\n",
       "guest"
-    );
-
-    // Seed Sample Tenders
-    const insertTender = db.prepare(
-      `INSERT INTO tenders (tender_ref, project_name, title, due_date, estimated_value, vendor_name, status, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    insertTender.run("VS-TND-2026-001", "Ahmedabad Civic Pavilion", "Civil & Exposed Concrete Package", "2026-12-30", 48500000, "Shreeji Infra Pvt. Ltd.", "Evaluation", "3 bids received; technical comparison sheet under review.", adminId);
-    insertTender.run("VS-TND-2026-002", "Sabarmati Riverfront Cultural Annex", "Facade Louvers & Acoustic Glazing", "2027-01-12", 19200000, "", "Floating", "BOQ and A-301 wall section issued to 4 shortlisted vendors.", adminId);
-
-    // Seed Sample Drawings
-    const insertDrawing = db.prepare(
-      `INSERT INTO drawings (project_name, code, title, discipline, revision, status, last_issued_at, reserved_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    insertDrawing.run("Ahmedabad Civic Pavilion", "A-001", "Site Plan & Context", "Architectural", "R1", "For Approval", today, empId);
-    insertDrawing.run("Ahmedabad Civic Pavilion", "A-101", "Ground Floor Plan", "Architectural", "R0", "WIP", null, empId);
-    insertDrawing.run("Ahmedabad Civic Pavilion", "S-101", "Foundation Framing Plan", "Structural", "R0", "For Information", today, adminId);
-
-    // Seed Sample Form Submission & Transmittal
-    db.prepare(
-      `INSERT INTO form_submissions (ref_no, form_type, title, project_name, author_id, status, payload_json, total_amount)
-       VALUES (?, 'travel', ?, ?, ?, 'submitted', ?, ?)`
-    ).run(
-      "VS-TRV-2026-001",
-      "Site Visit — Gandhinagar Municipal Review",
-      "Ahmedabad Civic Pavilion",
-      empId,
-      JSON.stringify({
-        employee_name: empName,
-        rows: [
-          { date: today, mode: "Cab", from: "Sangath Studio", to: "Gandhinagar", project_code: "ACP", description: "Municipal presentation round-trip", amount: 1450 },
-          { date: today, mode: "Parking", from: "Gandhinagar", to: "Gandhinagar", project_code: "ACP", description: "Civic center parking", amount: 120 },
-        ],
-      }),
-      1570
-    );
-
-    db.prepare(
-      `INSERT INTO transmittals (transmittal_id, project_name, recipient_name, recipient_firm, issue_date, purpose, direction, drawings_json, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, 'outgoing', ?, ?, ?)`
-    ).run(
-      "VS-TR-2026-001",
-      "Ahmedabad Civic Pavilion",
-      "Rohan Desai",
-      "Desai Structural Consultants",
-      today,
-      "For Approval",
-      JSON.stringify([{ code: "A-001", title: "Site Plan & Context", revision: "R1", copies: 2 }]),
-      "Submitted for structural grid alignment.",
-      empId
     );
 
     logActivity({ id: adminId, email: adminEmail }, "seed", "system", "init", "Initialized Sangath Studio Portal database");

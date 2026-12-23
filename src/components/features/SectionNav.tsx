@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -10,72 +10,27 @@ export interface SectionLink {
   href: string;
   label: string;
   staffOnly?: boolean;
-  countCategories?: string[];
 }
 
 const lastSubNavBar = new WeakMap<SectionLink[], { left: number; width: number }>();
-let countsCache: { role: string; counts: Record<string, number> } | null = null;
 
 export function SectionNav({ links }: { links: SectionLink[] }) {
   const pathname = usePathname();
   const { role } = useAuth();
-  const needsCounts = links.some((l) => l.countCategories?.length);
-  const [counts, setCounts] = useState<Record<string, number> | null>(() =>
-    needsCounts && countsCache?.role === role ? countsCache.counts : null
-  );
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const cached = lastSubNavBar.get(links);
   const [activeBar, setActiveBar] = useState<{ left: number; width: number; visible: boolean }>(
     cached ? { ...cached, visible: true } : { left: 0, width: 0, visible: false }
   );
   const [ready, setReady] = useState(Boolean(cached));
-  const [hoverPill, setHoverPill] = useState<{ left: number; width: number; opacity: number }>({ left: 0, width: 0, opacity: 0 });
-
-  useEffect(() => {
-    if (!needsCounts) return;
-    let active = true;
-    const loadCounts = (force = false) => {
-      if (!force && countsCache && countsCache.role === role) {
-        setCounts(countsCache.counts);
-        return;
-      }
-      fetch("/api/files/counts", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { counts?: Record<string, number> } | null) => {
-          if (active && d?.counts) {
-            countsCache = { role, counts: d.counts };
-            setCounts(d.counts);
-          }
-        })
-        .catch(() => {});
-    };
-
-    loadCounts();
-    const onRefresh = () => loadCounts(true);
-    window.addEventListener("sangath:refresh-counts", onRefresh);
-    return () => {
-      active = false;
-      window.removeEventListener("sangath:refresh-counts", onRefresh);
-    };
-  }, [needsCounts, role]);
+  const [hoverPill, setHoverPill] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
 
   const isLinkActive = (l: SectionLink) =>
-    l.href === "/forms"
-      ? pathname === "/forms" ||
-        pathname.startsWith("/forms/travel") ||
-        pathname.startsWith("/forms/leave") ||
-        pathname.startsWith("/forms/handover") ||
-        pathname.startsWith("/forms/cv") ||
-        pathname.startsWith("/onboarding") ||
-        pathname.startsWith("/rooms")
-      : l.href === "/formats"
-      ? pathname === "/formats" ||
-        pathname.startsWith("/forms/snag") ||
-        pathname.startsWith("/forms/site-report") ||
-        pathname.startsWith("/forms/project-report") ||
-        pathname.startsWith("/forms/mom") ||
-        pathname.startsWith("/signature")
-      : pathname === l.href || (l.href !== "/" && pathname.startsWith(`${l.href}/`));
+    pathname === l.href || (l.href !== "/" && pathname.startsWith(`${l.href}/`));
 
   const activeLink = links.find(isLinkActive);
 
@@ -100,7 +55,7 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", measure);
     };
-  }, [activeLink?.href, pathname, counts, links, ready]);
+  }, [activeLink?.href, pathname, links, ready]);
 
   return (
     <nav
@@ -130,10 +85,6 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
       {links.map((l) => {
         const active = isLinkActive(l);
         const locked = Boolean(l.staffOnly && role === "guest");
-        const total =
-          counts && l.countCategories
-            ? l.countCategories.reduce((sum, cat) => sum + (counts[cat] || 0), 0)
-            : null;
         return (
           <Link
             key={l.href}
@@ -148,7 +99,6 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
             }}
           >
             <span>{l.label}</span>
-            {total !== null && <span className="tabular muted text-xs">{total}</span>}
             {locked && <Lock size={12} strokeWidth={1.65} className="muted" aria-label="Sign in required" />}
           </Link>
         );
@@ -164,10 +114,10 @@ export const ONBOARDING_LINKS: SectionLink[] = [
 ];
 
 export const LIBRARY_LINKS: SectionLink[] = [
-  { href: "/documents/architecture", label: "Architecture" },
-  { href: "/documents/engineering", label: "Engineering" },
-  { href: "/documents/graphics", label: "Graphics & Communication" },
-  { href: "/documents/software-ai", label: "Software & AI" },
-  { href: "/documents/tenders", label: "Tenders", staffOnly: true },
-  { href: "/documents/misc", label: "Misc" },
+  { href: "/library/architecture", label: "Architecture" },
+  { href: "/library/engineering", label: "Engineering" },
+  { href: "/library/graphics", label: "Graphics & Communication" },
+  { href: "/library/software-ai", label: "Software & AI" },
+  { href: "/library/tenders", label: "Tenders", staffOnly: true },
+  { href: "/library/misc", label: "Misc" },
 ];

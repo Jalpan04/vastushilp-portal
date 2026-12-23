@@ -37,7 +37,7 @@ export default function SignaturePage() {
       .catch(() => {});
   }, [user]);
 
-  const backLink = <BackLink fallbackHref="/documents/misc" />;
+  const backLink = <BackLink fallbackHref="/library/misc" />;
 
   if (!user) {
     return (

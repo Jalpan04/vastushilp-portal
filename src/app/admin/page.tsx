@@ -581,12 +581,16 @@ export default function AdminPage() {
               label: "Claims & Requests",
               count: claimItems.filter((s) => s.status === "submitted").length || undefined,
             },
-            {
-              id: "reports",
-              label: "Reports",
-              count: reportItems.filter((s) => s.status === "submitted").length || undefined,
-            },
-            { id: "moms", label: "MOMs", count: momItems.length || undefined },
+            ...(reportItems.length > 0
+              ? [
+                  {
+                    id: "reports",
+                    label: "Reports",
+                    count: reportItems.filter((s) => s.status === "submitted").length || undefined,
+                  },
+                ]
+              : []),
+            { id: "moms", label: "MOMs" },
             { id: "notices", label: "Notices" },
             { id: "pages", label: "Pages" },
             { id: "files", label: "Files" },
@@ -645,6 +649,8 @@ export default function AdminPage() {
                       {s.form_type === "travel"
                         ? s.payload?.reimbursementType === "food"
                           ? "Food Reimbursement"
+                          : s.payload?.reimbursementType === "material"
+                          ? "Material Reimbursement"
                           : "Travel Reimbursement"
                         : s.form_type === "leave"
                         ? "Leave"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Pin } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
+import { HairlineFigure } from "@/components/ui/HairlineFigure";
 import { StudioCalendar } from "@/components/features/StudioCalendar";
 import { FORM_ROUTE, formatDate } from "@/lib/format";
 
@@ -160,7 +161,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <Link
-                  href={`${FORM_ROUTE[f.form_type] || "/forms"}?edit=${f.id}`}
+                  href={`${FORM_ROUTE[f.form_type] || "/work"}?edit=${f.id}`}
                   className="btn btn-accent btn-sm"
                 >
                   <span className="btn-accent-fill" aria-hidden="true" />
@@ -178,7 +179,7 @@ export default function HomePage() {
                     <span className="muted"> — {ps.title} awaiting your signature</span>
                   </span>
                 </div>
-                <Link href={`/forms/submissions?inspect=${ps.id}`} className="btn btn-hairline btn-sm" style={{ background: "var(--bg)" }}>
+                <Link href={`/submissions?inspect=${ps.id}`} className="btn btn-hairline btn-sm" style={{ background: "var(--bg)" }}>
                   Sign
                 </Link>
               </div>
@@ -287,7 +288,10 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <p className="muted text-sm">No active announcements.</p>
+            <div className="empty-state" style={{ padding: "28px 20px" }}>
+              <HairlineFigure variant="sheets" size={96} />
+              <p className="muted text-sm">No active announcements.</p>
+            </div>
           )}
         </section>
 
@@ -300,7 +304,7 @@ export default function HomePage() {
           <div className="home-col-4 stack-sm">
             <div className="row-between">
               <div className="section-label">{scheduleLabel}&rsquo;s Meetings</div>
-              <Link href="/rooms" className="link-underline text-xs secondary">All Meetings</Link>
+              <Link href="/meetings" className="link-underline text-xs secondary">All Meetings</Link>
             </div>
             <div className="card studio-cal-fixed-h" style={{ padding: 0, overflowY: "auto" }}>
               {!dash?.signedIn ? (
@@ -308,8 +312,11 @@ export default function HomePage() {
                   Sign in to view your scheduled meetings.
                 </div>
               ) : scheduleBookings.length === 0 ? (
-                <div className="muted text-sm" style={{ padding: 20 }}>
-                  No meetings scheduled for {scheduleLabel.toLowerCase()}.
+                <div className="empty-state" style={{ padding: "32px 20px", border: 0 }}>
+                  <HairlineFigure variant="elevation" size={92} />
+                  <div className="muted text-sm">
+                    No meetings scheduled for {scheduleLabel.toLowerCase()}.
+                  </div>
                 </div>
               ) : (
                 <table className="data-table">
@@ -370,11 +377,11 @@ export default function HomePage() {
             const t = activeNotice.title.toLowerCase();
             const link =
               c.includes("software") || t.includes("template")
-                ? { href: "/standards", label: "Open Standards" }
+                ? { href: "/library/architecture/archicad-standards", label: "Open Standards" }
                 : t.includes("reimbursement") || t.includes("claim")
-                ? { href: "/forms/travel", label: "Open Reimbursement" }
+                ? { href: "/work/reimbursement", label: "Open Reimbursement" }
                 : t.includes("review") || t.includes("meeting")
-                ? { href: "/rooms", label: "Open Meetings" }
+                ? { href: "/meetings", label: "Open Meetings" }
                 : null;
             return (
               <div className="row-between" style={{ width: "100%" }}>

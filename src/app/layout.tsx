@@ -7,6 +7,7 @@ import "@/styles/components.css";
 import "@/styles/print.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { AppShell } from "@/components/layout/AppShell";
+import { DraftingSpotlight } from "@/components/ui/DraftingSpotlight";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${poppins.variable} ${ibmPlexSans.variable}`}>
       <body>
         <AppProviders>
+          <DraftingSpotlight />
           <AppShell>{children}</AppShell>
         </AppProviders>
       </body>

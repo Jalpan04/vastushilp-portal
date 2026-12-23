@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: vastushilp-portal
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STUDIO_EMAIL_DOMAIN
+        value: sangath.org
+      - key: SESSION_SECRET
+        generateValue: true

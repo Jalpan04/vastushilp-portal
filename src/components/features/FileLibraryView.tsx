@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Eye, History, Search, X } from "lucide-react";
+import { Download, Eye, History, Search, X } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Accordion } from "@/components/ui/Accordion";
 import { DocumentViewer, type DocumentViewerTarget } from "@/components/ui/DocumentViewer";
@@ -66,8 +66,6 @@ export function FileLibraryView({
   const [subFilter, setSubFilter] = useState("All");
   const [showArchive, setShowArchive] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<"title" | "type" | "created_at" | "size_bytes">("created_at");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [viewerTarget, setViewerTarget] = useState<DocumentViewerTarget | null>(null);
 
   const openViewer = (f: FileEntry) => {
@@ -80,23 +78,6 @@ export function FileLibraryView({
       sizeBytes: f.size_bytes,
     });
   };
-
-  const toggleSort = (col: typeof sortBy) => {
-    if (sortBy === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else {
-      setSortBy(col);
-      setSortDir(col === "title" || col === "type" ? "asc" : "desc");
-    }
-  };
-
-  const SortIcon = ({ col }: { col: typeof sortBy }) =>
-    sortBy !== col ? (
-      <ArrowUpDown size={12} strokeWidth={1.65} className="muted" />
-    ) : sortDir === "asc" ? (
-      <ArrowUp size={12} strokeWidth={1.65} />
-    ) : (
-      <ArrowDown size={12} strokeWidth={1.65} />
-    );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -213,128 +194,66 @@ export function FileLibraryView({
           <div>{q ? `No files matching "${query.trim()}".` : emptyText}</div>
         </div>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table file-table">
-            <thead>
-              <tr>
-                <th>
-                  <button type="button" className="sort-th" onClick={() => toggleSort("title")}>
-                    Title <SortIcon col="title" />
-                  </button>
-                </th>
-                <th className="col-type">
-                  <button type="button" className="sort-th" onClick={() => toggleSort("type")}>
-                    Type <SortIcon col="type" />
-                  </button>
-                </th>
-                {showVersion && <th className="col-version">Version</th>}
-                <th className="col-date">
-                  <button type="button" className="sort-th" onClick={() => toggleSort("created_at")}>
-                    Updated <SortIcon col="created_at" />
-                  </button>
-                </th>
-                <th className="num col-size">
-                  <button type="button" className="sort-th" onClick={() => toggleSort("size_bytes")}>
-                    Size <SortIcon col="size_bytes" />
-                  </button>
-                </th>
-                <th className="num col-actions" aria-label="Actions" />
-              </tr>
-            </thead>
-            <tbody>
-              {loading &&
-                [0, 1].map((row) => (
-                  <tr key={`sk-${row}`} aria-hidden="true">
-                    <td><div className="skeleton-bar" /></td>
-                    <td className="col-type"><div className="skeleton-bar short" /></td>
-                    {showVersion && <td className="col-version"><div className="skeleton-bar short" /></td>}
-                    <td className="col-date"><div className="skeleton-bar short" /></td>
-                    <td className="col-size"><div className="skeleton-bar short" style={{ marginLeft: "auto" }} /></td>
-                    <td className="col-actions" />
-                  </tr>
-                ))}
-              {!loading &&
-                [...currentFiles]
-                  .sort((a, b) => {
-                    if (sortBy === "size_bytes") {
-                      return sortDir === "asc" ? a.size_bytes - b.size_bytes : b.size_bytes - a.size_bytes;
-                    }
-                    if (sortBy === "type") {
-                      const ae = getFileExt(a.original_name || a.title);
-                      const be = getFileExt(b.original_name || b.title);
-                      return sortDir === "asc" ? ae.localeCompare(be) : be.localeCompare(ae);
-                    }
-                    const av = String(a[sortBy] || "");
-                    const bv = String(b[sortBy] || "");
-                    return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
-                  })
-                  .map((f) => {
-                    const ext = getFileExt(f.original_name || f.title);
-                    const canPreview = isPreviewable(f.original_name || f.title);
-                    return (
-                    <tr key={f.id}>
-                      <td className="cell-sans">
-                        {canPreview ? (
-                          <button
-                            type="button"
-                            onClick={() => openViewer(f)}
-                            className="link-underline"
-                            style={{
-                              fontWeight: 500,
-                              background: "none",
-                              border: "none",
-                              padding: 0,
-                              cursor: "pointer",
-                              textAlign: "left",
-                              color: "var(--ink)",
-                              font: "inherit",
-                            }}
-                          >
-                            {f.title}
-                          </button>
-                        ) : (
-                          <a href={`/api/files/${f.id}/download`} className="link-underline" style={{ fontWeight: 500 }}>
-                            {f.title}
-                          </a>
-                        )}
-                        {f.description && (
-                          <div className="muted ellipsis text-xs" data-tip={f.description}>{f.description}</div>
-                        )}
-                      </td>
-                      <td className="col-type">
-                        <span className="file-ext-tag">{ext}</span>
-                      </td>
-                      {showVersion && <td className="muted col-version">v{f.version}</td>}
-                      <td className="muted col-date">{formatDate(f.created_at)}</td>
-                      <td className="num muted col-size">{formatBytes(f.size_bytes)}</td>
-                      <td className="num col-actions">
-                        <div className="row" style={{ justifyContent: "flex-end", gap: 2 }}>
-                          {canPreview && (
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-icon"
-                              onClick={() => openViewer(f)}
-                              aria-label={`Preview ${f.title}`}
-                              data-tip="Preview"
-                            >
-                              <Eye size={15} strokeWidth={1.65} />
-                            </button>
-                          )}
-                          <a
-                            href={`/api/files/${f.id}/download`}
-                            className="btn btn-ghost btn-icon"
-                            aria-label={`Download ${f.title}`}
-                            data-tip="Download"
-                          >
-                            <Download size={15} strokeWidth={1.65} />
-                          </a>
-                        </div>
-                      </td>
-                    </tr>
-                    );
-                  })}
-            </tbody>
-          </table>
+        <div className="grid-3">
+          {loading &&
+            [0, 1, 2].map((i) => (
+              <div key={`sk-${i}`} className="card form-hub-card" aria-hidden="true">
+                <div className="skeleton-bar" />
+                <div className="skeleton-bar short" />
+              </div>
+            ))}
+          {!loading &&
+            currentFiles.map((f) => {
+              const ext = getFileExt(f.original_name || f.title);
+              const canPreview = isPreviewable(f.original_name || f.title);
+              return (
+                <div
+                  key={f.id}
+                  className="card card-interactive form-hub-card"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => {
+                    if (canPreview) openViewer(f);
+                    else window.location.href = `/api/files/${f.id}/download`;
+                  }}
+                >
+                  <div className="stack-xs">
+                    <h2 style={{ fontSize: "1.25rem", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+                      {f.title}
+                    </h2>
+                    {f.description && (
+                      <p className="muted text-xs" style={{ lineHeight: 1.45 }}>
+                        {f.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="row-between">
+                    <span className="tabular muted text-xs">
+                      {ext} · {formatBytes(f.size_bytes)}
+                      {showVersion && f.version ? ` · v${f.version}` : ""}
+                    </span>
+                    <div className="row" style={{ gap: 4 }} onClick={(e) => e.stopPropagation()}>
+                      {canPreview && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          onClick={() => openViewer(f)}
+                          aria-label={`Preview ${f.title}`}
+                        >
+                          <Eye size={15} strokeWidth={1.65} />
+                        </button>
+                      )}
+                      <a
+                        href={`/api/files/${f.id}/download`}
+                        className="btn btn-ghost btn-icon"
+                        aria-label={`Download ${f.title}`}
+                      >
+                        <Download size={15} strokeWidth={1.65} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
         </div>
       )}
 

@@ -9,7 +9,7 @@ import { ImageViewer, ViewerImage } from "@/components/ui/ImageViewer";
 import { SubmissionDetailView } from "@/components/features/SubmissionDetailView";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { FORM_ROUTE, formatBytes, formatCurrency, formatDateTime } from "@/lib/format";
+import { FORM_ROUTE, formatBytes, formatCurrency, formatDateTime, statusBadgeClass } from "@/lib/format";
 
 interface FullSubmission {
   id: number;
@@ -167,17 +167,7 @@ export function SubmissionInspectModal({
               <div className="tabular muted text-xs">
                 {sub.project_name || "No project"} · {formatDateTime(sub.submitted_at)}
               </div>
-              <span
-                className={`badge ${
-                  sub.status === "approved" || sub.status === "settled"
-                    ? "badge-ok"
-                    : sub.status === "needs_revision"
-                    ? "badge-danger"
-                    : sub.status === "under_review"
-                    ? "badge-warn"
-                    : ""
-                }`}
-              >
+              <span className={statusBadgeClass(sub.status)}>
                 {sub.status.replace("_", " ")}
               </span>
             </div>

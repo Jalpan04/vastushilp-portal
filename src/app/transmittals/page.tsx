@@ -141,7 +141,7 @@ export default function TransmittalsPage() {
   if (!user) {
     return (
       <div className="container page-section">
-        <BackLink fallbackHref="/forms" />
+        <BackLink fallbackHref="/work" />
         <div className="page-header">
           <h1 className="page-title">Transmittals</h1>
         </div>
@@ -170,7 +170,7 @@ export default function TransmittalsPage() {
         />
       )}
 
-      <BackLink fallbackHref="/forms" />
+      <BackLink fallbackHref="/work" />
       <div className="page-header no-print">
         <h1 className="page-title">Transmittals</h1>
         <FloodButton size="sm" onClick={() => setCreateOpen(true)}>

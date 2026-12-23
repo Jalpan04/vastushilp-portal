@@ -110,7 +110,7 @@ export default function DrawingsPage() {
   if (!user) {
     return (
       <div className="container page-section">
-        <BackLink fallbackHref="/forms" />
+        <BackLink fallbackHref="/work" />
         <div className="page-header">
           <h1 className="page-title">Drawing Register</h1>
         </div>
@@ -130,7 +130,7 @@ export default function DrawingsPage() {
 
   return (
     <div className="container page-section">
-      <BackLink fallbackHref="/forms" />
+      <BackLink fallbackHref="/work" />
       <div className="page-header">
         <h1 className="page-title">Drawing Register</h1>
         <FloodButton size="sm" onClick={() => setReserveOpen(true)}>

@@ -22,6 +22,10 @@
 }
 
 @media print {
+  html {
+    font-size: 16px !important;
+  }
+
   @page {
     size: A4 portrait;
     margin: 4mm;

@@ -30,15 +30,13 @@ export async function GET(req: NextRequest) {
   }
 
   const sql = `
-    SELECT f.*,
-      ${session.user ? "CASE WHEN b.file_id IS NOT NULL THEN 1 ELSE 0 END as bookmarked" : "0 as bookmarked"}
+    SELECT f.*
     FROM files f
-    ${session.user ? "LEFT JOIN bookmarks b ON b.file_id = f.id AND b.user_id = ?" : ""}
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
     ORDER BY f.is_current DESC, f.created_at DESC
   `;
 
-  const rows = db.prepare(sql).all(...(session.user ? [session.user.id, ...params] : params));
+  const rows = db.prepare(sql).all(...params);
   return NextResponse.json({ files: rows });
 }
 

@@ -45,25 +45,25 @@ export async function GET(req: NextRequest) {
        ORDER BY created_at DESC LIMIT 8`;
 
   const catRoute: Record<string, string> = {
-    standard: "/documents/architecture/standards",
-    reference: "/documents/architecture/documentation",
-    lineweight: "/documents/architecture/documentation",
-    software: "/documents/software-ai",
-    ai_resource: "/documents/software-ai/prompt-bank",
-    visualization: "/documents/graphics/standards",
-    graphics_outreach: "/documents/graphics/standards",
-    graphics_standards: "/documents/graphics/standards",
-    graphics_social: "/documents/graphics/social-media",
-    graphics_models: "/documents/graphics/standards",
-    graphics_publications: "/documents/graphics/standards",
-    quantity: "/documents/engineering/quantity",
-    compliance: "/documents/engineering/compliance",
-    graphic: "/documents/graphics/standards",
-    tender: "/documents/tenders/documents-to-apply",
-    misc: "/documents/misc",
+    standard: "/library/architecture/archicad-standards",
+    reference: "/library/architecture/documentation-standards",
+    lineweight: "/library/architecture/documentation-standards",
+    software: "/library/software-ai",
+    ai_resource: "/library/software-ai/prompt-bank",
+    visualization: "/library/graphics/standards",
+    graphics_outreach: "/library/graphics/standards",
+    graphics_standards: "/library/graphics/standards",
+    graphics_social: "/library/graphics/social-media",
+    graphics_models: "/library/graphics/standards",
+    graphics_publications: "/library/graphics/standards",
+    quantity: "/library/engineering/boq",
+    compliance: "/library/engineering/data-sheets",
+    graphic: "/library/graphics/standards",
+    tender: "/library/tenders/documents-to-apply",
+    misc: "/library/misc",
     handbook: "/handbook",
     template: "/formats",
-    form_template: "/forms",
+    form_template: "/work",
   };
 
   const files = db.prepare(fileSql).all(like, like, like, like) as Array<{
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
       type: "File",
       title: f.title,
       meta: `${label} v${f.version}${f.project_tag ? ` / ${f.project_tag}` : ""}`,
-      href: catRoute[f.category] || "/documents/architecture",
+      href: catRoute[f.category] || "/library/architecture",
     });
   }
 
@@ -123,12 +123,12 @@ export async function GET(req: NextRequest) {
       status: string;
     }>;
     for (const f of forms) {
-      const slug = f.form_type.replace("_", "-");
+      const slug = f.form_type === "travel" ? "reimbursement" : f.form_type.replace("_", "-");
       results.push({
         type: "Form",
         title: `${f.ref_no} — ${f.title}`,
         meta: f.status.replace("_", " "),
-        href: `/forms/${slug}?ref=${encodeURIComponent(f.ref_no)}`,
+        href: `/work/${slug}?ref=${encodeURIComponent(f.ref_no)}`,
       });
     }
 

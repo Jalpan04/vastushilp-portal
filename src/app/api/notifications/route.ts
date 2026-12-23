@@ -63,7 +63,7 @@ export async function GET() {
   }>;
 
   for (const f of myForms) {
-    const base = FORM_ROUTE[f.form_type] || "/forms";
+    const base = FORM_ROUTE[f.form_type] || "/work";
     if (f.status === "needs_revision") {
       items.push({
         id: `rev-${f.id}`,
@@ -79,7 +79,7 @@ export async function GET() {
         kind: "status",
         title: `${f.title} (${f.status})`,
         meta: f.ref_no,
-        href: `/forms/submissions?inspect=${f.id}`,
+        href: `/submissions?inspect=${f.id}`,
       });
     }
   }
@@ -122,7 +122,7 @@ export async function GET() {
       kind: "booking",
       title: `Room slot reassigned: ${b.title}`,
       meta: b.override_reason || b.start_at.slice(0, 16),
-      href: "/rooms",
+      href: "/meetings",
       urgent: true,
     });
   }
@@ -149,7 +149,7 @@ export async function GET() {
           kind: "revision",
           title: `Signature needed: ${lc.author_name} — ${lc.title}`,
           meta: `${lc.ref_no} · Click to review & sign`,
-          href: `/forms/submissions?inspect=${lc.id}`,
+          href: `/submissions?inspect=${lc.id}`,
           urgent: true,
         });
       }

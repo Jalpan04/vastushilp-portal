@@ -11,7 +11,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="container page-section">
-      <BackLink fallbackHref="/forms" />
+      <BackLink fallbackHref="/work" />
       <div className="page-header">
         <h1 className="page-title">Day-1 Checklist</h1>
       </div>

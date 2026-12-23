@@ -8,7 +8,7 @@ import { ONBOARDING_LINKS, SectionNav } from "@/components/features/SectionNav";
 export default function HandbookPage() {
   return (
     <div className="container page-section">
-      <BackLink fallbackHref="/forms" />
+      <BackLink fallbackHref="/work" />
       <div className="page-header">
         <h1 className="page-title">Employee Handbook</h1>
       </div>

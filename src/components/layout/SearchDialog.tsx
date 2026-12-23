@@ -13,21 +13,52 @@ interface SearchHit {
   href: string;
 }
 
-const DEFAULT_SHORTCUTS: SearchHit[] = [
-  { type: "Page", title: "Announcements", meta: "Home", href: "/" },
-  { type: "Page", title: "Reimbursements", meta: "Work", href: "/forms/travel" },
-  { type: "Page", title: "Leave Request", meta: "Work", href: "/forms/leave" },
-  { type: "Page", title: "Employee Handover", meta: "Work", href: "/forms/handover" },
-  { type: "Page", title: "CV", meta: "Work", href: "/forms/cv" },
-  { type: "Page", title: "Onboarding", meta: "Work", href: "/onboarding" },
-  { type: "Page", title: "Meetings", meta: "Work", href: "/rooms" },
-  { type: "Page", title: "Architecture", meta: "Library", href: "/documents/architecture" },
-  { type: "Page", title: "Engineering", meta: "Library", href: "/documents/engineering" },
-  { type: "Page", title: "Graphics & Communication", meta: "Library", href: "/documents/graphics" },
-  { type: "Page", title: "Software & AI", meta: "Library", href: "/documents/software-ai" },
-  { type: "Page", title: "Tenders", meta: "Library", href: "/documents/tenders" },
-  { type: "Page", title: "Misc", meta: "Library", href: "/documents/misc" },
+interface PageEntry extends SearchHit {
+  keywords?: string;
+}
+
+const ALL_PORTAL_PAGES: PageEntry[] = [
+  { type: "Page", title: "Announcements", meta: "Home", href: "/", keywords: "notices updates studio home" },
+  { type: "Page", title: "Reimbursements", meta: "Work", href: "/work/reimbursement", keywords: "travel food material claim expense" },
+  { type: "Page", title: "Travel Reimbursement", meta: "Work", href: "/work/reimbursement/travel", keywords: "km transport site visit" },
+  { type: "Page", title: "Food Reimbursement", meta: "Work", href: "/work/reimbursement/food", keywords: "meal lunch dinner bill" },
+  { type: "Page", title: "Material Reimbursement", meta: "Work", href: "/work/reimbursement/material", keywords: "stationery model supplies" },
+  { type: "Page", title: "Leave Request", meta: "Work", href: "/work/leave", keywords: "holiday sick casual absence" },
+  { type: "Page", title: "Employee Handover", meta: "Work", href: "/work/handover", keywords: "exit transfer keys server files" },
+  { type: "Page", title: "CV", meta: "Work", href: "/work/cv", keywords: "curriculum vitae resume profile export" },
+  { type: "Page", title: "Onboarding", meta: "Work", href: "/onboarding", keywords: "day 1 printer lan setup checklist" },
+  { type: "Page", title: "Meetings", meta: "Work", href: "/meetings", keywords: "schedule room calendar block" },
+  { type: "Page", title: "Submissions", meta: "Work", href: "/submissions", keywords: "status revision history claims" },
+  { type: "Page", title: "Architecture", meta: "Library", href: "/library/architecture" },
+  { type: "Page", title: "Archicad Standards", meta: "Library / Architecture", href: "/library/architecture/archicad-standards", keywords: "work environment profile 24" },
+  { type: "Page", title: "Archicad Shortcuts", meta: "Library / Architecture", href: "/library/architecture/archicad-standards/shortcuts", keywords: "keyboard cheat sheet xml preset" },
+  { type: "Page", title: "3D Modelling Tips & Hacks", meta: "Library / Architecture", href: "/library/architecture/archicad-standards/3d-modelling", keywords: "bim modelling workflow guide" },
+  { type: "Page", title: "Documentation Standards", meta: "Library / Architecture", href: "/library/architecture/documentation-standards", keywords: "template drawing list transmittal gfc site visit snaglist mom" },
+  { type: "Page", title: "Engineering", meta: "Library", href: "/library/engineering" },
+  { type: "Page", title: "Data Sheets", meta: "Library / Engineering", href: "/library/engineering/data-sheets", keywords: "rds oem mepf phe cctv access control" },
+  { type: "Page", title: "BOQ", meta: "Library / Engineering", href: "/library/engineering/boq", keywords: "rate analysis electrical boq" },
+  { type: "Page", title: "Vendor List", meta: "Library / Engineering", href: "/library/engineering/vendor-list", keywords: "vendors directory" },
+  { type: "Page", title: "Terms of Contract", meta: "Library / Engineering", href: "/library/engineering/terms-of-contract" },
+  { type: "Page", title: "Graphics & Communication", meta: "Library", href: "/library/graphics" },
+  { type: "Page", title: "Graphics Standards", meta: "Library / Graphics", href: "/library/graphics/standards", keywords: "project report keynote instagram email company profile" },
+  { type: "Page", title: "Instagram Templates", meta: "Library / Graphics", href: "/library/graphics/social-media", keywords: "social media" },
+  { type: "Page", title: "Software & AI", meta: "Library", href: "/library/software-ai", keywords: "github file folder setup nbc chatbot archicad inspection plugin" },
+  { type: "Page", title: "Prompt Bank", meta: "Library / Software & AI", href: "/library/software-ai/prompt-bank", keywords: "rendering drawing qa ai prompts copy" },
+  { type: "Page", title: "Gemini Render Styles", meta: "Library / Software & AI", href: "/library/software-ai/gemini-styles", keywords: "bhalka foyer render style" },
+  { type: "Page", title: "Tenders", meta: "Library", href: "/library/tenders" },
+  { type: "Page", title: "Documents to Apply", meta: "Library / Tenders", href: "/library/tenders/documents-to-apply", keywords: "experience certificate cv green rating project list" },
+  { type: "Page", title: "Misc", meta: "Library", href: "/library/misc" },
+  { type: "Page", title: "Email Signature", meta: "Library / Misc", href: "/signature", keywords: "html signature outlook" },
+  { type: "Page", title: "Project Report", meta: "Work / Format", href: "/work/project-report", keywords: "indesign dyp pdf" },
+  { type: "Page", title: "Site Visit Report", meta: "Work / Format", href: "/work/site-report", keywords: "ppt key" },
+  { type: "Page", title: "Snag List", meta: "Work / Format", href: "/work/snag", keywords: "ppt key" },
+  { type: "Page", title: "Minutes of Meeting (MOM)", meta: "Work / Format", href: "/work/mom", keywords: "mom meeting notes" },
+  { type: "Page", title: "Portal Readme", meta: "Help", href: "/readme", keywords: "help guide manual" },
 ];
+
+const DEFAULT_SHORTCUTS: SearchHit[] = ALL_PORTAL_PAGES.filter((p) =>
+  ["/", "/work/reimbursement", "/work/leave", "/work/handover", "/work/cv", "/onboarding", "/meetings", "/library/architecture", "/library/engineering", "/library/graphics", "/library/software-ai", "/library/tenders", "/library/misc"].includes(p.href)
+);
 
 export function SearchDialog() {
   const { searchOpen, closeSearch } = useSearch();
@@ -58,17 +89,30 @@ export function SearchDialog() {
       setActiveIndex(0);
       return;
     }
+    const ql = trimmed.toLowerCase();
+    const pageHits: SearchHit[] = ALL_PORTAL_PAGES.filter(
+      (p) =>
+        p.title.toLowerCase().includes(ql) ||
+        p.meta.toLowerCase().includes(ql) ||
+        (p.keywords || "").toLowerCase().includes(ql)
+    ).slice(0, 6);
+
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
         if (res.ok) {
           const data = (await res.json()) as { results: SearchHit[] };
-          setResults(data.results || []);
+          const seen = new Set(pageHits.map((h) => h.href));
+          const merged = [...pageHits, ...(data.results || []).filter((r) => !seen.has(r.href))];
+          setResults(merged);
+          setActiveIndex(0);
+        } else {
+          setResults(pageHits);
           setActiveIndex(0);
         }
       } catch {
-        setResults([]);
+        setResults(pageHits);
       } finally {
         setLoading(false);
       }

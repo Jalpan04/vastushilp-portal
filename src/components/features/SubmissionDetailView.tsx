@@ -11,8 +11,9 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
   if (formType === "travel") {
     const kind = String(payload.reimbursementType || "");
 
-    // Current Food Reimbursement schema
-    if (kind === "food" || Array.isArray(payload.foodRows)) {
+    // Current Food & Material Reimbursement schema
+    if (kind === "food" || kind === "material" || Array.isArray(payload.foodRows)) {
+      const isMaterial = kind === "material";
       const foodRows = Array.isArray(payload.foodRows) ? (payload.foodRows as Array<Record<string, unknown>>) : [];
       const applicants = Array.isArray(payload.applicants)
         ? (payload.applicants as string[]).filter(Boolean)
@@ -24,7 +25,7 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
         <div className="stack-md">
           {applicants.length > 0 && (
             <div className="stack-xs">
-              <div className="section-label">Food Bought By</div>
+              <div className="section-label">{isMaterial ? "Material Bought By" : "Food Bought By"}</div>
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 {applicants.map((name) => (
                   <span key={name} className="badge">{name}</span>
@@ -46,7 +47,9 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
               <tbody>
                 {foodRows.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="muted">No food expense rows recorded.</td>
+                    <td colSpan={5} className="muted">
+                      {isMaterial ? "No material expense rows recorded." : "No food expense rows recorded."}
+                    </td>
                   </tr>
                 )}
                 {foodRows.map((r, i) => (

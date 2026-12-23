@@ -23,6 +23,7 @@ interface SubmissionRow {
 interface FormWorkspaceProps {
   formType: "travel" | "leave" | "handover" | "mom" | "snag" | "site_report" | "project_report";
   title: string;
+  backHref?: string;
   refNo?: string;
   customPrint?: boolean;
   onResetDraft?: () => void;
@@ -34,6 +35,7 @@ interface FormWorkspaceProps {
 export function FormWorkspace({
   formType,
   title,
+  backHref,
   refNo,
   customPrint = false,
   onResetDraft,
@@ -46,7 +48,7 @@ export function FormWorkspace({
   const [inspectId, setInspectId] = useState<number | null>(null);
 
   const isCoreForm = formType === "travel" || formType === "leave" || formType === "handover";
-  const parentHref = isCoreForm ? "/forms" : "/formats";
+  const parentHref = backHref || (isCoreForm ? "/work" : "/formats");
 
   useEffect(() => {
     if (!user) return;
@@ -114,7 +116,7 @@ export function FormWorkspace({
                   <Printer size={14} strokeWidth={1.65} /> Print Copy
                 </button>
                 <Link
-                  href={isCoreForm ? "/forms/submissions" : "/formats"}
+                  href={isCoreForm ? "/submissions" : "/formats"}
                   className="btn btn-hairline btn-sm"
                 >
                   {isCoreForm ? "My Submissions" : "Back to Formats"}

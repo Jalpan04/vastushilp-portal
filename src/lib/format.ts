@@ -21,13 +21,13 @@ export function todayLocalIso(): string {
 }
 
 export const FORM_ROUTE: Record<string, string> = {
-  travel: "/forms/travel",
-  leave: "/forms/leave",
-  handover: "/forms/handover",
-  mom: "/forms/mom",
-  snag: "/forms/snag",
-  site_report: "/forms/site-report",
-  project_report: "/forms/project-report",
+  travel: "/work/reimbursement",
+  leave: "/work/leave",
+  handover: "/work/handover",
+  mom: "/work/mom",
+  snag: "/work/snag",
+  site_report: "/work/site-report",
+  project_report: "/work/project-report",
 };
 
 export const FILE_CATEGORY_LABELS: Record<string, string> = {

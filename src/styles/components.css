@@ -177,24 +177,52 @@
 }
 
 .btn-hairline {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--bg);
   color: var(--ink);
   border-color: var(--hairline);
+}
+
+.btn-hairline:not(.btn-icon)::before,
+.btn-outline:not(.btn-icon)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 170%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .btn-hairline:hover:not(:disabled) {
   border-color: var(--ink);
 }
 
+.btn-hairline:not(.btn-icon):hover:not(:disabled),
+.btn-outline:not(.btn-icon):hover:not(:disabled) {
+  color: var(--bg);
+}
+
+.btn-hairline:not(.btn-icon):hover:not(:disabled)::before,
+.btn-outline:not(.btn-icon):hover:not(:disabled)::before {
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 520ms var(--ease-expo);
+}
+
 .btn-outline {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--bg);
   color: var(--ink);
   border-color: var(--ink);
-}
-
-.btn-outline:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--bg);
 }
 
 .btn-ghost {
@@ -1379,11 +1407,14 @@
 .shortcut-preset-btn::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  width: 160%;
+  aspect-ratio: 1;
+  border-radius: 50%;
   background: var(--accent);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 340ms var(--ease-expo);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 380ms cubic-bezier(0.4, 0, 0.2, 1);
   z-index: -1;
 }
 
@@ -1392,7 +1423,8 @@
 }
 
 .shortcut-preset-btn:hover::before {
-  transform: scaleY(1);
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .shortcut-preset-btn:active {
@@ -1463,73 +1495,89 @@
   transform: translateX(2px);
 }
 
-/* Mechanical tactile keycaps (silent) */
+/* Mechanical tactile keycaps (silent, zero-reflow 3px geometric skirt) */
 .shortcut-keycap {
+  position: relative;
   min-width: 28px;
-  height: 27px;
+  height: 26px;
   box-sizing: border-box;
-  padding: 0 5px;
+  padding: 0 6px;
   border: 1px solid #bdb4b4;
-  border-bottom-width: 3px;
+  border-radius: 3px;
   background: #ffffff;
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  transform: translateY(0);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  box-shadow: 0 3px 0 #c7bfbf;
   transition:
-    transform 120ms var(--ease-expo),
-    border-bottom-width 120ms var(--ease-expo),
+    transform 120ms cubic-bezier(0.2, 0.8, 0.4, 1),
+    box-shadow 120ms cubic-bezier(0.2, 0.8, 0.4, 1),
     border-color 140ms ease,
-    background 140ms ease,
+    background-color 140ms ease,
     color 140ms ease;
 }
 
-.shortcuts-row:hover .shortcut-keycap {
+.shortcuts-row:hover .shortcut-keycap:not(.pressed) {
   border-color: #8f8484;
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 4px 0 #b8aeae;
 }
 
-.shortcuts-row:active .shortcut-keycap {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
-  background: var(--accent);
-  border-color: var(--accent);
-  border-bottom-color: #7c2d36;
-  color: #ffffff;
-}
-
-@keyframes keycap-clack {
+@keyframes keycap-strike {
   0% {
-    transform: translateY(0);
-    border-bottom-width: 3px;
-    background: #ffffff;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 3px 0 #c7bfbf;
+    background-color: #ffffff;
+    border-color: #8f8484;
+    color: var(--ink);
+  }
+  20% {
+    transform: translate3d(0, 3px, 0) scale(0.95);
+    box-shadow: 0 0 0 #7c2d36;
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  38% {
+    transform: translate3d(0, 3px, 0) scale(0.96);
+    box-shadow: 0 0 0 #7c2d36;
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  66% {
+    transform: translate3d(0, -1.5px, 0) scale(1.02);
+    box-shadow: 0 4.5px 0 #b8aeae;
+    background-color: #ffffff;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  84% {
+    transform: translate3d(0, 0.5px, 0) scale(0.995);
+    box-shadow: 0 2.5px 0 #c7bfbf;
+    background-color: #ffffff;
     border-color: #bdb4b4;
     color: var(--ink);
   }
-  28% {
-    transform: translateY(2px);
-    border-bottom-width: 1px;
-    background: var(--accent);
-    border-color: var(--accent);
-    border-bottom-color: #7c2d36;
-    color: #ffffff;
-  }
   100% {
-    transform: translateY(0);
-    border-bottom-width: 3px;
-    background: #ffffff;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 3px 0 #c7bfbf;
+    background-color: #ffffff;
     border-color: #bdb4b4;
     color: var(--ink);
   }
 }
 
 .shortcut-keycap.pressed {
-  animation: keycap-clack 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: keycap-strike 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .empty-state {
@@ -1549,6 +1597,25 @@
 .hairline-figure {
   display: block;
   overflow: visible;
+}
+
+.hairline-figure path,
+.hairline-figure polygon,
+.hairline-figure line {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 0;
+  animation: hairlineDraw 420ms var(--ease-expo) both;
+}
+
+@keyframes hairlineDraw {
+  from {
+    stroke-dashoffset: 260;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 
 .skeleton-bar {
@@ -2796,22 +2863,123 @@
   }
 }
 
-/* Forms Hub Large Cards with Downward Arrow */
+/* Forms Hub Large Cards — Monochrome Cursor Drafting Spotlight (GoodUI) */
 .form-hub-card {
+  position: relative;
   min-height: 136px;
   padding: 28px 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  transition: border-color 180ms var(--ease-expo), background-color 180ms var(--ease-expo), transform 120ms ease;
+}
+
+.form-hub-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.form-hub-card.card-interactive::after,
+.notice-lead-card::after,
+.notice-compact-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+  background-size: 16px 16px;
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(circle 96px at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 100%);
+  mask-image: radial-gradient(circle 96px at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 100%);
+  transition: opacity 220ms var(--ease-expo);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.notice-lead-card,
+.notice-compact-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.notice-lead-card > *,
+.notice-compact-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.form-hub-card.card-interactive:hover,
+.notice-lead-card:hover,
+.notice-compact-card:hover {
+  border-color: var(--ink);
+  background-color: var(--bg);
+}
+
+.form-hub-card.card-interactive:hover::after,
+.notice-lead-card:hover::after,
+.notice-compact-card:hover::after {
+  opacity: 1;
+}
+
+.form-hub-card.card-interactive:active,
+.notice-lead-card:active,
+.notice-compact-card:active {
+  border-color: var(--accent);
+  transform: scale(0.988);
+}
+
+.grid-3 > .form-hub-card {
+  animation: hubCardEnter 200ms var(--ease-expo) both;
+}
+
+.grid-3 > .form-hub-card:nth-child(2) { animation-delay: 22ms; }
+.grid-3 > .form-hub-card:nth-child(3) { animation-delay: 44ms; }
+.grid-3 > .form-hub-card:nth-child(4) { animation-delay: 66ms; }
+.grid-3 > .form-hub-card:nth-child(5) { animation-delay: 88ms; }
+.grid-3 > .form-hub-card:nth-child(n+6) { animation-delay: 110ms; }
+
+@keyframes hubCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .form-hub-arrow {
-  transition: transform 240ms var(--ease-expo);
+  transition: transform 220ms var(--ease-expo), color 180ms var(--ease-expo);
 }
 
 .form-hub-card:hover .form-hub-arrow {
-  transform: translateY(4px);
+  transform: translateY(3px);
+  color: var(--ink);
+}
+
+.form-hub-card:hover .form-hub-arrow-ext {
+  transform: translate(2px, -2px);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-3 > .form-hub-card,
+  .hairline-figure path,
+  .hairline-figure polygon,
+  .hairline-figure line {
+    animation: none;
+  }
+  .form-hub-card.card-interactive::after,
+  .notice-lead-card::after,
+  .notice-compact-card::after {
+    display: none;
+  }
 }
 
 .studio-agenda-item {
@@ -3119,6 +3287,8 @@
 }
 
 .doc-viewer-pdf {
+  flex: 1 1 0%;
+  min-height: 0;
   width: 100%;
   height: 100%;
   border: none;
@@ -3127,10 +3297,12 @@
 
 .doc-viewer-media {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 24px;
 }
 
@@ -3154,7 +3326,11 @@
 
 .doc-viewer-scroll {
   flex: 1;
-  overflow: auto;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
   padding: 28px 24px;
 }
 
