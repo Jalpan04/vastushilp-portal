@@ -39,6 +39,12 @@ const PREVIEWABLE_EXTS = new Set([
   "txt", "md", "json", "xml", "html", "htm", "css", "js", "ts", "log", "yml", "yaml",
 ]);
 
+function getFileExt(filename: string): string {
+  const parts = (filename || "").trim().split(".");
+  if (parts.length < 2) return "FILE";
+  return parts[parts.length - 1].toUpperCase();
+}
+
 function isPreviewable(filename: string): boolean {
   const parts = (filename || "").toLowerCase().split(".");
   if (parts.length < 2) return false;
@@ -58,7 +64,7 @@ export function FileLibraryView({
   const [subFilter, setSubFilter] = useState("All");
   const [showArchive, setShowArchive] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<"title" | "created_at" | "size_bytes">("created_at");
+  const [sortBy, setSortBy] = useState<"title" | "type" | "created_at" | "size_bytes">("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [viewerTarget, setViewerTarget] = useState<DocumentViewerTarget | null>(null);
 
@@ -77,7 +83,7 @@ export function FileLibraryView({
     if (sortBy === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     else {
       setSortBy(col);
-      setSortDir(col === "title" ? "asc" : "desc");
+      setSortDir(col === "title" || col === "type" ? "asc" : "desc");
     }
   };
 
@@ -214,6 +220,11 @@ export function FileLibraryView({
                     Title <SortIcon col="title" />
                   </button>
                 </th>
+                <th className="col-type">
+                  <button type="button" className="sort-th" onClick={() => toggleSort("type")}>
+                    Type <SortIcon col="type" />
+                  </button>
+                </th>
                 {showVersion && <th className="col-version">Version</th>}
                 <th className="col-date">
                   <button type="button" className="sort-th" onClick={() => toggleSort("created_at")}>
@@ -233,6 +244,7 @@ export function FileLibraryView({
                 [0, 1].map((row) => (
                   <tr key={`sk-${row}`} aria-hidden="true">
                     <td><div className="skeleton-bar" /></td>
+                    <td className="col-type"><div className="skeleton-bar short" /></td>
                     {showVersion && <td className="col-version"><div className="skeleton-bar short" /></td>}
                     <td className="col-date"><div className="skeleton-bar short" /></td>
                     <td className="col-size"><div className="skeleton-bar short" style={{ marginLeft: "auto" }} /></td>
@@ -245,11 +257,17 @@ export function FileLibraryView({
                     if (sortBy === "size_bytes") {
                       return sortDir === "asc" ? a.size_bytes - b.size_bytes : b.size_bytes - a.size_bytes;
                     }
+                    if (sortBy === "type") {
+                      const ae = getFileExt(a.original_name || a.title);
+                      const be = getFileExt(b.original_name || b.title);
+                      return sortDir === "asc" ? ae.localeCompare(be) : be.localeCompare(ae);
+                    }
                     const av = String(a[sortBy] || "");
                     const bv = String(b[sortBy] || "");
                     return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
                   })
                   .map((f) => {
+                    const ext = getFileExt(f.original_name || f.title);
                     const canPreview = isPreviewable(f.original_name || f.title);
                     return (
                     <tr key={f.id}>
@@ -280,6 +298,9 @@ export function FileLibraryView({
                         {f.description && (
                           <div className="muted ellipsis text-xs" data-tip={f.description}>{f.description}</div>
                         )}
+                      </td>
+                      <td className="col-type">
+                        <span className="file-ext-tag">{ext}</span>
                       </td>
                       {showVersion && <td className="muted col-version">v{f.version}</td>}
                       <td className="muted col-date">{formatDate(f.created_at)}</td>
@@ -330,6 +351,7 @@ export function FileLibraryView({
                       <thead>
                         <tr>
                           <th>Title</th>
+                          <th className="col-type">Type</th>
                           <th>Version</th>
                           <th className="num">Size</th>
                           <th className="num" aria-label="Download" />
@@ -339,6 +361,9 @@ export function FileLibraryView({
                         {archivedFiles.map((f) => (
                           <tr key={f.id}>
                             <td className="cell-sans">{f.title}</td>
+                            <td className="col-type">
+                              <span className="file-ext-tag">{getFileExt(f.original_name || f.title)}</span>
+                            </td>
                             <td className="muted">v{f.version}</td>
                             <td className="num muted">{formatBytes(f.size_bytes)}</td>
                             <td className="num">
