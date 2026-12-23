@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Poppins, IBM_Plex_Sans } from "next/font/google";
+import "@/styles/tokens.css";
+import "@/styles/base.css";
+import "@/styles/layout.css";
+import "@/styles/components.css";
+import "@/styles/print.css";
+import { AppProviders } from "@/components/providers/AppProviders";
+import { AppShell } from "@/components/layout/AppShell";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-plex-sans",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Sangath Studio Portal — Vastushilpa SANGATH LLP",
+  description:
+    "Internal LAN studio portal for Vastushilpa SANGATH LLP — announcements, onboarding, room booking, documentation forms, standards, and transmittals.",
+  icons: {
+    icon: "/brand/sangath-sun-red.png",
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${poppins.variable} ${ibmPlexSans.variable}`}>
+      <body>
+        <AppProviders>
+          <AppShell>{children}</AppShell>
+        </AppProviders>
+      </body>
+    </html>
+  );
+}
