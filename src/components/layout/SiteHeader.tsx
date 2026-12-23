@@ -238,16 +238,14 @@ export function SiteHeader() {
         <span className="muted">⌘K</span>
       </button>
 
-      {role !== "admin" && (
-        <button
-          type="button"
-          className="btn btn-hairline btn-icon mobile-menu-btn"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open navigation"
-        >
-          <Menu size={16} strokeWidth={1.65} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="btn btn-hairline btn-icon mobile-menu-btn"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open navigation"
+      >
+        <Menu size={16} strokeWidth={1.65} />
+      </button>
 
       {user ? (
         <>
@@ -390,33 +388,7 @@ export function SiteHeader() {
     </div>
   );
 
-  if (role === "admin") {
-    return (
-      <header className="site-header no-print">
-        <div className="header-inner">
-          <div className="header-left">
-            <Link href="/admin" className="brand-link" aria-label="Vastushilpa SANGATH LLP — Admin Console">
-              <img src="/brand/sangath-sun-red.png" alt="" className="brand-emblem" />
-              <img src="/brand/vss-black.svg" alt="VSS" className="brand-mark" />
-              <span className="badge badge-accent">ADMIN</span>
-            </Link>
-
-            <HeaderNav
-              ariaLabel="Administration"
-              pathname={pathname}
-              items={[
-                { href: "/admin", label: "Console", admin: true },
-                { href: "/rooms", label: "Meetings" },
-              ]}
-            />
-          </div>
-          {rightCluster}
-        </div>
-      </header>
-    );
-  }
-
-  const navItems =
+  const navItems: HeaderNavItem[] =
     role === "guest"
       ? [
           { href: "/", label: "Home" },
@@ -424,12 +396,20 @@ export function SiteHeader() {
           { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
           { href: "/rooms", label: "Meetings" },
         ]
-      : [
-          { href: "/", label: "Home" },
-          { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
-          { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
-          { href: "/rooms", label: "Meetings" },
-        ];
+      : role === "admin"
+        ? [
+            { href: "/", label: "Home" },
+            { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
+            { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
+            { href: "/rooms", label: "Meetings" },
+            { href: "/admin", label: "Console", admin: true },
+          ]
+        : [
+            { href: "/", label: "Home" },
+            { href: "/forms", label: "Work", prefixes: WORK_PREFIXES },
+            { href: "/documents/architecture", label: "Documents", prefixes: DOCUMENTS_PREFIXES },
+            { href: "/rooms", label: "Meetings" },
+          ];
 
   return (
     <>
@@ -439,6 +419,7 @@ export function SiteHeader() {
             <Link href="/" className="brand-link" aria-label="Vastushilpa SANGATH LLP — Studio Portal">
               <img src="/brand/sangath-sun-red.png" alt="" className="brand-emblem" />
               <img src="/brand/vss-black.svg" alt="VSS" className="brand-mark" />
+              {role === "admin" && <span className="badge badge-accent">ADMIN</span>}
             </Link>
 
             <HeaderNav ariaLabel="Primary" pathname={pathname} items={navItems} />
