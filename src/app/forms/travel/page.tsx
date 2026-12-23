@@ -14,32 +14,26 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { playConfirmationTone } from "@/lib/audio";
 import { formatCurrency, todayLocalIso } from "@/lib/format";
 
-type ReimbursementKind = "travel" | "food" | "material" | "stationary";
+type ReimbursementKind = "travel" | "food" | "material";
 
 const KIND_LABELS: Record<ReimbursementKind, { tab: string; title: string; printTitle: string; boughtBy: string }> = {
   travel: {
-    tab: "Travel Reimbursement",
+    tab: "Travel",
     title: "Travel Reimbursement",
     printTitle: "VSS LLP TRAVEL REIMBURSEMENT FORM",
     boughtBy: "Name of Applicant",
   },
   food: {
-    tab: "Food Reimbursement",
+    tab: "Food",
     title: "Food Reimbursement",
     printTitle: "VSS LLP FOOD REIMBURSEMENT FORM",
     boughtBy: "Food Bought By",
   },
   material: {
-    tab: "Material Reimbursement",
+    tab: "Material",
     title: "Material Reimbursement",
     printTitle: "VSS LLP MATERIAL REIMBURSEMENT FORM",
     boughtBy: "Material Bought By",
-  },
-  stationary: {
-    tab: "Stationary",
-    title: "Stationary Reimbursement",
-    printTitle: "VSS LLP STATIONARY REIMBURSEMENT FORM",
-    boughtBy: "Stationary Bought By",
   },
 };
 
@@ -349,7 +343,7 @@ export default function TravelFormPage() {
   return (
     <FormWorkspace
       formType="travel"
-      title="Reimbursement"
+      title="Reimbursements"
       refNo={submittedRef}
       customPrint
       onResetDraft={resetDraft}
@@ -370,7 +364,6 @@ export default function TravelFormPage() {
               { id: "travel", label: KIND_LABELS.travel.tab },
               { id: "food", label: KIND_LABELS.food.tab },
               { id: "material", label: KIND_LABELS.material.tab },
-              { id: "stationary", label: KIND_LABELS.stationary.tab },
             ]}
             activeId={kind}
             onChange={(id) => setKind(id as ReimbursementKind)}

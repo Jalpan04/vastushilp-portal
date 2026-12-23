@@ -15,11 +15,11 @@ interface SearchHit {
 
 const DEFAULT_SHORTCUTS: SearchHit[] = [
   { type: "Page", title: "Announcements", meta: "Home", href: "/" },
-  { type: "Page", title: "Travel & Reimbursement", meta: "Work", href: "/forms/travel" },
+  { type: "Page", title: "Reimbursements", meta: "Work", href: "/forms/travel" },
   { type: "Page", title: "Leave Request", meta: "Work", href: "/forms/leave" },
   { type: "Page", title: "Employee Handover", meta: "Work", href: "/forms/handover" },
   { type: "Page", title: "CV", meta: "Work", href: "/forms/cv" },
-  { type: "Page", title: "Onboarding (Read Me)", meta: "Work", href: "/onboarding" },
+  { type: "Page", title: "Onboarding", meta: "Work", href: "/onboarding" },
   { type: "Page", title: "Meetings", meta: "Work", href: "/rooms" },
   { type: "Page", title: "Architecture", meta: "Library", href: "/documents/architecture" },
   { type: "Page", title: "Engineering", meta: "Library", href: "/documents/engineering" },

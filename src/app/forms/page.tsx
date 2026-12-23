@@ -6,11 +6,11 @@ import { ArrowDown } from "lucide-react";
 import { FileLibraryView } from "@/components/features/FileLibraryView";
 
 const WORK_ITEMS = [
-  { href: "/forms/travel", title: "Travel & Reimbursement" },
+  { href: "/forms/travel", title: "Reimbursements" },
   { href: "/forms/leave", title: "Leave Request" },
   { href: "/forms/handover", title: "Employee Handover" },
   { href: "/forms/cv", title: "CV" },
-  { href: "/onboarding", title: "Onboarding (Read Me)" },
+  { href: "/onboarding", title: "Onboarding" },
   { href: "/rooms", title: "Meetings" },
 ];
 

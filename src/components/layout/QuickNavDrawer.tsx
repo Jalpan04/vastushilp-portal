@@ -37,11 +37,11 @@ const PORTAL_GROUPS: QuickGroup[] = [
   {
     title: "Work",
     items: [
-      { href: "/forms/travel", label: "Travel & Reimbursement", keywords: "travel food expense claim reimbursement" },
+      { href: "/forms/travel", label: "Reimbursements", keywords: "travel food material expense claim reimbursement" },
       { href: "/forms/leave", label: "Leave Request", keywords: "leave holiday sick casual absence" },
       { href: "/forms/handover", label: "Employee Handover", keywords: "handover exit transfer keys server files", staffOnly: true },
       { href: "/forms/cv", label: "CV", keywords: "curriculum vitae resume profile export", staffOnly: true },
-      { href: "/onboarding", label: "Onboarding (Read Me)", keywords: "day 1 printer lan setup checklist readme" },
+      { href: "/onboarding", label: "Onboarding", keywords: "day 1 printer lan setup checklist" },
       { href: "/rooms", label: "Meetings", keywords: "schedule meeting room calendar block" },
       { href: "/formats", label: "Formats", keywords: "snag site report project report mom email signature", staffOnly: true },
       { href: "/forms/submissions", label: "My Submissions", keywords: "status revision history claims", staffOnly: true },
