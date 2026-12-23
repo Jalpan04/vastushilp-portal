@@ -650,8 +650,8 @@ export default function CvFormPage() {
         </div>
 
         {personalPrintPairs.length > 0 && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginBottom: 6 }}>PERSONAL DETAILS</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginBottom: 6 }}>PERSONAL DETAILS</div>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9.5pt", marginBottom: 4 }}>
               <tbody>
                 {personalPrintPairs.map(([label, val]) => (
@@ -662,12 +662,12 @@ export default function CvFormPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
         {eduPrintRows.length > 0 && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EDUCATION</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EDUCATION</div>
             <table className="vss-red-table">
               <tbody>
                 {eduPrintRows.map((e) => (
@@ -678,12 +678,12 @@ export default function CvFormPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
         {empPrintRows.length > 0 && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EMPLOYMENT HISTORY</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>EMPLOYMENT HISTORY</div>
             <table className="vss-red-table">
               <tbody>
                 {empPrintRows.map((e) => (
@@ -694,12 +694,12 @@ export default function CvFormPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
         {memPrintRows.length > 0 && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROFESSIONAL MEMBERSHIPS</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROFESSIONAL MEMBERSHIPS</div>
             <table className="vss-red-table">
               <tbody>
                 {memPrintRows.map((m, i) => (
@@ -709,12 +709,12 @@ export default function CvFormPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
         {projPrintRows.length > 0 && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROJECT EXPERIENCE</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>PROJECT EXPERIENCE</div>
             <table className="vss-red-table">
               <thead>
                 <tr>
@@ -733,12 +733,12 @@ export default function CvFormPage() {
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
 
         {cv.bio.trim() && (
-          <>
-            <div style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>BRIEF DESCRIPTION OF YOURSELF</div>
+          <div className="vss-keep-together">
+            <div className="vss-section-heading" style={{ fontSize: "9.5pt", fontWeight: 600, marginTop: 14, marginBottom: 5 }}>BRIEF DESCRIPTION OF YOURSELF</div>
             <table className="vss-red-table">
               <tbody>
                 <tr>
@@ -748,7 +748,7 @@ export default function CvFormPage() {
                 </tr>
               </tbody>
             </table>
-          </>
+          </div>
         )}
       </VssPrintSheet>
 

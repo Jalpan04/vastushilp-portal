@@ -69,7 +69,7 @@ function cellParaXml(text: string, size = 19, bold = false): string {
 }
 
 function sectionHeadXml(label: string): string {
-  return `<w:p><w:pPr><w:spacing w:before="220" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr>${runXml(label, { size: 20, bold: true })}</w:p>`;
+  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr>${runXml(label, { size: 20, bold: true })}</w:p>`;
 }
 
 function tableWrapXml(cols: number[], rowsXml: string, bordered = true): string {

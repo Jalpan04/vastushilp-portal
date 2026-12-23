@@ -17,9 +17,9 @@
   --warning: #92400e;
   --neutral-info: #525252;
 
-  /* Typography */
-  --font-sans: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, sans-serif;
+  /* Typography — Self-hosted SF Pro everywhere */
+  --font-sans: "SF Pro", var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "SF Pro", var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, sans-serif;
   --font-serif: "Times New Roman", Times, Georgia, serif;
 
   /* Spacing Scale (4px base) */
