@@ -164,13 +164,9 @@ export const ONBOARDING_LINKS: SectionLink[] = [
 ];
 
 export const LIBRARY_LINKS: SectionLink[] = [
-  { href: "/documents/architecture", label: "Architecture", countCategories: ["standard", "reference"] },
-  { href: "/documents/engineering", label: "Engineering", countCategories: ["quantity", "compliance", "tender"] },
-  {
-    href: "/documents/graphics",
-    label: "Graphics & Communication",
-    countCategories: ["graphics_social"],
-  },
+  { href: "/documents/architecture", label: "Architecture" },
+  { href: "/documents/engineering", label: "Engineering" },
+  { href: "/documents/graphics", label: "Graphics & Communication" },
   { href: "/documents/software-ai", label: "Software & AI" },
   { href: "/documents/tenders", label: "Tenders", staffOnly: true },
   { href: "/documents/misc", label: "Misc" },
