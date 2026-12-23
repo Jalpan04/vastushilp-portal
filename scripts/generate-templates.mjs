@@ -10,7 +10,8 @@ const MOM_BASE = path.join(ROOT, "public", "templates", "mom-template.docx");
 const RED = "A8424D";
 const INK = "231F20";
 const MUTED = "444444";
-const CONTENT_W = 10205; // 180 mm exact content width
+const CONTENT_W = 10205; // 180 mm exact content width (A4 Portrait)
+const LANDSCAPE_W = 15137; // 267 mm exact content width (A4 Landscape: 297 - 30 mm)
 
 function esc(str = "") {
   return String(str)
@@ -86,7 +87,7 @@ function blankRows(cols, count, minH = 340) {
   return out;
 }
 
-async function writeFromShell(basePath, outName, bodyInnerXml) {
+async function writeFromShell(basePath, outName, bodyInnerXml, { landscape = false } = {}) {
   const zip = await JSZip.loadAsync(fs.readFileSync(basePath));
   const docFile = zip.file("word/document.xml");
   const origXml = await docFile.async("string");
@@ -95,11 +96,27 @@ async function writeFromShell(basePath, outName, bodyInnerXml) {
   if (!bodyStartMatch || !sectPrMatch) {
     throw new Error(`Invalid shell structure in ${basePath}`);
   }
-  zip.file("word/document.xml", bodyStartMatch[0] + bodyInnerXml + sectPrMatch[0]);
+  let sectPr = sectPrMatch[0];
+  if (landscape) {
+    sectPr = sectPr.replace(
+      /<w:pgSz[^>]*\/>/,
+      '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'
+    );
+    // Swap double red border extents in header1.xml to landscape (Outer: 289x202mm, Inner: 285x198mm)
+    for (const name of Object.keys(zip.files)) {
+      if (/word\/header\d+\.xml$/.test(name)) {
+        let hdr = await zip.file(name).async("string");
+        hdr = hdr.replace(/cx="7272000" cy="10404000"/g, 'cx="10404000" cy="7272000"');
+        hdr = hdr.replace(/cx="7128000" cy="10260000"/g, 'cx="10260000" cy="7128000"');
+        zip.file(name, hdr);
+      }
+    }
+  }
+  zip.file("word/document.xml", bodyStartMatch[0] + bodyInnerXml + sectPr);
   const buf = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   const dest = path.join(OUT_DIR, outName);
   fs.writeFileSync(dest, buf);
-  console.log("GENERATED:", dest, `(${buf.length} bytes)`);
+  console.log("GENERATED:", dest, landscape ? "(A4 Landscape)" : "(A4 Portrait)", `(${buf.length} bytes)`);
 }
 
 // 1. Blank Letterhead
@@ -194,14 +211,14 @@ function buildCv() {
   return xml;
 }
 
-// 4. Travel Reimbursement Form
+// 4. Travel Reimbursement Form (A4 Landscape — 267 mm / 15137 dxa content width)
 function buildTravelReimbursement() {
   let xml = "";
   xml += docTitle("VASTUSHILPA SANGATH LLP", "VSS LLP TRAVEL REIMBURSEMENT FORM");
-  xml += para(run("NAME OF APPLICANT : ", { bold: true }), { before: 40, after: 180 });
+  xml += para(run("NAME OF APPLICANT : ", { bold: true }), { before: 20, after: 140 });
 
-  // 7 columns summing to 10205 dxa
-  const cols = [1735, 1430, 1325, 1530, 1125, 1530, 1530];
+  // 7 columns summing to 15137 dxa (267 mm)
+  const cols = [2650, 2150, 1850, 2200, 1587, 2350, 2350];
   const headers = [
     "SITE NAME",
     "LOCATION",
@@ -215,27 +232,27 @@ function buildTravelReimbursement() {
     cols,
     row(
       cols.map((w, i) => cell(w, cellText(headers[i], { bold: true, align: "center" }))).join(""),
-      { minH: 380, isHeader: true }
-    ) + blankRows(cols, 14, 380)
+      { minH: 360, isHeader: true }
+    ) + blankRows(cols, 9, 360)
   );
 
   xml += para(
     run(
       "Note : The compensation for the travel shall be in line with the rules and rates prescribed by VSS LLP, which are subject to change and adjustment. It is also to be noted that the rates for compensation for a four wheeler and two wheeler differ. For further information please contact the accounts department."
     ),
-    { before: 240, after: 0, align: "center" }
+    { before: 180, after: 0, align: "center" }
   );
   return xml;
 }
 
-// 5. Food Reimbursement Form
+// 5. Food Reimbursement Form (A4 Landscape — 267 mm / 15137 dxa content width)
 function buildFoodReimbursement() {
   let xml = "";
   xml += docTitle("VASTUSHILPA SANGATH LLP", "VSS LLP FOOD REIMBURSEMENT FORM");
-  xml += para(run("NAME OF APPLICANT : ", { bold: true }), { before: 40, after: 180 });
+  xml += para(run("NAME OF APPLICANT : ", { bold: true }), { before: 20, after: 140 });
 
-  // 6 columns summing to 10205 dxa
-  const cols = [1325, 2245, 1735, 1835, 1635, 1430];
+  // 6 columns summing to 15137 dxa (267 mm)
+  const cols = [1950, 3400, 2550, 2650, 2587, 2000];
   const headers = [
     "DATE\n(YY/MM/DD)",
     "PROJECT",
@@ -255,9 +272,9 @@ function buildFoodReimbursement() {
     cols,
     row(
       cols.map((w, i) => cell(w, cellText(headers[i], { bold: true, align: "center" }))).join(""),
-      { minH: 380, isHeader: true }
+      { minH: 360, isHeader: true }
     ) +
-      blankRows(cols, 13, 380) +
+      blankRows(cols, 9, 360) +
       totalRow
   );
   return xml;
@@ -423,8 +440,8 @@ function buildEmployeeHandover() {
   await writeFromShell(CV_BASE, "VSS_Blank_Letterhead.docx", buildBlankLetterhead());
   await writeFromShell(MOM_BASE, "VSS_Minutes_of_Meeting.docx", buildMom());
   await writeFromShell(CV_BASE, "VSS_Curriculum_Vitae.docx", buildCv());
-  await writeFromShell(CV_BASE, "VSS_Travel_Reimbursement_Form.docx", buildTravelReimbursement());
-  await writeFromShell(CV_BASE, "VSS_Food_Reimbursement_Form.docx", buildFoodReimbursement());
+  await writeFromShell(CV_BASE, "VSS_Travel_Reimbursement_Form.docx", buildTravelReimbursement(), { landscape: true });
+  await writeFromShell(CV_BASE, "VSS_Food_Reimbursement_Form.docx", buildFoodReimbursement(), { landscape: true });
   await writeFromShell(CV_BASE, "VSS_Leave_Application_Form.docx", buildLeaveApplication());
   await writeFromShell(CV_BASE, "VSS_Employee_Handover_Form.docx", buildEmployeeHandover());
 })();

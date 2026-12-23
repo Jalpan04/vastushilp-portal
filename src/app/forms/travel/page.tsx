@@ -315,11 +315,11 @@ export default function TravelFormPage() {
       : applicantName || user?.name || "";
   const paddedTravelRows = [
     ...travelRows,
-    ...Array.from({ length: Math.max(0, 12 - travelRows.length) }, () => null),
+    ...Array.from({ length: Math.max(0, 9 - travelRows.length) }, () => null),
   ];
   const paddedFoodRows = [
     ...foodRows,
-    ...Array.from({ length: Math.max(0, 10 - foodRows.length) }, () => null),
+    ...Array.from({ length: Math.max(0, 8 - foodRows.length) }, () => null),
   ];
 
   return (
@@ -635,8 +635,8 @@ export default function TravelFormPage() {
         </div>
       </form>
 
-      {/* Exact Official VSS Multi-Page Print Sheet (Travel or Food) */}
-      <VssPrintSheet>
+      {/* Exact Official VSS Multi-Page Print Sheet (A4 Landscape — Travel or Food) */}
+      <VssPrintSheet landscape>
         <div className="vss-sheet-head">
           <div className="vss-sheet-firm">VASTUSHILPA SANGATH LLP</div>
           <div className="vss-sheet-title">

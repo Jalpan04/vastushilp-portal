@@ -18,9 +18,15 @@ export function VssPrintFrame() {
   );
 }
 
-export function VssPrintSheet({ children }: { children: React.ReactNode }) {
+export function VssPrintSheet({
+  children,
+  landscape = false,
+}: {
+  children: React.ReactNode;
+  landscape?: boolean;
+}) {
   return (
-    <div className="print-only">
+    <div className={landscape ? "print-only vss-print-landscape" : "print-only"}>
       <VssPrintFrame />
       <table className="vss-print-table">
         <thead>

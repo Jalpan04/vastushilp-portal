@@ -27,6 +27,15 @@
     margin: 4mm;
   }
 
+  @page vss-landscape {
+    size: A4 landscape;
+    margin: 4mm;
+  }
+
+  .vss-print-landscape {
+    page: vss-landscape;
+  }
+
   html,
   body,
   body * {
