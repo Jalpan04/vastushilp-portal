@@ -1,0 +1,271 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Printer } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { FloodButton, Spinner } from "@/components/ui/Button";
+import { ImageViewer, ViewerImage } from "@/components/ui/ImageViewer";
+import { SubmissionDetailView } from "@/components/features/SubmissionDetailView";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useToast } from "@/components/providers/ToastProvider";
+import { FORM_ROUTE, formatBytes, formatCurrency, formatDateTime } from "@/lib/format";
+
+interface FullSubmission {
+  id: number;
+  ref_no: string;
+  form_type: string;
+  title: string;
+  project_name: string;
+  author_name: string;
+  status: string;
+  revision_note: string;
+  total_amount: number;
+  payload: Record<string, unknown>;
+  attachments: Array<{ id: number; filename: string; mime_type?: string; size_bytes: number }>;
+  submitted_at: string;
+}
+
+export function SubmissionInspectModal({
+  submissionId,
+  onClose,
+  onUpdated,
+}: {
+  submissionId: number | null;
+  onClose: () => void;
+  onUpdated?: () => void;
+}) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [sub, setSub] = useState<FullSubmission | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(-1);
+
+  useEffect(() => {
+    if (!submissionId) {
+      setSub(null);
+      setViewerIndex(-1);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    fetch(`/api/forms/${submissionId}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { submission?: FullSubmission } | null) => {
+        if (active) setSub(d?.submission || null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [submissionId]);
+
+  const isImageAtt = (att: FullSubmission["attachments"][number]) =>
+    Boolean(att.mime_type?.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(att.filename));
+
+  const imageAtts: ViewerImage[] = sub
+    ? sub.attachments
+        .filter(isImageAtt)
+        .map((att) => ({
+          id: att.id,
+          src: `/api/attachments/${att.id}`,
+          filename: att.filename,
+          sizeBytes: att.size_bytes,
+        }))
+    : [];
+
+  const canSign = Boolean(
+    sub &&
+      user &&
+      sub.form_type === "leave" &&
+      ((Number(sub.payload.signatory1Id) === user.id && sub.payload.signatory1Status === "pending") ||
+        (Number(sub.payload.signatory2Id) === user.id && sub.payload.signatory2Status === "pending"))
+  );
+
+  const handleSign = async (decision: "approved" | "declined") => {
+    if (!sub) return;
+    setSigning(true);
+    try {
+      const res = await fetch(`/api/forms/${sub.id}/sign`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const data = (await res.json()) as { ok?: boolean; payload?: Record<string, unknown>; status?: string; error?: string };
+      if (!res.ok) {
+        toast(data.error || "Could not record signature");
+        return;
+      }
+      toast(decision === "approved" ? `Signed ${sub.ref_no}` : `Declined ${sub.ref_no}`);
+      setSub((prev) => (prev ? { ...prev, payload: data.payload || prev.payload, status: data.status || prev.status } : prev));
+      onUpdated?.();
+    } finally {
+      setSigning(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal
+        open={Boolean(submissionId)}
+        onClose={onClose}
+        size="lg"
+        title={sub ? sub.title : "Loading submission..."}
+        subtitle={sub ? `${sub.ref_no} · ${sub.author_name}` : undefined}
+        footer={
+          sub && (
+            <div className="row-between" style={{ width: "100%" }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                <Printer size={14} strokeWidth={1.65} /> Print
+              </button>
+              <div className="row" style={{ gap: 8 }}>
+                {canSign && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-hairline btn-sm"
+                      disabled={signing}
+                      style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
+                      onClick={() => void handleSign("declined")}
+                    >
+                      Decline
+                    </button>
+                    <FloodButton size="sm" loading={signing} onClick={() => void handleSign("approved")}>
+                      Approve Signature
+                    </FloodButton>
+                  </>
+                )}
+                {sub.status === "needs_revision" && FORM_ROUTE[sub.form_type] && (
+                  <Link
+                    href={`${FORM_ROUTE[sub.form_type]}?edit=${sub.id}`}
+                    onClick={onClose}
+                    className="btn btn-ink btn-sm"
+                  >
+                    Revise &amp; Resubmit
+                  </Link>
+                )}
+                <button type="button" className="btn btn-hairline btn-sm" onClick={onClose}>
+                  Close
+                </button>
+              </div>
+            </div>
+          )
+        }
+      >
+        {loading && (
+          <div className="row" style={{ padding: "24px 0", justifyContent: "center" }}>
+            <Spinner />
+          </div>
+        )}
+
+        {!loading && sub && (
+          <div className="stack-md">
+            <div className="row-between">
+              <div className="tabular muted text-xs">
+                {sub.project_name || "No project"} · {formatDateTime(sub.submitted_at)}
+              </div>
+              <span
+                className={`badge ${
+                  sub.status === "approved" || sub.status === "settled"
+                    ? "badge-ok"
+                    : sub.status === "needs_revision"
+                    ? "badge-danger"
+                    : sub.status === "under_review"
+                    ? "badge-warn"
+                    : ""
+                }`}
+              >
+                {sub.status.replace("_", " ")}
+              </span>
+            </div>
+
+            {sub.revision_note && (
+              <div className="banner" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
+                <span><strong>Admin Note:</strong> {sub.revision_note}</span>
+              </div>
+            )}
+
+            {sub.total_amount > 0 && (
+              <div
+                style={{ padding: "12px 16px", background: "var(--surface)", border: "1px solid var(--hairline)" }}
+                className="row-between"
+              >
+                <span className="tabular muted text-xs">Total Claim</span>
+                <span className="tabular" style={{ fontSize: "1.35rem", fontWeight: 500 }}>
+                  {formatCurrency(sub.total_amount)}
+                </span>
+              </div>
+            )}
+
+            <SubmissionDetailView formType={sub.form_type} payload={sub.payload} />
+
+            {sub.attachments?.length > 0 && (
+              <div className="stack-sm">
+                <div className="section-label">Receipts &amp; Photos</div>
+                <div className="stack-sm">
+                  {sub.attachments.map((att) => {
+                    const isImg = isImageAtt(att);
+                    if (isImg) {
+                      const imgIdx = imageAtts.findIndex((x) => x.id === att.id);
+                      return (
+                        <button
+                          key={att.id}
+                          type="button"
+                          onClick={() => setViewerIndex(imgIdx)}
+                          className="card"
+                          style={{
+                            padding: 10,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            width: "100%",
+                            textAlign: "left",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <div className="row">
+                            <img
+                              src={`/api/attachments/${att.id}`}
+                              alt={att.filename}
+                              style={{ width: 48, height: 48, objectFit: "cover", border: "1px solid var(--hairline)" }}
+                            />
+                            <span className="text-sm">{att.filename}</span>
+                          </div>
+                          <span className="tabular muted text-xs">{formatBytes(att.size_bytes)} · View</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <a
+                        key={att.id}
+                        href={`/api/attachments/${att.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="card"
+                        style={{ padding: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}
+                      >
+                        <span className="text-sm">{att.filename}</span>
+                        <span className="tabular muted text-xs">{formatBytes(att.size_bytes)}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <ImageViewer
+        images={imageAtts}
+        index={viewerIndex}
+        onClose={() => setViewerIndex(-1)}
+        onChangeIndex={setViewerIndex}
+      />
+    </>
+  );
+}
