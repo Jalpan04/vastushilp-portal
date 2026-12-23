@@ -76,7 +76,7 @@ export default function SignaturePage() {
     <td style="padding-top:8px;font-size:12px;color:#333333;">
       <strong style="color:#000000;">Vastushilpa SANGATH LLP</strong><br/>
       ${escapeHtml(address)}<br/>
-      ${phone ? `T: ${escapeHtml(phone)} &middot; ` : ""}<a href="mailto:${escapeHtml(email)}" style="color:#000000;text-decoration:none;">${escapeHtml(email)}</a> &middot; <a href="${escapeHtml(website)}" style="color:#ab4552;text-decoration:none;">${escapeHtml(website.replace(/^https?:\/\//, ""))}</a>
+      ${phone ? `T: ${escapeHtml(phone)} &middot; ` : ""}<a href="mailto:${escapeHtml(email)}" style="color:#000000;text-decoration:none;">${escapeHtml(email)}</a> &middot; <a href="${escapeHtml(website)}" style="color:#a8424d;text-decoration:none;">${escapeHtml(website.replace(/^https?:\/\//, ""))}</a>
     </td>
   </tr>
 </table>`;

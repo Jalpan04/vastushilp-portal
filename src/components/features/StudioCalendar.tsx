@@ -35,7 +35,7 @@ interface UserBooking {
 const COLOR_OPTIONS: Array<{ id: EventColor; label: string; bg: string; fg: string; border: string }> = [
   { id: "black", label: "Black", bg: "#000000", fg: "#ffffff", border: "#000000" },
   { id: "white", label: "White", bg: "#ffffff", fg: "#000000", border: "#000000" },
-  { id: "red", label: "Terracotta", bg: "#ab4552", fg: "#ffffff", border: "#ab4552" },
+  { id: "red", label: "Terracotta", bg: "#a8424d", fg: "#ffffff", border: "#a8424d" },
   { id: "green", label: "Sage", bg: "#166534", fg: "#ffffff", border: "#166534" },
 ];
 

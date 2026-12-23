@@ -245,7 +245,7 @@ export function DevNoteOverlay() {
             width: hoverRect.width,
             height: hoverRect.height,
             border: "1.5px solid var(--accent)",
-            background: "rgba(171, 69, 82, 0.06)",
+            background: "rgba(168, 66, 77, 0.06)",
             pointerEvents: "none",
             zIndex: 900,
           }}
@@ -406,7 +406,7 @@ export function DevNoteOverlay() {
           fontSize: "0.78rem",
         }}
       >
-        <span className="tabular" style={{ color: "#ab4552", fontWeight: 600 }}>DEV NOTES</span>
+        <span className="tabular" style={{ color: "#a8424d", fontWeight: 600 }}>DEV NOTES</span>
         <span style={{ opacity: 0.75 }}>Right-click element</span>
         <button
           type="button"

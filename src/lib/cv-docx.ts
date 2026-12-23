@@ -29,7 +29,7 @@ export interface CvData {
   bio: string;
 }
 
-const RED = "B64756";
+const RED = "A8424D";
 const INK = "231F20";
 
 function escXml(str: string): string {

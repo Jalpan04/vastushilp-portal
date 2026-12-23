@@ -136,10 +136,10 @@ export function MomEditor({
   };
 
   const insertTable = (rows: number, cols: number) => {
-    const thead = `<tr>${Array.from({ length: cols }, (_, c) => `<th style="border:1px solid #ab4552;padding:6px 8px;text-align:left;font-weight:600;">Column ${c + 1}</th>`).join("")}</tr>`;
+    const thead = `<tr>${Array.from({ length: cols }, (_, c) => `<th style="border:1px solid #a8424d;padding:6px 8px;text-align:left;font-weight:600;">Column ${c + 1}</th>`).join("")}</tr>`;
     const tbody = Array.from(
       { length: Math.max(1, rows - 1) },
-      () => `<tr>${Array.from({ length: cols }, () => `<td style="border:1px solid #ab4552;padding:6px 8px;">&nbsp;</td>`).join("")}</tr>`
+      () => `<tr>${Array.from({ length: cols }, () => `<td style="border:1px solid #a8424d;padding:6px 8px;">&nbsp;</td>`).join("")}</tr>`
     ).join("");
     const html = `<table style="width:100%;border-collapse:collapse;margin:10px 0;">${thead}${tbody}</table><p><br/></p>`;
     exec("insertHTML", html);

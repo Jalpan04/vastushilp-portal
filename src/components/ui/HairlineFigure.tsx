@@ -109,8 +109,8 @@ export function HairlineFigure({ variant = "sheets", size = 132 }: HairlineFigur
             <polygon points="80,44 132,73 80,102 28,73" fill="#ffffff" stroke="#000000" strokeWidth="1.15" />
             <polygon points="80,52 118,73 80,94 42,73" fill="none" stroke="#e5e5e5" strokeWidth="1" />
             {/* Rare Accent Registration Crosshair */}
-            <line x1="75" y1="73" x2="85" y2="73" stroke="#ab4552" strokeWidth="1.2" />
-            <line x1="80" y1="68" x2="80" y2="78" stroke="#ab4552" strokeWidth="1.2" />
+            <line x1="75" y1="73" x2="85" y2="73" stroke="#a8424d" strokeWidth="1.2" />
+            <line x1="80" y1="68" x2="80" y2="78" stroke="#a8424d" strokeWidth="1.2" />
           </g>
         </>
       )}
@@ -127,7 +127,7 @@ export function HairlineFigure({ variant = "sheets", size = 132 }: HairlineFigur
             <polygon points="80,46 110,63 80,80 50,63" fill="#ffffff" stroke="#000000" strokeWidth="1.15" />
             <polyline points="50,63 50,73 80,90 110,73 110,63" fill="#fafafa" stroke="#000000" strokeWidth="1" />
             <line x1="80" y1="80" x2="80" y2="90" stroke="#000000" strokeWidth="1" />
-            <circle cx="80" cy="63" r="2.2" fill="#ab4552" />
+            <circle cx="80" cy="63" r="2.2" fill="#a8424d" />
           </g>
         </>
       )}
@@ -142,12 +142,12 @@ export function HairlineFigure({ variant = "sheets", size = 132 }: HairlineFigur
             <polygon
               points="80,42 128,69 80,96 32,69"
               fill="rgba(255,255,255,0.86)"
-              stroke="#ab4552"
+              stroke="#a8424d"
               strokeWidth="1.2"
               strokeDasharray="4 3"
             />
-            <line x1="74" y1="69" x2="86" y2="69" stroke="#ab4552" strokeWidth="1.2" />
-            <line x1="80" y1="63" x2="80" y2="75" stroke="#ab4552" strokeWidth="1.2" />
+            <line x1="74" y1="69" x2="86" y2="69" stroke="#a8424d" strokeWidth="1.2" />
+            <line x1="80" y1="63" x2="80" y2="75" stroke="#a8424d" strokeWidth="1.2" />
           </g>
         </>
       )}

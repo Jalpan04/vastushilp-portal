@@ -10,7 +10,7 @@ export interface MomDocData {
   bodyHtml: string;
 }
 
-const RED = "b64756";
+const RED = "a8424d";
 const INK = "231f20";
 const INK_UPPER = "231F20";
 

@@ -772,12 +772,12 @@ export default function MomPage() {
                 <table className="vss-red-table" style={{ marginTop: 14, fontSize: "10pt", color: "#231f20" }}>
                   <tbody>
                     <tr>
-                      <td style={{ width: "25.7%", borderColor: "#b64756", padding: "5px 6px" }}>Venue :</td>
-                      <td style={{ width: "74.3%", borderColor: "#b64756", padding: "5px 6px" }}>{venue}</td>
+                      <td style={{ width: "25.7%", borderColor: "#a8424d", padding: "5px 6px" }}>Venue :</td>
+                      <td style={{ width: "74.3%", borderColor: "#a8424d", padding: "5px 6px" }}>{venue}</td>
                     </tr>
                     <tr>
-                      <td style={{ borderColor: "#b64756", padding: "5px 6px" }}>Date &amp; Time :</td>
-                      <td style={{ borderColor: "#b64756", padding: "5px 6px" }}>{dateTimeLabel}</td>
+                      <td style={{ borderColor: "#a8424d", padding: "5px 6px" }}>Date &amp; Time :</td>
+                      <td style={{ borderColor: "#a8424d", padding: "5px 6px" }}>{dateTimeLabel}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -789,20 +789,20 @@ export default function MomPage() {
                 <table className="vss-red-table" style={{ fontSize: "10pt", color: "#231f20" }}>
                   <thead>
                     <tr>
-                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#b64756", padding: "5px 6px" }}>VSS LLP</th>
-                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#b64756", padding: "5px 6px" }}>
+                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#a8424d", padding: "5px 6px" }}>VSS LLP</th>
+                      <th style={{ width: "50%", fontWeight: 400, fontSize: "10pt", textTransform: "none", borderColor: "#a8424d", padding: "5px 6px" }}>
                         {externalFirm || "CLIENT / EXTERNAL"}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#b64756", minHeight: 80 }}>
+                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#a8424d", minHeight: 80 }}>
                         {vssAttendees.map((name) => (
                           <div key={name} style={{ marginBottom: 4 }}>{name}</div>
                         ))}
                       </td>
-                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#b64756", minHeight: 80 }}>
+                      <td style={{ verticalAlign: "top", padding: "6px 8px", borderColor: "#a8424d", minHeight: 80 }}>
                         {externalAttendees.map((name) => (
                           <div key={name} style={{ marginBottom: 4 }}>{name}</div>
                         ))}

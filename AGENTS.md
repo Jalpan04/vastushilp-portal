@@ -12,7 +12,9 @@ This file is the source of truth for **Project 7** (`Sangath Studio Portal`). Fo
 ---
 
 ## 2. Visual & GoodUI Contract
-- **Light-Only Monochrome:** `#FFFFFF` background, `#FAFAFA` surface, `#000000` ink, `1px` `#E5E5E5` hairlines, rare `#AB4552` accent (`--accent`). Zero dark mode, zero browser-default blue, zero drop shadows.
+- **Exact Brand Red (`#a8424d` — Mandatory):** Always use `#a8424d` (`rgb(168, 66, 77)` / `A8424D` in OOXML) for `--accent`, double page borders, table borders, calendar terracotta tags, and email signature links — never use `#ab4552`, `#b64756`, or any other red variant.
+- **Document Export Parity (PDF & Word `.docx`):** Every exported PDF, Word `.docx`, and blank template must use upright **SF Pro Display** (`"VSS SF Pro"` in CSS / `"SF Pro Display"` in OOXML), **`10pt`** (`w:sz="20"`) font size, **`54×54 px`** (`514350×514350` EMU) centered Sun logo, **`#a8424d`** double red page border (`0.8pt`, `4.5pt` gap, `4.34mm` / `12.3pt` from page edge), and centered `VASTUSHILPA SANGATH LLP` footer.
+- **Light-Only Monochrome:** `#FFFFFF` background, `#FAFAFA` surface, `#000000` ink, `1px` `#E5E5E5` hairlines, rare `#a8424d` accent (`--accent`). Zero dark mode, zero browser-default blue, zero drop shadows.
 - **Sharp `0px` Corners:** No `border-radius` anywhere except `.switch-track` (pill) and `.notif-dot` / `.notice-dot` (`50%`).
 - **No Vertical Side Bars:** Never add decorative `border-left` / vertical accent bars on cards, rows, list items, or banners.
 - **No Subtitles or Filler Copy:** Do not add `.page-sub` subtitles, card descriptions, or boilerplate marketing text.

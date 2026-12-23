@@ -25,7 +25,7 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: 500, width: "100%", border: "1px solid #e5e5e5", padding: 32 }}>
-          <div style={{ fontSize: "0.75rem", color: "#ab4552", fontWeight: 600, letterSpacing: "0.1em", marginBottom: 8 }}>
+          <div style={{ fontSize: "0.75rem", color: "#a8424d", fontWeight: 600, letterSpacing: "0.1em", marginBottom: 8 }}>
             PORTAL ERROR
           </div>
           <h1 style={{ fontSize: "1.45rem", fontWeight: 400, margin: "0 0 10px" }}>
