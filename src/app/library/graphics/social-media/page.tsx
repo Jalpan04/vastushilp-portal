@@ -6,17 +6,23 @@ import { BackLink } from "@/components/ui/BackLink";
 
 const INSTAGRAM_CARDS = [
   {
-    id: 31,
-    title: "Instagram Hiring Post Template",
-    filename: "Hiring instagram post template.psd",
-    meta: "Download .psd",
+    key: "instagram-hiring",
+    title: "Hiring Template",
+    filename: "HIRING TEMPLATE.zip",
+    meta: "Download .zip",
+  },
+  {
+    key: "instagram-story",
+    title: "Story Post Format",
+    filename: "STORY POST FORMAT.indd",
+    meta: "Download .indd",
   },
 ];
 
 export default function GraphicsSocialMediaPage() {
   return (
     <div className="container page-section">
-      <BackLink fallbackHref="/library/graphics/standards" />
+      <BackLink fallbackHref="/library/graphics" />
       <div className="page-header">
         <h1 className="page-title">Instagram Templates</h1>
       </div>
@@ -24,8 +30,8 @@ export default function GraphicsSocialMediaPage() {
       <div className="grid-3">
         {INSTAGRAM_CARDS.map((card) => (
           <a
-            key={card.id}
-            href={`/api/files/${card.id}/download`}
+            key={card.key}
+            href={`/api/graphics?item=${card.key}`}
             download={card.filename}
             className="card card-interactive form-hub-card"
           >
