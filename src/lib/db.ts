@@ -50,11 +50,11 @@ function seedIfEmpty(db: Database.Database): void {
   const userCount = (db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number }).c;
   if (userCount === 0) {
     const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@vssangath.org").toLowerCase();
-    const adminPw = process.env.SEED_ADMIN_PASSWORD || "sangath-admin";
+    const adminPw = process.env.SEED_ADMIN_PASSWORD || "1234";
     const adminName = process.env.SEED_ADMIN_NAME || "Studio Coordinator";
 
     const empEmail = (process.env.SEED_EMPLOYEE_EMAIL || "architect@vssangath.org").toLowerCase();
-    const empPw = process.env.SEED_EMPLOYEE_PASSWORD || "sangath-staff";
+    const empPw = process.env.SEED_EMPLOYEE_PASSWORD || "1234";
     const empName = process.env.SEED_EMPLOYEE_NAME || "Architect";
 
     const insertUser = db.prepare(

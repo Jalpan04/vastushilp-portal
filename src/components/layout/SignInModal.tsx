@@ -68,7 +68,7 @@ export function SignInModal() {
             type="email"
             required
             className="input-box"
-            placeholder="name@vssangath.org"
+            placeholder="name@sangath.org"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
