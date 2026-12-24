@@ -4,6 +4,22 @@ import { getDb, logActivity } from "@/lib/db";
 import { verifyPassword } from "@/lib/crypto";
 import { loginSchema } from "@/lib/validation";
 
+const LOGIN_WINDOW_MS = 60_000;
+const LOGIN_MAX_ATTEMPTS = 10;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkLoginLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= LOGIN_MAX_ATTEMPTS) return false;
+  entry.count += 1;
+  return true;
+}
+
 export async function POST(req: NextRequest) {
   let body: unknown;
   try {
@@ -18,6 +34,13 @@ export async function POST(req: NextRequest) {
   }
 
   const email = parsed.data.email.trim().toLowerCase();
+  const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
+  if (!checkLoginLimit(`${ip}:${email}`)) {
+    return NextResponse.json(
+      { error: "Too many login attempts. Try again in a minute." },
+      { status: 429 }
+    );
+  }
   const db = getDb();
   const user = db
     .prepare(

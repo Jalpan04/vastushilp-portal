@@ -58,11 +58,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     existing.author_id === auth.user.id &&
     (existing.status === "needs_revision" || existing.form_type === "mom");
 
-  if (contentType.includes("multipart/form-data") || canAuthorEdit) {
-    if (existing.author_id !== auth.user.id && auth.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-    }
-
+  if (canAuthorEdit || (contentType.includes("multipart/form-data") && auth.role === "admin")) {
     let rawJson: unknown = null;
     const uploadedFiles: Array<{ rowIndex: number | null; file: File }> = [];
     if (contentType.includes("multipart/form-data")) {

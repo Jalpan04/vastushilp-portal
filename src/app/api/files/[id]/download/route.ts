@@ -56,6 +56,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (match) {
       const start = Number(match[1]);
       const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
+        return new NextResponse(null, {
+          status: 416,
+          headers: { "Content-Range": `bytes */${total}` },
+        });
+      }
       const chunkSize = end - start + 1;
       const nodeStream = fs.createReadStream(absPath, { start, end });
       return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
