@@ -16,50 +16,36 @@ export function LivingScrollbar() {
       const viewH = window.innerHeight;
       const scrollH = doc.scrollHeight;
       if (scrollH <= viewH + 8) {
-        setThumb((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        setThumb((prev) => (prev.visible ? { ...prev, visible: false, stretch: 0 } : prev));
         return;
       }
       const trackH = viewH - 24;
       const h = Math.max(36, Math.round((viewH / scrollH) * trackH));
       const maxScroll = scrollH - viewH;
-      const ratio = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+      const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
       const top = Math.round(ratio * (trackH - h));
-      setThumb((prev) => ({ ...prev, visible: true, top, height: h }));
+      setThumb((prev) =>
+        prev.visible && prev.top === top && prev.height === h && prev.stretch === 0
+          ? prev
+          : { visible: true, top, height: h, stretch: 0 }
+      );
     };
 
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(sync);
     };
 
-    const onWheel = (e: WheelEvent) => {
-      const doc = document.documentElement;
-      const maxScroll = doc.scrollHeight - window.innerHeight;
-      if (maxScroll <= 0) return;
-      const atTop = window.scrollY <= 0 && e.deltaY < 0;
-      const atBottom = window.scrollY >= maxScroll - 1 && e.deltaY > 0;
-      if (atTop || atBottom) {
-        const resistance = Math.min(10, Math.abs(e.deltaY) * 0.08);
-        setThumb((prev) => ({ ...prev, stretch: atTop ? -resistance : resistance }));
-        if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
-        snapTimerRef.current = window.setTimeout(() => {
-          setThumb((prev) => ({ ...prev, stretch: 0 }));
-        }, 160);
-      }
-    };
-
     sync();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: true });
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
       if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      window.removeEventListener("wheel", onWheel);
       observer.disconnect();
     };
   }, []);

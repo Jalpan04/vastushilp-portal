@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, Download } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
+import { copyTextToClipboard } from "@/lib/format";
 
 interface PromptItem {
   id: string;
@@ -141,11 +142,10 @@ export default function PromptBankPage() {
   const visible = filter === "All" ? PROMPTS : PROMPTS.filter((p) => p.category === filter);
 
   const copyPrompt = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
-    } catch {}
+    const ok = await copyTextToClipboard(text);
+    if (!ok) return;
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
   };
 
   return (
@@ -182,14 +182,46 @@ export default function PromptBankPage() {
                 <h2 style={{ fontSize: "1.1rem", fontWeight: 500, letterSpacing: "-0.01em" }}>
                   {item.title}
                 </h2>
-                <button
-                  type="button"
-                  className="btn btn-hairline btn-sm"
-                  onClick={() => void copyPrompt(item.id, item.text)}
-                >
-                  {isCopied ? <Check size={14} strokeWidth={1.65} /> : <Copy size={14} strokeWidth={1.65} />}
-                  <span>{isCopied ? "Copied" : "Copy Prompt"}</span>
-                </button>
+                <span className={`copy-flap-wrap ${isCopied ? "is-copied" : ""}`}>
+                  <span className="copy-flap-halo" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="copy-flap-btn"
+                    onClick={() => void copyPrompt(item.id, item.text)}
+                    aria-label={isCopied ? "Copied" : `Copy ${item.title}`}
+                  >
+                    <svg className="copy-flap-trace" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
+                      <rect x="0.5" y="0.5" width="99" height="99" />
+                    </svg>
+                    <span className="copy-flap-window">
+                      <span className="copy-flap-inner">
+                        <span>
+                          <Copy size={13} strokeWidth={1.65} />
+                          Copy Prompt
+                        </span>
+                        <span>
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            aria-hidden="true"
+                            className="copy-check-svg"
+                          >
+                            <path
+                              d="M3 8.5L6.5 12L13 4.5"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          Copied
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </span>
               </div>
               <pre
                 style={{

@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Download, ExternalLink, Loader2, X } from "lucide-react";
 import { HairlineFigure } from "@/components/ui/HairlineFigure";
-import { formatBytes } from "@/lib/format";
+import { PdfCanvasViewer } from "@/components/ui/PdfCanvasViewer";
+import { copyTextToClipboard, formatBytes } from "@/lib/format";
 import { usePresence } from "@/lib/usePresence";
 import type { FilePreviewPayload } from "@/lib/file-preview";
 
@@ -71,15 +72,15 @@ function ViewerBody({
 
   const handleCopyText = async () => {
     if (!preview?.text) return;
-    try {
-      await navigator.clipboard.writeText(preview.text);
+    const ok = await copyTextToClipboard(preview.text);
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {}
+    }
   };
 
   return (
-    <div className={inline ? "doc-viewer-inline" : "doc-viewer-shell"}>
+    <div className={inline ? "doc-viewer-inline" : "doc-viewer-inner"}>
       <div className="doc-viewer-bar">
         <div className="row" style={{ gap: 10, minWidth: 0, flex: 1 }}>
           <span className="badge tabular" style={{ flexShrink: 0 }}>{ext}</span>
@@ -137,7 +138,12 @@ function ViewerBody({
         )}
 
         {!loading && !error && preview?.kind === "pdf" && (
-          <iframe src={inlineSrc} title={target.title} className="doc-viewer-pdf" />
+          <PdfCanvasViewer
+            url={inlineSrc}
+            downloadUrl={target.downloadUrl}
+            filename={target.filename}
+            title={target.title}
+          />
         )}
 
         {!loading && !error && preview?.kind === "image" && (
