@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     logActivity(user, "login", "user", user.id, `${email} signed in via Google OAuth`);
 
     const res = NextResponse.redirect(new URL("/", req.url));
-    attachSessionCookie(res, token, expiresAt);
+    attachSessionCookie(res, token, expiresAt, req);
     return res;
   } catch {
     return NextResponse.redirect(new URL("/?authError=oauth_offline", req.url));

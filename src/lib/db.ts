@@ -90,6 +90,7 @@ function seedIfEmpty(db: Database.Database): void {
       ["yashg@sangath.org", "Yash G"],
       ["chehara@sangath.org", "Chehara"],
       ["raghuveer@sangath.org", "Raghuveer"],
+      ["kshitijw@sangath.org", "Kshitij W"],
     ];
     const teamHash = hashPassword("1234");
     for (const [email, name] of teamAccounts) {

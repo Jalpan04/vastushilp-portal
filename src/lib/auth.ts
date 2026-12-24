@@ -23,7 +23,7 @@ export interface SessionContext {
 }
 
 export const SESSION_COOKIE = "sangath_session";
-const SESSION_TTL_DAYS = 14;
+const SESSION_TTL_DAYS = 30;
 
 export function createSession(userId: number): { token: string; expiresAt: string } {
   const db = getDb();
@@ -45,24 +45,32 @@ export function destroySessionByToken(token: string | undefined): void {
   db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashSessionToken(token));
 }
 
-export function attachSessionCookie(res: NextResponse, token: string, expiresAt: string): void {
+function isHttpsRequest(req?: Request): boolean {
+  if (!req) return process.env.NODE_ENV === "production";
+  const proto = req.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0].trim() === "https";
+  return req.url.startsWith("https://");
+}
+
+export function attachSessionCookie(res: NextResponse, token: string, expiresAt: string, req?: Request): void {
   res.cookies.set({
     name: SESSION_COOKIE,
     value: token,
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     sameSite: "lax",
     path: "/",
+    maxAge: SESSION_TTL_DAYS * 86400,
     expires: new Date(expiresAt),
   });
 }
 
-export function clearSessionCookie(res: NextResponse): void {
+export function clearSessionCookie(res: NextResponse, req?: Request): void {
   res.cookies.set({
     name: SESSION_COOKIE,
     value: "",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     sameSite: "lax",
     path: "/",
     maxAge: 0,
