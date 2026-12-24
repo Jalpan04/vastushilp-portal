@@ -6,6 +6,8 @@ services:
     buildCommand: pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm start
     envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
       - key: NODE_ENV
         value: production
       - key: STUDIO_EMAIL_DOMAIN
