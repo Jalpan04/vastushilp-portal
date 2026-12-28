@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { canReviewForms, getSession } from "@/lib/auth";
 import { FILE_CATEGORY_LABELS } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   }
 
   const session = await getSession();
-  const isStaff = session.role === "employee" || session.role === "admin";
+  const isStaff = Boolean(session.user);
   const db = getDb();
   const like = `%${q}%`;
 
@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
            AND (lower(ref_no) LIKE ? OR lower(title) LIKE ? OR lower(project_name) LIKE ?)
          ORDER BY id DESC LIMIT 6`
       )
-      .all(session.user!.id, session.role === "admin" ? 1 : 0, like, like, like) as Array<{
+      .all(session.user!.id, canReviewForms(session.role) ? 1 : 0, like, like, like) as Array<{
       id: number;
       ref_no: string;
       form_type: string;

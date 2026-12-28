@@ -21,7 +21,7 @@ import {
   type CvProjectEntry,
 } from "@/lib/cv-docx";
 import { applyImportedJsonToCv, CV_IMPORT_PROMPT } from "@/lib/cv-import";
-import { formatDateTime } from "@/lib/format";
+import { copyTextToClipboard, formatDateTime } from "@/lib/format";
 import { usePresence } from "@/lib/usePresence";
 
 const CV_DRAFT_KEY = "sangath_cv_draft_v1";
@@ -320,11 +320,11 @@ export default function CvFormPage() {
   };
 
   const handleCopyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(CV_IMPORT_PROMPT);
+    const ok = await copyTextToClipboard(CV_IMPORT_PROMPT);
+    if (ok) {
       setPromptCopied(true);
       setTimeout(() => setPromptCopied(false), 1800);
-    } catch {
+    } else {
       toast("Could not copy prompt");
     }
   };

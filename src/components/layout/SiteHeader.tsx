@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronDown, Menu, Search } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSearch } from "@/components/providers/SearchProvider";
+import { hasConsoleAccess, ROLE_LABELS } from "@/lib/roles";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
@@ -357,15 +358,13 @@ export function SiteHeader() {
                 >
                   Profile &amp; Password
                 </button>
-                {role === "employee" && (
-                  <Link
-                    href="/handbook"
-                    className="popover-item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Employee Handbook
-                  </Link>
-                )}
+                <Link
+                  href="/handbook"
+                  className="popover-item"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Employee Handbook
+                </Link>
                 <button
                   type="button"
                   className="popover-item"
@@ -390,20 +389,22 @@ export function SiteHeader() {
   );
 
   const navItems: HeaderNavItem[] =
-    role === "admin"
+    hasConsoleAccess(role)
       ? [
           { href: "/", label: "Home" },
           { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/submissions", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
           { href: "/admin", label: "Console", admin: true },
         ]
       : [
           { href: "/", label: "Home" },
           { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/submissions", label: "Submissions", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/submissions", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
         ];
+
+  const showRoleBadge = role !== "guest" && role !== "employee";
 
   return (
     <>
@@ -413,7 +414,11 @@ export function SiteHeader() {
             <Link href="/" className="brand-link" aria-label="Vastushilpa SANGATH LLP — Studio Portal">
               <img src="/brand/sangath-sun-red.png" alt="" className="brand-emblem" />
               <img src="/brand/vss-black.svg" alt="VSS" className="brand-mark" />
-              {role === "admin" && <span className="badge badge-accent">ADMIN</span>}
+              {showRoleBadge && (
+                <span className={`badge ${role === "admin" ? "badge-accent" : ""}`}>
+                  {ROLE_LABELS[role].toUpperCase()}
+                </span>
+              )}
             </Link>
 
             <HeaderNav ariaLabel="Primary" pathname={pathname} items={navItems} />

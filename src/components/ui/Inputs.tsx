@@ -187,6 +187,25 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
   );
 }
 
+interface RadioProps {
+  name: string;
+  checked: boolean;
+  onChange: () => void;
+  label: React.ReactNode;
+}
+
+export function Radio({ name, checked, onChange, label }: RadioProps) {
+  return (
+    <label className="radio">
+      <input type="radio" name={name} checked={checked} onChange={onChange} />
+      <span className="radio-circle" aria-hidden="true">
+        <span className="radio-core" />
+      </span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
 interface DropzoneProps {
   onFiles: (files: File[]) => void;
   multiple?: boolean;

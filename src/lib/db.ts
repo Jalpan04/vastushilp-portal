@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { hashPassword } from "./crypto";
+import { hashPassword, verifyPassword } from "./crypto";
 import { storage } from "./storage";
 
 let dbInstance: Database.Database | null = null;
@@ -28,22 +28,108 @@ export function getDb(): Database.Database {
   }
 
   seedIfEmpty(db);
+  migrateUsersForFiveRolesAndNameLogin(db);
+  migrateStudioEventsVisibility(db);
   dbInstance = db;
   return db;
 }
 
+function migrateStudioEventsVisibility(db: Database.Database): void {
+  const cols = db.prepare("PRAGMA table_info(studio_events)").all() as Array<{ name: string }>;
+  if (cols.some((c) => c.name === "visibility")) return;
+  db.exec(
+    "ALTER TABLE studio_events ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public', 'private'));"
+  );
+}
+
+function migrateUsersForFiveRolesAndNameLogin(db: Database.Database): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+    .get() as { sql?: string } | undefined;
+  const tableSql = row?.sql || "";
+  if (tableSql.includes("'studio_lead'") && tableSql.includes("password_plain")) {
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_name_nocase ON users(LOWER(name));");
+    return;
+  }
+
+  const cols = db.prepare("PRAGMA table_info(users)").all() as Array<{ name: string }>;
+  const hasPlain = cols.some((c) => c.name === "password_plain");
+  const existingUsers = db.prepare("SELECT * FROM users").all() as Array<Record<string, unknown>>;
+
+  db.pragma("foreign_keys = OFF");
+  const runMigration = db.transaction(() => {
+    db.exec(`
+      CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE,
+        name TEXT NOT NULL,
+        designation TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        credentials TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'employee' CHECK(role IN ('studio_lead', 'admin', 'accounts', 'employee', 'dev')),
+        password_hash TEXT,
+        password_plain TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        last_seen_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+    `);
+
+    const ins = db.prepare(`
+      INSERT INTO users_new (
+        id, email, name, designation, phone, credentials, role,
+        password_hash, password_plain, active, last_seen_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const u of existingUsers) {
+      const hash = typeof u.password_hash === "string" ? u.password_hash : null;
+      let plain = hasPlain && typeof u.password_plain === "string" ? u.password_plain : "";
+      if (!plain && hash && verifyPassword("1234", hash)) {
+        plain = "1234";
+      }
+      const rawEmail = typeof u.email === "string" ? u.email.trim().toLowerCase() : "";
+      ins.run(
+        u.id,
+        rawEmail || null,
+        String(u.name || ""),
+        String(u.designation || ""),
+        String(u.phone || ""),
+        String(u.credentials || ""),
+        String(u.role || "employee"),
+        hash,
+        plain,
+        Number(u.active ?? 1),
+        u.last_seen_at ?? null,
+        String(u.created_at || "")
+      );
+    }
+
+    db.exec("DROP TABLE users;");
+    db.exec("ALTER TABLE users_new RENAME TO users;");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_name_nocase ON users(LOWER(name));");
+  });
+
+  try {
+    runMigration();
+  } finally {
+    db.pragma("foreign_keys = ON");
+  }
+}
+
 export function logActivity(
-  actor: { id?: number | null; email?: string } | null,
+  actor: { id?: number | null; email?: string | null; name?: string | null } | null,
   action: string,
   entityType: string,
   entityId: string | number,
   summary: string
 ): void {
   const db = getDb();
+  const actorLabel = actor?.name || actor?.email || "system";
   db.prepare(
     `INSERT INTO activity_log (actor_id, actor_email, action, entity_type, entity_id, summary)
      VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(actor?.id ?? null, actor?.email ?? "system", action, entityType, String(entityId), summary);
+  ).run(actor?.id ?? null, actorLabel, action, entityType, String(entityId), summary);
 }
 
 function seedIfEmpty(db: Database.Database): void {
@@ -58,8 +144,8 @@ function seedIfEmpty(db: Database.Database): void {
     const empName = process.env.SEED_EMPLOYEE_NAME || "Architect";
 
     const insertUser = db.prepare(
-      `INSERT INTO users (email, name, designation, phone, credentials, role, password_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO users (email, name, designation, phone, credentials, role, password_hash, password_plain)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     );
 
     const adminInfo = insertUser.run(
@@ -69,7 +155,8 @@ function seedIfEmpty(db: Database.Database): void {
       "+91-(0)79-2745 4537",
       "Vastushilpa SANGATH LLP",
       "admin",
-      hashPassword(adminPw)
+      hashPassword(adminPw),
+      adminPw
     );
     insertUser.run(
       empEmail,
@@ -78,7 +165,8 @@ function seedIfEmpty(db: Database.Database): void {
       "+91-(0)79-2745 4539",
       "Vastushilpa SANGATH LLP",
       "employee",
-      hashPassword(empPw)
+      hashPassword(empPw),
+      empPw
     );
 
     const teamAccounts: Array<[string, string]> = [
@@ -91,6 +179,7 @@ function seedIfEmpty(db: Database.Database): void {
       ["chehara@sangath.org", "Chehara"],
       ["raghuveer@sangath.org", "Raghuveer"],
       ["kshitijw@sangath.org", "Kshitij W"],
+      ["rama@sangath.org", "Rama"],
     ];
     const teamHash = hashPassword("1234");
     for (const [email, name] of teamAccounts) {
@@ -101,7 +190,8 @@ function seedIfEmpty(db: Database.Database): void {
         "+91-(0)79-2745 4537/39",
         "Vastushilpa SANGATH LLP",
         "employee",
-        teamHash
+        teamHash,
+        "1234"
       );
     }
 

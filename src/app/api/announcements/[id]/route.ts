@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin, requireEmployee } from "@/lib/auth";
+import { requireEmployee, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { announcementSchema } from "@/lib/validation";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead"], "Admin or Studio Lead permission required.");
   if (!auth.ok) return auth.response;
   const { id } = await params;
   const numId = Number(id);
@@ -39,7 +39,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead"], "Admin or Studio Lead permission required.");
   if (!auth.ok) return auth.response;
   const { id } = await params;
   const db = getDb();

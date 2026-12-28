@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Lock, Plus, Printer, RotateCcw } from "lucide-react";
+import { CheckCircle2, FileText, Lock, Plus, Printer, RotateCcw } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { BackLink } from "@/components/ui/BackLink";
 import { FloodButton } from "@/components/ui/Button";
@@ -26,6 +26,8 @@ interface FormWorkspaceProps {
   backHref?: string;
   refNo?: string;
   customPrint?: boolean;
+  onDownloadWord?: () => void;
+  wordLoading?: boolean;
   onResetDraft?: () => void;
   onNewSubmission?: () => void;
   refreshTrigger?: number;
@@ -38,6 +40,8 @@ export function FormWorkspace({
   backHref,
   refNo,
   customPrint = false,
+  onDownloadWord,
+  wordLoading = false,
   onResetDraft,
   onNewSubmission,
   refreshTrigger = 0,
@@ -77,9 +81,15 @@ export function FormWorkspace({
                 <RotateCcw size={13} strokeWidth={1.65} /> Clear Draft
               </button>
             )}
-            <button type="button" className="btn btn-hairline btn-sm" onClick={() => window.print()}>
-              <Printer size={14} strokeWidth={1.65} /> Print
-            </button>
+            {onDownloadWord ? (
+              <FloodButton size="sm" loading={wordLoading} onClick={onDownloadWord}>
+                <FileText size={14} strokeWidth={1.65} /> {wordLoading ? "Preparing Word..." : "Download Word"}
+              </FloodButton>
+            ) : (
+              <button type="button" className="btn btn-hairline btn-sm" onClick={() => window.print()}>
+                <Printer size={14} strokeWidth={1.65} /> Print
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -107,19 +117,25 @@ export function FormWorkspace({
                 <div>
                   <h2 style={{ fontSize: "1.1rem", fontWeight: 500 }}>Submitted as {refNo}</h2>
                   <p className="secondary text-sm">
-                    Logged for review. Print a copy for records or track status in My Submissions.
+                    Logged for review. Print a copy for records or track status in Inbox.
                   </p>
                 </div>
               </div>
               <div className="row">
-                <button type="button" className="btn btn-ink btn-sm" onClick={() => window.print()}>
-                  <Printer size={14} strokeWidth={1.65} /> Print Copy
-                </button>
+                {onDownloadWord ? (
+                  <button type="button" className="btn btn-ink btn-sm" disabled={wordLoading} onClick={onDownloadWord}>
+                    <FileText size={14} strokeWidth={1.65} /> {wordLoading ? "Preparing Word..." : "Download Word"}
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-ink btn-sm" onClick={() => window.print()}>
+                    <Printer size={14} strokeWidth={1.65} /> Print Copy
+                  </button>
+                )}
                 <Link
                   href={isCoreForm ? "/submissions" : "/formats"}
                   className="btn btn-hairline btn-sm"
                 >
-                  {isCoreForm ? "My Submissions" : "Back to Formats"}
+                  {isCoreForm ? "Inbox" : "Back to Formats"}
                 </Link>
                 {onNewSubmission && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={onNewSubmission}>

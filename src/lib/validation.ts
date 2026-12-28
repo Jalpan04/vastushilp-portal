@@ -1,8 +1,12 @@
 import { z } from "zod";
 
+export const STAFF_ROLE_VALUES = ["studio_lead", "admin", "accounts", "employee", "dev"] as const;
+
 export const loginSchema = z.object({
-  email: z.string().email().max(180),
-  password: z.string().min(4).max(200),
+  identifier: z.string().trim().min(1).max(180).optional(),
+  name: z.string().trim().min(1).max(180).optional(),
+  email: z.string().trim().min(1).max(180).optional(),
+  password: z.string().min(1).max(200),
 });
 
 export const announcementSchema = z.object({
@@ -89,13 +93,13 @@ export const drawingCreateSchema = z.object({
 });
 
 export const userCreateSchema = z.object({
-  email: z.string().email().max(180),
-  name: z.string().min(2).max(120),
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(180).optional().or(z.literal("")),
   designation: z.string().max(120).optional().default(""),
   phone: z.string().max(40).optional().default(""),
   credentials: z.string().max(120).optional().default(""),
-  role: z.enum(["employee", "admin"]).optional().default("employee"),
-  password: z.string().min(4).max(200).optional(),
+  role: z.enum(STAFF_ROLE_VALUES).optional().default("employee"),
+  password: z.string().min(4).max(200).optional().or(z.literal("")),
 });
 
 export const roomCreateSchema = z.object({

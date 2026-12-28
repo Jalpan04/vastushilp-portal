@@ -3,8 +3,17 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getDb } from "./db";
 import { hashSessionToken } from "./crypto";
+import {
+  canPostPublicCalendar,
+  canReviewForms,
+  hasConsoleAccess,
+  ROLE_LABELS,
+  STAFF_ROLES,
+  type Role,
+  type StaffRole,
+} from "./roles";
 
-export type Role = "guest" | "employee" | "admin";
+export { canPostPublicCalendar, canReviewForms, hasConsoleAccess, ROLE_LABELS, STAFF_ROLES, type Role, type StaffRole };
 
 export interface SessionUser {
   id: number;
@@ -13,7 +22,7 @@ export interface SessionUser {
   designation: string;
   phone: string;
   credentials: string;
-  role: "employee" | "admin";
+  role: StaffRole;
   last_seen_at: string | null;
 }
 
@@ -101,7 +110,7 @@ export async function getSession(): Promise<SessionContext> {
     role: row.role,
     user: {
       id: row.id,
-      email: row.email,
+      email: row.email || "",
       name: row.name,
       designation: row.designation,
       phone: row.phone,
@@ -113,13 +122,33 @@ export async function getSession(): Promise<SessionContext> {
 }
 
 export async function requireEmployee(): Promise<
-  { ok: true; user: SessionUser; role: "employee" | "admin" } | { ok: false; response: NextResponse }
+  { ok: true; user: SessionUser; role: StaffRole } | { ok: false; response: NextResponse }
 > {
   const session = await getSession();
   if (!session.user) {
     return {
       ok: false,
-      response: NextResponse.json({ error: "Sign in with your studio email to access this resource." }, { status: 401 }),
+      response: NextResponse.json({ error: "Sign in with your studio account to access this resource." }, { status: 401 }),
+    };
+  }
+  return { ok: true, user: session.user, role: session.user.role };
+}
+
+export async function requireRoles(
+  allowed: StaffRole[],
+  errorMessage = "Permission required."
+): Promise<{ ok: true; user: SessionUser; role: StaffRole } | { ok: false; response: NextResponse }> {
+  const session = await getSession();
+  if (!session.user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
+    };
+  }
+  if (!allowed.includes(session.user.role)) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: errorMessage }, { status: 403 }),
     };
   }
   return { ok: true, user: session.user, role: session.user.role };

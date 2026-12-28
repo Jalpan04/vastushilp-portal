@@ -47,7 +47,8 @@ function runXml(text: string, opts: { size?: number; bold?: boolean; color?: str
   const sz = opts.size ?? 20;
   const color = opts.color ?? INK;
   const bXml = opts.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : `<w:b w:val="0"/><w:bCs w:val="0"/>`;
-  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+  const iXml = `<w:i w:val="0"/><w:iCs w:val="0"/>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
 }
 
 function cellXml(widthDxa: number, paragraphsXml: string, bordered = true): string {
@@ -144,8 +145,8 @@ export function sortProjectEntriesLatestFirst(entries: CvProjectEntry[]): CvProj
 function buildCvBodyXml(cv: CvData): string {
   let xml = "";
 
-  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("CURRICULUM VITAE", { size: 20, bold: true })}</w:p>`;
-  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="200" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("VSS  |  Vastushilpa Sangath LLP", { size: 20 })}</w:p>`;
+  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("CURRICULUM VITAE", { size: 20, bold: true })}</w:p>`;
+  xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="200" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runXml("VSS  |  Vastushilpa Sangath LLP", { size: 20 })}</w:p>`;
 
   const personalPairs: Array<[string, string]> = [
     ["Name", cv.name.trim()],
@@ -206,7 +207,7 @@ function buildCvBodyXml(cv: CvData): string {
 }
 
 export async function downloadCvDocx(cv: CvData): Promise<void> {
-  const res = await fetch("/templates/cv-template.docx");
+  const res = await fetch("/templates/mom-template.docx");
   if (!res.ok) throw new Error("Could not load VSS CV template");
   const zip = await JSZip.loadAsync(await res.arrayBuffer());
   const docFile = zip.file("word/document.xml");

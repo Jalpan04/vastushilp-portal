@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { canPostPublicCalendar } from "@/lib/roles";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Tabs } from "@/components/ui/Tabs";
 import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import { FloodButton } from "@/components/ui/Button";
-import { AutoGrowTextarea, Select } from "@/components/ui/Inputs";
+import { AutoGrowTextarea, Radio, Select } from "@/components/ui/Inputs";
 
 type EventColor = "black" | "white" | "red" | "green";
 
@@ -20,6 +21,7 @@ interface StudioEvent {
   event_time: string;
   category: string;
   color?: EventColor;
+  visibility?: "public" | "private";
   notes: string;
   created_by: number | null;
 }
@@ -99,12 +101,14 @@ export function StudioCalendar() {
   const [events, setEvents] = useState<StudioEvent[]>([]);
   const [bookings, setBookings] = useState<UserBooking[]>([]);
 
+  const canPublic = canPostPublicCalendar(role);
   const [addOpen, setAddOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [evDate, setEvDate] = useState(todayIso);
   const [evTime, setEvTime] = useState("");
   const [evCategory, setEvCategory] = useState("Studio Event");
   const [evColor, setEvColor] = useState<EventColor>("black");
+  const [evVisibility, setEvVisibility] = useState<"public" | "private">("private");
   const [evNotes, setEvNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -146,6 +150,7 @@ export function StudioCalendar() {
     setEvTime("");
     setEvCategory("Studio Event");
     setEvColor("black");
+    setEvVisibility(canPublic ? "public" : "private");
     setEvNotes("");
     setAddOpen(true);
   };
@@ -154,6 +159,7 @@ export function StudioCalendar() {
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
+    const visibility = canPublic ? evVisibility : "private";
     try {
       const res = await fetch("/api/calendar", {
         method: "POST",
@@ -164,6 +170,7 @@ export function StudioCalendar() {
           event_time: evTime.trim(),
           category: evCategory,
           color: evColor,
+          visibility,
           notes: evNotes.trim(),
         }),
       });
@@ -177,7 +184,7 @@ export function StudioCalendar() {
       const d = parseIso(evDate);
       setViewYear(d.getFullYear());
       setViewMonth(d.getMonth());
-      toast("Added to studio calendar");
+      toast(visibility === "private" ? "Added private note" : "Added public studio event");
       void loadMonth();
     } finally {
       setSaving(false);
@@ -199,6 +206,7 @@ export function StudioCalendar() {
               event_time: ev.event_time,
               category: ev.category,
               color: ev.color || "black",
+              visibility: ev.visibility || "private",
               notes: ev.notes,
             }),
           }).then(() => void loadMonth());
@@ -239,7 +247,7 @@ export function StudioCalendar() {
             style={{ background: "var(--bg)" }}
             onClick={() => openAddFor(selectedIso)}
           >
-            <Plus size={14} strokeWidth={1.65} /> Add Event
+            <Plus size={14} strokeWidth={1.65} /> {canPublic ? "Add Event" : "Add Note"}
           </button>
         )}
       </div>
@@ -304,14 +312,14 @@ export function StudioCalendar() {
                           <span
                             key={`e-${ev.id}`}
                             className="studio-cal-tag ellipsis"
-                            data-tip={ev.title}
+                            data-tip={ev.visibility === "private" ? `${ev.title} (Private)` : ev.title}
                             style={{
                               background: cs.bg,
                               color: cs.fg,
                               border: `1px solid ${cs.border}`,
                             }}
                           >
-                            {ev.title}
+                            {ev.visibility === "private" ? `• ${ev.title}` : ev.title}
                           </span>
                         );
                       })}
@@ -361,19 +369,26 @@ export function StudioCalendar() {
                       className="studio-agenda-item"
                     >
                       <div className="row-between">
-                        <span
-                          className="tabular text-xs"
-                          style={{
-                            background: cs.bg,
-                            color: cs.fg,
-                            border: `1px solid ${cs.border}`,
-                            padding: "1px 7px",
-                            fontWeight: 500,
-                          }}
-                        >
-                          {ev.event_time || "ALL DAY"} · {ev.category}
-                        </span>
-                        {user && (ev.created_by === user.id || role === "admin") && (
+                        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                          <span
+                            className="tabular text-xs"
+                            style={{
+                              background: cs.bg,
+                              color: cs.fg,
+                              border: `1px solid ${cs.border}`,
+                              padding: "1px 7px",
+                              fontWeight: 500,
+                            }}
+                          >
+                            {ev.event_time || "ALL DAY"} · {ev.category}
+                          </span>
+                          {ev.visibility === "private" && (
+                            <span className="badge" style={{ gap: 4 }}>
+                              <Lock size={10} strokeWidth={1.8} /> Private
+                            </span>
+                          )}
+                        </div>
+                        {user && (ev.created_by === user.id || (role === "admin" && ev.visibility !== "private")) && (
                           <button
                             type="button"
                             className="btn btn-ghost btn-icon"
@@ -459,12 +474,19 @@ export function StudioCalendar() {
                           </span>
                         </td>
                         <td className="cell-sans">
-                          <div style={{ fontWeight: 500 }}>{ev.title}</div>
+                          <div className="row" style={{ gap: 6 }}>
+                            <span style={{ fontWeight: 500 }}>{ev.title}</span>
+                            {ev.visibility === "private" && (
+                              <span className="badge" style={{ gap: 4 }}>
+                                <Lock size={10} strokeWidth={1.8} /> Private
+                              </span>
+                            )}
+                          </div>
                           {ev.notes && <div className="muted text-xs">{ev.notes}</div>}
                         </td>
                         <td className="cell-sans muted">{ev.category}</td>
                         <td className="num">
-                          {user && (ev.created_by === user.id || role === "admin") && (
+                          {user && (ev.created_by === user.id || (role === "admin" && ev.visibility !== "private")) && (
                             <button
                               type="button"
                               className="btn btn-ghost btn-icon"
@@ -494,28 +516,67 @@ export function StudioCalendar() {
       )}
       </div>
 
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Calendar Event">
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title={canPublic ? "Add Calendar Event" : "Add Private Note"}>
         <form onSubmit={(e) => void handleCreate(e)} className="stack-md">
           <label className="field">
-            <span className="field-label">Event Title</span>
+            <span className="field-label">{canPublic ? "Event Title" : "Note Title"}</span>
             <input
               required
               className="input-box"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Client Pin-Up / Municipal Submission"
+              placeholder={canPublic ? "Client Pin-Up / Municipal Submission" : "Personal reminder or task"}
             />
           </label>
           <div className="grid-2">
             <DatePicker label="Date" value={evDate} onChange={setEvDate} />
             <TimeWheelPicker label="Time (optional)" value={evTime} onChange={setEvTime} allowAllDay />
           </div>
-          <Select
-            label="Category"
-            value={evCategory}
-            onChange={setEvCategory}
-            options={["Studio Event", "Review", "Deadline", "Holiday"].map((v) => ({ value: v, label: v }))}
-          />
+          <div className="grid-2" style={{ alignItems: "end" }}>
+            <Select
+              label="Category"
+              value={evCategory}
+              onChange={setEvCategory}
+              options={["Studio Event", "Review", "Deadline", "Holiday"].map((v) => ({ value: v, label: v }))}
+            />
+            {canPublic ? (
+              <div className="field">
+                <span className="field-label">Visibility</span>
+                <div className="row" role="radiogroup" aria-label="Visibility" style={{ gap: 18, minHeight: 38 }}>
+                  <Radio
+                    name="calendar-visibility"
+                    checked={evVisibility === "public"}
+                    onChange={() => setEvVisibility("public")}
+                    label="Public"
+                  />
+                  <Radio
+                    name="calendar-visibility"
+                    checked={evVisibility === "private"}
+                    onChange={() => setEvVisibility("private")}
+                    label="Private"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="field">
+                <span className="field-label">Visibility</span>
+                <div
+                  className="row"
+                  style={{
+                    height: 38,
+                    gap: 6,
+                    padding: "0 10px",
+                    border: "1px solid var(--hairline)",
+                    background: "var(--surface)",
+                    fontSize: "0.82rem",
+                    color: "var(--ink-secondary)",
+                  }}
+                >
+                  <Lock size={13} strokeWidth={1.65} /> Private (only you)
+                </div>
+              </div>
+            )}
+          </div>
           <div className="field">
             <span className="field-label">Color Tag</span>
             <div className="row" style={{ gap: 8 }}>
@@ -541,7 +602,7 @@ export function StudioCalendar() {
           <AutoGrowTextarea label="Notes" rows={2} value={evNotes} onChange={setEvNotes} />
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <FloodButton type="submit" loading={saving}>
-              {saving ? "Saving..." : "Add Event"}
+              {saving ? "Saving..." : canPublic ? "Add Event" : "Save Note"}
             </FloodButton>
           </div>
         </form>

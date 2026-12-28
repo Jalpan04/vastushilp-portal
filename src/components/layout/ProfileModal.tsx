@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FloodButton } from "@/components/ui/Button";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { ROLE_LABELS } from "@/lib/roles";
 
 export function ProfileModal() {
   const { user, profileOpen, closeProfile, refreshAuth } = useAuth();
@@ -69,7 +70,10 @@ export function ProfileModal() {
   return (
     <Modal open={profileOpen} onClose={closeProfile} title="Profile & Password">
       <form onSubmit={(e) => void handleSave(e)} className="stack-md">
-        <div className="tabular muted text-xs">{user.email}</div>
+        <div className="row-between">
+          <span className="badge">{ROLE_LABELS[user.role]}</span>
+          {user.email && <span className="tabular muted text-xs">{user.email}</span>}
+        </div>
 
         <label className="field">
           <span className="field-label">Full Name</span>

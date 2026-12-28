@@ -2,13 +2,19 @@
 
 import React from "react";
 import { ToastProvider } from "./ToastProvider";
-import { AuthProvider } from "./AuthProvider";
+import { AuthProvider, type InitialAuthState } from "./AuthProvider";
 import { SearchProvider } from "./SearchProvider";
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+export function AppProviders({
+  children,
+  initialAuth,
+}: {
+  children: React.ReactNode;
+  initialAuth?: InitialAuthState;
+}) {
   return (
     <ToastProvider>
-      <AuthProvider>
+      <AuthProvider initialAuth={initialAuth}>
         <SearchProvider>{children}</SearchProvider>
       </AuthProvider>
     </ToastProvider>

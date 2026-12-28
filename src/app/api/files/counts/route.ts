@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 export async function GET() {
   const session = await getSession();
   const db = getDb();
-  const isStaff = session.role === "employee" || session.role === "admin";
+  const isStaff = Boolean(session.user);
 
   const rows = db
     .prepare(

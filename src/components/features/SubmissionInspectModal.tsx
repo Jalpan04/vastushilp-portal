@@ -1,14 +1,22 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { Printer } from "lucide-react";
+import { FileText, Pencil, Printer } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { FloodButton, Spinner } from "@/components/ui/Button";
 import { ImageViewer, ViewerImage } from "@/components/ui/ImageViewer";
 import { SubmissionDetailView } from "@/components/features/SubmissionDetailView";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { downloadExperienceLetterDocx, downloadHandoverChecklistDocx } from "@/lib/deboarding-docx";
+import {
+  type ExperienceProjectItem,
+  type FileHandoverRow,
+  type HandoverChecklistEntry,
+  type ProjectStatusRow,
+  type PronounSet,
+  type SignoffRow,
+} from "@/lib/deboarding";
 import { FORM_ROUTE, formatBytes, formatCurrency, formatDateTime, statusBadgeClass } from "@/lib/format";
 
 interface FullSubmission {
@@ -40,6 +48,7 @@ export function SubmissionInspectModal({
   const [sub, setSub] = useState<FullSubmission | null>(null);
   const [loading, setLoading] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(-1);
 
   useEffect(() => {
@@ -107,6 +116,63 @@ export function SubmissionInspectModal({
     }
   };
 
+  const editRoute = sub
+    ? sub.form_type === "handover"
+      ? sub.payload?.deboardingKind === "experience_letter"
+        ? "/work/handover/experience-letter"
+        : "/work/handover/checklist"
+      : FORM_ROUTE[sub.form_type]
+    : undefined;
+
+  const canEdit = Boolean(
+    sub &&
+      editRoute &&
+      (sub.status === "submitted" || sub.status === "needs_revision" || sub.form_type === "mom")
+  );
+
+  const openEdit = () => {
+    if (!sub || !editRoute) return;
+    onClose();
+    window.location.assign(`${editRoute}?edit=${sub.id}`);
+  };
+
+  const handleDownloadDeboardingWord = async () => {
+    if (!sub) return;
+    setExportingWord(true);
+    try {
+      const p = sub.payload || {};
+      if (p.deboardingKind === "experience_letter") {
+        await downloadExperienceLetterDocx({
+          issueDate: String(p.issueDate || ""),
+          detailIssueDate: String(p.detailIssueDate || ""),
+          salutation: String(p.salutation || "Mr."),
+          employeeName: String(p.employeeName || ""),
+          pronouns: (p.pronouns === "she" || p.pronouns === "they" ? p.pronouns : "he") as PronounSet,
+          designation: String(p.designation || "Architect"),
+          fromPeriod: String(p.fromPeriod || ""),
+          toPeriod: String(p.toPeriod || ""),
+          projects: Array.isArray(p.projects) ? (p.projects as ExperienceProjectItem[]) : [],
+          signatoryName: String(p.signatoryName || "Rajeev Kathpalia"),
+          signatoryTitle: String(p.signatoryTitle || ""),
+        });
+      } else {
+        await downloadHandoverChecklistDocx({
+          details: (p.details || {}) as Parameters<typeof downloadHandoverChecklistDocx>[0]["details"],
+          closedCount: Number(p.closedCount || 0),
+          entries: (p.entries || {}) as Record<string, HandoverChecklistEntry>,
+          fileRows: Array.isArray(p.fileRows) ? (p.fileRows as FileHandoverRow[]) : [],
+          projectRows: Array.isArray(p.projectRows) ? (p.projectRows as ProjectStatusRow[]) : [],
+          signoffs: Array.isArray(p.signoffs) ? (p.signoffs as SignoffRow[]) : [],
+        });
+      }
+      toast("Word document downloaded");
+    } catch {
+      toast("Could not generate Word document");
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
   return (
     <>
       <Modal
@@ -118,9 +184,20 @@ export function SubmissionInspectModal({
         footer={
           sub && (
             <div className="row-between" style={{ width: "100%" }}>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
-                <Printer size={14} strokeWidth={1.65} /> Print
-              </button>
+              {sub.payload?.deboardingKind ? (
+                <button
+                  type="button"
+                  className="btn btn-hairline btn-sm"
+                  disabled={exportingWord}
+                  onClick={() => void handleDownloadDeboardingWord()}
+                >
+                  <FileText size={14} strokeWidth={1.65} /> {exportingWord ? "Preparing Word..." : "Download Word"}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                  <Printer size={14} strokeWidth={1.65} /> Print
+                </button>
+              )}
               <div className="row" style={{ gap: 8 }}>
                 {canSign && (
                   <>
@@ -138,14 +215,11 @@ export function SubmissionInspectModal({
                     </FloodButton>
                   </>
                 )}
-                {sub.status === "needs_revision" && FORM_ROUTE[sub.form_type] && (
-                  <Link
-                    href={`${FORM_ROUTE[sub.form_type]}?edit=${sub.id}`}
-                    onClick={onClose}
-                    className="btn btn-ink btn-sm"
-                  >
-                    Revise &amp; Resubmit
-                  </Link>
+                {canEdit && (
+                  <button type="button" className="btn btn-ink btn-sm" onClick={openEdit}>
+                    <Pencil size={13} strokeWidth={1.65} />{" "}
+                    {sub.status === "needs_revision" ? "Revise & Resubmit" : "Edit Submission"}
+                  </button>
                 )}
                 <button type="button" className="btn btn-hairline btn-sm" onClick={onClose}>
                   Close

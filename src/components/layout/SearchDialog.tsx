@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/components/providers/SearchProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { hasConsoleAccess } from "@/lib/roles";
 import { usePresence } from "@/lib/usePresence";
 
 interface SearchHit {
@@ -24,11 +25,13 @@ const ALL_PORTAL_PAGES: PageEntry[] = [
   { type: "Page", title: "Food Reimbursement", meta: "Work", href: "/work/reimbursement/food", keywords: "meal lunch dinner bill" },
   { type: "Page", title: "Material Reimbursement", meta: "Work", href: "/work/reimbursement/material", keywords: "stationery model supplies" },
   { type: "Page", title: "Leave Request", meta: "Work", href: "/work/leave", keywords: "holiday sick casual absence" },
-  { type: "Page", title: "Employee Handover", meta: "Work", href: "/work/handover", keywords: "exit transfer keys server files" },
+  { type: "Page", title: "Employee Deboarding", meta: "Work", href: "/work/handover", keywords: "exit handover deboarding checklist experience letter" },
+  { type: "Page", title: "Handover Checklist", meta: "Work / Employee Deboarding", href: "/work/handover/checklist", keywords: "exit transfer keys server files bim archicad project status" },
+  { type: "Page", title: "Experience Letter", meta: "Work / Employee Deboarding", href: "/work/handover/experience-letter", keywords: "experience certificate work letter relieving" },
   { type: "Page", title: "CV", meta: "Work", href: "/work/cv", keywords: "curriculum vitae resume profile export" },
   { type: "Page", title: "Onboarding", meta: "Work", href: "/onboarding", keywords: "day 1 printer lan setup checklist" },
   { type: "Page", title: "Meetings", meta: "Work", href: "/meetings", keywords: "schedule room calendar block" },
-  { type: "Page", title: "Submissions", meta: "Work", href: "/submissions", keywords: "status revision history claims" },
+  { type: "Page", title: "Inbox", meta: "Work", href: "/submissions", keywords: "inbox submissions status revision history claims" },
   { type: "Page", title: "Architecture", meta: "Library", href: "/library/architecture" },
   { type: "Page", title: "Archicad Standards", meta: "Library / Architecture", href: "/library/architecture/archicad-standards", keywords: "work environment profile 24" },
   { type: "Page", title: "Archicad Shortcuts", meta: "Library / Architecture", href: "/library/architecture/archicad-standards/shortcuts", keywords: "keyboard cheat sheet xml preset" },
@@ -126,7 +129,7 @@ export function SearchDialog() {
     ? results
     : [
         ...DEFAULT_SHORTCUTS,
-        ...(role === "admin" ? [{ type: "Admin", title: "Admin Panel", meta: "/admin", href: "/admin" }] : []),
+        ...(hasConsoleAccess(role) ? [{ type: "Console", title: "Console", meta: "/admin", href: "/admin" }] : []),
       ];
 
   const go = (href: string) => {

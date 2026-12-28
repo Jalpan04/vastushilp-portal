@@ -8,6 +8,7 @@ import "@/styles/print.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { AppShell } from "@/components/layout/AppShell";
 import { DraftingSpotlight } from "@/components/ui/DraftingSpotlight";
+import { getSession } from "@/lib/auth";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -32,11 +33,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  const initialAuth = {
+    role: session.role,
+    user: session.user,
+    googleEnabled,
+  };
+
   return (
     <html lang="en" className={`${poppins.variable} ${ibmPlexSans.variable}`}>
       <body>
-        <AppProviders>
+        <AppProviders initialAuth={initialAuth}>
           <DraftingSpotlight />
           <AppShell>{children}</AppShell>
         </AppProviders>

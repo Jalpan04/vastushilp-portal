@@ -68,7 +68,7 @@ function addDirToZip(zip: JSZip, dirPath: string, baseInZip: string) {
     if (entry.isDirectory()) {
       addDirToZip(zip, full, rel);
     } else if (entry.isFile()) {
-      zip.file(rel, fs.readFileSync(full));
+      zip.file(rel, fs.createReadStream(full));
     }
   }
 }
@@ -97,11 +97,16 @@ export async function GET(req: NextRequest) {
     const zip = new JSZip();
     const rootName = path.basename(targetPath);
     addDirToZip(zip, targetPath, rootName);
-    const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
-    return new NextResponse(new Uint8Array(buffer), {
+    const zipStream = zip.generateNodeStream({
+      type: "nodebuffer",
+      streamFiles: true,
+      compression: "STORE",
+    });
+    return new NextResponse(Readable.toWeb(zipStream as unknown as Readable) as ReadableStream, {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename="${item.downloadName}"`,
+        "X-Content-Type-Options": "nosniff",
       },
     });
   }

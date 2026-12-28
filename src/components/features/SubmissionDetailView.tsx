@@ -1,5 +1,15 @@
 import React from "react";
 import { formatCurrency, formatDate, sanitizeRichHtml } from "@/lib/format";
+import {
+  CHECKLIST_ITEMS,
+  formatMonthYear,
+  formatOrdinalDate,
+  type ExperienceProjectItem,
+  type FileHandoverRow,
+  type HandoverChecklistEntry,
+  type ProjectStatusRow,
+  type SignoffRow,
+} from "@/lib/deboarding";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 
 interface SubmissionDetailProps {
@@ -162,10 +172,24 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
     const sigBadge = (st: string) =>
       st === "approved" ? "badge badge-ok" : st === "declined" ? "badge badge-danger" : "badge";
 
-    const leavingLabel = payload.startDate
+    const selectedDays = Array.isArray(payload.selectedDays)
+      ? (payload.selectedDays as Array<{ date?: unknown; duration?: unknown }>).filter((d) => typeof d?.date === "string")
+      : [];
+    const selectedDaysLabel =
+      selectedDays.length > 0
+        ? selectedDays
+            .map((d) => {
+              const iso = String(d.date);
+              const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+              const fmt = m ? `${m[3]}-${m[2]}-${m[1].slice(2)}` : iso;
+              return `${fmt} (${d.duration === "half" ? "Half" : "Full"})`;
+            })
+            .join(", ")
+        : undefined;
+    const leavingLabel = !selectedDaysLabel && payload.startDate
       ? `${formatDate(String(payload.startDate))}${payload.leavingTime ? ` · ${payload.leavingTime}` : ""}`
       : undefined;
-    const resumingLabel = payload.endDate
+    const resumingLabel = !selectedDaysLabel && payload.endDate
       ? `${formatDate(String(payload.endDate))}${payload.resumingTime ? ` · ${payload.resumingTime}` : ""}`
       : undefined;
     const purposeLabel = payload.purpose
@@ -180,6 +204,7 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
             ["Designation", payload.designation],
             ["Purpose of Leave", purposeLabel],
             ["Duration", payload.days ? `${payload.days} day(s)` : undefined],
+            ["Selected Days", selectedDaysLabel],
             ["Leaving", leavingLabel],
             ["Resuming", resumingLabel],
             ["Application Date", payload.applicationDate ? formatDate(String(payload.applicationDate)) : undefined],
@@ -217,6 +242,272 @@ export function SubmissionDetailView({ formType, payload }: SubmissionDetailProp
   }
 
   if (formType === "handover") {
+    const kind = String(payload.deboardingKind || "");
+
+    if (kind === "checklist") {
+      const details = (payload.details || {}) as Record<string, unknown>;
+      const entries = (payload.entries || {}) as Record<string, HandoverChecklistEntry>;
+      const fileRows = Array.isArray(payload.fileRows)
+        ? (payload.fileRows as FileHandoverRow[]).filter(
+            (r) => r.project || r.fileName || r.recipient || r.status || r.path
+          )
+        : [];
+      const projectRows = Array.isArray(payload.projectRows)
+        ? (payload.projectRows as ProjectStatusRow[]).filter(
+            (r) => r.projectName || r.client || r.currentStage || r.nextMilestone || r.takenOverBy
+          )
+        : [];
+      const signoffs = Array.isArray(payload.signoffs)
+        ? (payload.signoffs as SignoffRow[]).filter((s) => s.name || s.signature || s.date)
+        : [];
+      const filledItems = CHECKLIST_ITEMS.filter((item) => {
+        const e = entries[item.id];
+        return e && (e.status || e.recipient || e.verifiedBy || e.path || e.remarks || e.targetDate);
+      });
+
+      return (
+        <div className="stack-md">
+          <FieldGrid
+            items={[
+              ["Leaving Employee", details.employeeName],
+              ["Employee ID", details.employeeId],
+              ["Department", details.department],
+              ["Designation", details.designation],
+              ["Studio Lead", details.studioLead],
+              ["Successor", details.successor],
+              ["Date of Joining", details.dateOfJoining ? formatDate(String(details.dateOfJoining)) : undefined],
+              ["Date of Resignation", details.dateOfResignation ? formatDate(String(details.dateOfResignation)) : undefined],
+              ["Last Working Day", details.lastWorkingDay ? formatDate(String(details.lastWorkingDay)) : undefined],
+              ["Handover Date", details.handoverDate ? formatDate(String(details.handoverDate)) : undefined],
+              ["Personal Email", details.personalEmail],
+              ["Personal Mobile", details.personalMobile],
+              ["Overall Status", details.overallStatus],
+              [
+                "Progress",
+                payload.totalItems
+                  ? `${Number(payload.closedCount || 0)} of ${Number(payload.totalItems)} items closed`
+                  : undefined,
+              ],
+            ]}
+          />
+
+          {filledItems.length > 0 && (
+            <div className="stack-xs">
+              <div className="section-label">Checklist Items</div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 52 }}>ID</th>
+                      <th>Task</th>
+                      <th>Recipient</th>
+                      <th>Status</th>
+                      <th>Verified</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filledItems.map((item) => {
+                      const e = entries[item.id];
+                      return (
+                        <tr key={item.id}>
+                          <td className="tabular">{item.id}</td>
+                          <td className="cell-sans">
+                            <div>{item.description}</div>
+                            {(e.path || e.remarks) && (
+                              <div className="muted text-xs" style={{ marginTop: 2 }}>
+                                {[e.path, e.remarks].filter(Boolean).join(" | ")}
+                              </div>
+                            )}
+                          </td>
+                          <td className="cell-sans">{e.recipient || "—"}</td>
+                          <td>
+                            <span
+                              className={
+                                e.status === "Done"
+                                  ? "badge badge-ok"
+                                  : e.status === "In Progress"
+                                  ? "badge badge-warn"
+                                  : "badge"
+                              }
+                            >
+                              {e.status || "—"}
+                            </span>
+                          </td>
+                          <td className="cell-sans muted">{e.verifiedBy || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {fileRows.length > 0 && (
+            <div className="stack-xs">
+              <div className="section-label">File Handover</div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>File Type</th>
+                      <th>File Name</th>
+                      <th>Recipient</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fileRows.map((r) => (
+                      <tr key={r.id}>
+                        <td className="cell-sans">{r.project || "—"}</td>
+                        <td className="cell-sans">{r.fileType || "—"}</td>
+                        <td className="cell-sans">{r.fileName || "—"}</td>
+                        <td className="cell-sans">{r.recipient || "—"}</td>
+                        <td>
+                          <span
+                            className={
+                              r.status === "Done"
+                                ? "badge badge-ok"
+                                : r.status === "In Progress"
+                                ? "badge badge-warn"
+                                : "badge"
+                            }
+                          >
+                            {r.status || "—"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {projectRows.length > 0 && (
+            <div className="stack-xs">
+              <div className="section-label">Project Status</div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Client</th>
+                      <th>Stage</th>
+                      <th>Next Milestone</th>
+                      <th>Taken Over By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projectRows.map((r) => (
+                      <tr key={r.id}>
+                        <td className="cell-sans">{r.projectName || "—"}</td>
+                        <td className="cell-sans">{r.client || "—"}</td>
+                        <td className="cell-sans">{r.currentStage || "—"}</td>
+                        <td className="cell-sans muted">{r.nextMilestone || "—"}</td>
+                        <td className="cell-sans">{r.takenOverBy || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {signoffs.length > 0 && (
+            <div className="stack-xs">
+              <div className="section-label">Sign-off</div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Role</th>
+                      <th>Name</th>
+                      <th>Signature</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {signoffs.map((s) => (
+                      <tr key={s.role}>
+                        <td className="cell-sans" style={{ fontWeight: 500 }}>{s.role}</td>
+                        <td className="cell-sans">{s.name || "—"}</td>
+                        <td className="cell-sans">{s.signature || "—"}</td>
+                        <td className="muted">{s.date ? formatDate(s.date) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (kind === "experience_letter") {
+      const salutation = String(payload.salutation || "Mr.");
+      const employeeName = String(payload.employeeName || "");
+      const designation = String(payload.designation || "Architect");
+      const fromText = formatMonthYear(String(payload.fromPeriod || ""));
+      const toText = formatMonthYear(String(payload.toPeriod || ""));
+      const issueDate = formatOrdinalDate(String(payload.issueDate || ""));
+      const signatoryName = String(payload.signatoryName || "Rajeev Kathpalia");
+      const signatoryTitle = String(payload.signatoryTitle || "");
+      const projects = Array.isArray(payload.projects)
+        ? (payload.projects as ExperienceProjectItem[]).filter((x) => x && x.name)
+        : [];
+
+      return (
+        <div className="stack-md">
+          <FieldGrid
+            items={[
+              ["Issue Date", issueDate || undefined],
+              ["Employee", `${salutation} ${employeeName}`.trim()],
+              ["Designation", designation],
+              ["Period", fromText || toText ? `${fromText || "—"} to ${toText || "—"}` : undefined],
+              ["Signatory", [signatoryName, signatoryTitle].filter(Boolean).join(" — ")],
+            ]}
+          />
+          {projects.length > 0 && (
+            <div className="stack-xs">
+              <div className="section-label">Projects Worked On</div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 42 }}>#</th>
+                      <th>Project</th>
+                      <th>Sub-points (Page 1)</th>
+                      <th>Detailed Role & Contribution (Page 2+)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projects.map((proj, idx) => (
+                      <tr key={proj.id || idx}>
+                        <td className="tabular">{idx + 1}</td>
+                        <td className="cell-sans" style={{ fontWeight: 500 }}>{proj.name}</td>
+                        <td className="cell-sans">
+                          {Array.isArray(proj.bullets) && proj.bullets.length > 0
+                            ? proj.bullets.join(" · ")
+                            : "—"}
+                        </td>
+                        <td className="cell-sans muted" style={{ whiteSpace: "pre-wrap" }}>
+                          {proj.description || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Legacy handover submission fallback
     const assets = Array.isArray(payload.assets) ? (payload.assets as string[]) : [];
     return (
       <div className="stack-md">

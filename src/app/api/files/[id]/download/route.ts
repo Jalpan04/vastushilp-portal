@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   if (!file) return NextResponse.json({ error: "File not found." }, { status: 404 });
   if (file.visibility === "employee" && session.role === "guest") {
-    return NextResponse.json({ error: "Sign in with your studio email to download this file." }, { status: 403 });
+    return NextResponse.json({ error: "Sign in with your studio account to download this file." }, { status: 403 });
   }
 
   if (file.storage_type !== "local" || !storage.exists(file.storage_key)) {

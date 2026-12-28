@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdmin, requireEmployee } from "@/lib/auth";
+import { requireEmployee, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 
 const tenderCreateSchema = z.object({
@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead", "accounts"], "Admin, Studio Lead, or Accounts permission required.");
   if (!auth.ok) return auth.response;
 
   let body: unknown;

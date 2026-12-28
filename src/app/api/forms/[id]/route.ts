@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireEmployee } from "@/lib/auth";
+import { canReviewForms, requireEmployee } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { storage } from "@/lib/storage";
 import { formStatusSchema, formSubmissionSchema } from "@/lib/validation";
@@ -25,7 +25,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     Number(payload.signatory1Id) === auth.user.id ||
     Number(payload.signatory2Id) === auth.user.id;
 
-  if (row.author_id !== auth.user.id && auth.role !== "admin" && !isSignatory) {
+  if (row.author_id !== auth.user.id && !canReviewForms(auth.role) && !isSignatory) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
@@ -53,12 +53,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const contentType = req.headers.get("content-type") || "";
 
-  // Author revising a 'needs_revision' form OR updating their own MOM document
+  // Author editing a 'submitted' or 'needs_revision' form, OR updating their own MOM document
   const canAuthorEdit =
     existing.author_id === auth.user.id &&
-    (existing.status === "needs_revision" || existing.form_type === "mom");
+    (existing.status === "submitted" || existing.status === "needs_revision" || existing.form_type === "mom");
 
-  if (canAuthorEdit || (contentType.includes("multipart/form-data") && auth.role === "admin")) {
+  if (canAuthorEdit || (contentType.includes("multipart/form-data") && canReviewForms(auth.role))) {
     let rawJson: unknown = null;
     const uploadedFiles: Array<{ rowIndex: number | null; file: File }> = [];
     if (contentType.includes("multipart/form-data")) {
@@ -80,6 +80,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const parsedSub = formSubmissionSchema.safeParse(rawJson);
     if (parsedSub.success) {
+      const nextPayload: Record<string, unknown> = { ...parsedSub.data.payload };
+      if (existing.form_type === "leave") {
+        if (nextPayload.signatory1Id) nextPayload.signatory1Status = "pending";
+        if (nextPayload.signatory2Id) nextPayload.signatory2Status = "pending";
+        delete nextPayload.signatory1At;
+        delete nextPayload.signatory2At;
+        delete nextPayload.signatory1Note;
+        delete nextPayload.signatory2Note;
+      }
       db.prepare(
         `UPDATE form_submissions
          SET title = ?, project_name = ?, payload_json = ?, total_amount = ?, status = 'submitted', updated_at = datetime('now')
@@ -87,7 +96,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ).run(
         parsedSub.data.title,
         parsedSub.data.project_name,
-        JSON.stringify(parsedSub.data.payload),
+        JSON.stringify(nextPayload),
         parsedSub.data.total_amount,
         numId
       );
@@ -106,9 +115,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
   }
 
-  // Otherwise Admin status update
-  if (auth.role !== "admin") {
-    return NextResponse.json({ error: "Admin permission required." }, { status: 403 });
+  // Reviewer status update (Admin, Studio Lead, Accounts)
+  if (!canReviewForms(auth.role)) {
+    return NextResponse.json({ error: "Reviewer permission required." }, { status: 403 });
   }
 
   const parsed = formStatusSchema.safeParse(await req.json().catch(() => null));

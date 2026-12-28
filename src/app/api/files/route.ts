@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, requireAdmin } from "@/lib/auth";
+import { getSession, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { storage } from "@/lib/storage";
 
@@ -47,7 +47,7 @@ const ALLOWED_CATEGORIES = new Set([
 ]);
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "dev"], "Admin or Dev permission required.");
   if (!auth.ok) return auth.response;
 
   const formData = await req.formData();

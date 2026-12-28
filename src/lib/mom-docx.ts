@@ -37,7 +37,7 @@ function makeRunXml(text: string, style: RunStyle = {}): string {
   const color = style.color ?? INK;
   const colorUpper = color.toUpperCase();
   const bXml = style.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : `<w:b w:val="0"/><w:bCs w:val="0"/>`;
-  const iXml = style.italic ? `<w:i w:val="1"/><w:iCs w:val="1"/>` : "";
+  const iXml = `<w:i w:val="0"/><w:iCs w:val="0"/>`;
   const sXml = style.strike ? `<w:strike w:val="1"/>` : "";
   return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}${sXml}<w:outline w:val="0"/><w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl w:val="0"/><w:lang w:val="en-US"/><w14:textFill><w14:solidFill><w14:srgbClr w14:val="${colorUpper}"/></w14:solidFill></w14:textFill></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
 }
@@ -116,7 +116,7 @@ function listToXml(listEl: HTMLElement, ordered: boolean, level: number, inherit
         const indent = 360 * (level + 1);
         out += makeBodyParaXml(
           makeRunXml(`${idx}. `, inherited) + runsXml,
-          `w:before="0" w:after="200"`,
+          `w:before="0" w:after="200" w:line="276" w:lineRule="auto"`,
           `<w:ind w:left="${indent}" w:hanging="240"/>`
         );
       } else {
@@ -158,7 +158,7 @@ function tableToXml(tableEl: HTMLElement): string {
       return `<w:tr><w:trPr><w:cantSplit/>${hdr}<w:trHeight w:val="255" w:hRule="atLeast"/></w:trPr>${cells}</w:tr>`;
     })
     .join("");
-  return `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_W}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>${rowsXml}</w:tbl><w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="140"/></w:pPr></w:p>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_W}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>${rowsXml}</w:tbl><w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:p>`;
 }
 
 function nodesToXml(container: Node, inherited: RunStyle = {}): string {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 
 const patchSchema = z.object({
@@ -10,7 +10,7 @@ const patchSchema = z.object({
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead", "accounts"], "Admin, Studio Lead, or Accounts permission required.");
   if (!auth.ok) return auth.response;
 
   const { id } = await params;
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead", "accounts"], "Admin, Studio Lead, or Accounts permission required.");
   if (!auth.ok) return auth.response;
 
   const { id } = await params;

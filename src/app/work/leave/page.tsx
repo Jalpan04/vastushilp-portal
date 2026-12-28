@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { FormWorkspace } from "@/components/features/FormWorkspace";
 import { FloodButton } from "@/components/ui/Button";
-import { DateRangePicker } from "@/components/ui/DatePicker";
+import { LeaveDayEntry, LeaveDayPicker } from "@/components/ui/DatePicker";
 import { DirectoryUser, EmployeePicker } from "@/components/ui/EmployeePicker";
 import { AutoGrowTextarea, Checkbox } from "@/components/ui/Inputs";
 import { VssPrintSheet } from "@/components/ui/PrintHeader";
@@ -14,12 +14,36 @@ import { formatDate, todayLocalIso } from "@/lib/format";
 
 const LEAVE_PURPOSES = [
   "Social",
-  "Travel",
+  "Health",
   "Religious",
   "Family Related",
   "Academic",
   "Others",
 ] as const;
+
+function formatShortDdMmYy(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((iso || "").trim());
+  if (!m) return iso;
+  return `${m[3]}-${m[2]}-${m[1].slice(2)}`;
+}
+
+function expandRangeToFullDays(start: string, end: string): LeaveDayEntry[] {
+  const s = new Date(`${start}T00:00:00`);
+  const e = new Date(`${end}T00:00:00`);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return [];
+  const out: LeaveDayEntry[] = [];
+  const cur = new Date(s);
+  let guard = 0;
+  while (cur <= e && guard < 60) {
+    const y = cur.getFullYear();
+    const m = String(cur.getMonth() + 1).padStart(2, "0");
+    const d = String(cur.getDate()).padStart(2, "0");
+    out.push({ date: `${y}-${m}-${d}`, duration: "full" });
+    cur.setDate(cur.getDate() + 1);
+    guard++;
+  }
+  return out;
+}
 
 export default function LeaveFormPage() {
   const { user } = useAuth();
@@ -28,10 +52,9 @@ export default function LeaveFormPage() {
   const [applicantName, setApplicantName] = useState("");
   const [designation, setDesignation] = useState("");
   const [projectName, setProjectName] = useState("");
-  const [startDate, setStartDate] = useState(() => todayLocalIso());
-  const [endDate, setEndDate] = useState(() => todayLocalIso());
-  const [leavingTime, setLeavingTime] = useState("09:30");
-  const [resumingTime, setResumingTime] = useState("09:30");
+  const [selectedDays, setSelectedDays] = useState<LeaveDayEntry[]>(() => [
+    { date: todayLocalIso(), duration: "full" },
+  ]);
   const [purpose, setPurpose] = useState<string>("Social");
   const [otherPurpose, setOtherPurpose] = useState("");
   const [applicationDate, setApplicationDate] = useState(() => todayLocalIso());
@@ -64,10 +87,19 @@ export default function LeaveFormPage() {
           const p = d.submission.payload || {};
           if (p.applicantName) setApplicantName(String(p.applicantName));
           if (p.designation) setDesignation(String(p.designation));
-          if (p.startDate) setStartDate(String(p.startDate));
-          if (p.endDate) setEndDate(String(p.endDate));
-          if (p.leavingTime) setLeavingTime(String(p.leavingTime));
-          if (p.resumingTime) setResumingTime(String(p.resumingTime));
+          if (Array.isArray(p.selectedDays) && p.selectedDays.length > 0) {
+            setSelectedDays(
+              (p.selectedDays as Array<{ date?: unknown; duration?: unknown }>)
+                .filter((d) => typeof d?.date === "string")
+                .map((d) => ({
+                  date: String(d.date),
+                  duration: d.duration === "half" ? "half" : "full",
+                }))
+            );
+          } else if (p.startDate && p.endDate) {
+            const expanded = expandRangeToFullDays(String(p.startDate), String(p.endDate));
+            if (expanded.length > 0) setSelectedDays(expanded);
+          }
           if (Array.isArray(p.purposes) && p.purposes.length > 0) setPurpose(String(p.purposes[0]));
           else if (p.purpose) setPurpose(String(p.purpose));
           if (p.otherPurpose) setOtherPurpose(String(p.otherPurpose));
@@ -94,18 +126,14 @@ export default function LeaveFormPage() {
       .catch(() => {});
   }, []);
 
-  const days = (() => {
-    const s = new Date(`${startDate}T00:00:00`).getTime();
-    const e = new Date(`${endDate}T00:00:00`).getTime();
-    if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 0;
-    return Math.round((e - s) / 86400000) + 1;
-  })();
+  const sortedDays = [...selectedDays].sort((a, b) => a.date.localeCompare(b.date));
+  const startDate = sortedDays[0]?.date || todayLocalIso();
+  const endDate = sortedDays[sortedDays.length - 1]?.date || startDate;
+  const days = sortedDays.reduce((sum, d) => sum + (d.duration === "half" ? 0.5 : 1), 0);
+  const daysLabel = Number.isInteger(days) ? String(days) : days.toFixed(1);
 
   const resetForm = () => {
-    setStartDate(todayLocalIso());
-    setEndDate(todayLocalIso());
-    setLeavingTime("09:30");
-    setResumingTime("09:30");
+    setSelectedDays([{ date: todayLocalIso(), duration: "full" }]);
     setPurpose("Social");
     setOtherPurpose("");
     setApplicationDate(todayLocalIso());
@@ -120,8 +148,8 @@ export default function LeaveFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (days <= 0) {
-      toast("Resuming date must be on or after leaving date");
+    if (sortedDays.length === 0 || days <= 0) {
+      toast("Select at least one leave day on the calendar");
       return;
     }
     if (!purpose) {
@@ -136,7 +164,7 @@ export default function LeaveFormPage() {
     try {
       const purposeSummary =
         purpose === "Others" && otherPurpose.trim() ? `Others (${otherPurpose.trim()})` : purpose;
-      const title = `Leave of Absence (${days} day${days === 1 ? "" : "s"}) — ${purposeSummary}`;
+      const title = `Leave of Absence (${daysLabel} day${days === 1 ? "" : "s"}) — ${purposeSummary}`;
       const res = await fetch(editId ? `/api/forms/${editId}` : "/api/forms", {
         method: editId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,10 +175,9 @@ export default function LeaveFormPage() {
           payload: {
             applicantName: applicantName || user?.name || "",
             designation: designation || user?.designation || "",
+            selectedDays: sortedDays,
             startDate,
             endDate,
-            leavingTime,
-            resumingTime,
             days,
             purpose,
             purposes: [purpose],
@@ -225,19 +252,8 @@ export default function LeaveFormPage() {
 
         <div className="grid-2" style={{ alignItems: "start" }}>
           <div className="field">
-            <span className="field-label">Leave Dates &amp; Time ({days} day{days === 1 ? "" : "s"})</span>
-            <DateRangePicker
-              startDate={startDate}
-              endDate={endDate}
-              startTime={leavingTime}
-              endTime={resumingTime}
-              onStartTimeChange={setLeavingTime}
-              onEndTimeChange={setResumingTime}
-              onChange={(s, e) => {
-                setStartDate(s);
-                setEndDate(e);
-              }}
-            />
+            <span className="field-label">Leave Dates</span>
+            <LeaveDayPicker selectedDays={selectedDays} onChange={setSelectedDays} />
           </div>
 
           <div className="stack-md">
@@ -322,20 +338,15 @@ export default function LeaveFormPage() {
               <div className="vss-leave-row">
                 <span>Duration of leave in days</span>
                 <span>:</span>
-                <div className="vss-leave-line">{days}</div>
+                <div className="vss-leave-line">{daysLabel}</div>
               </div>
-              <div className="vss-leave-row">
-                <span>Date and time of leaving</span>
+              <div className="vss-leave-row" style={{ alignItems: "start" }}>
+                <span>Selected leave dates</span>
                 <span>:</span>
                 <div className="vss-leave-line">
-                  {formatDate(startDate)} · {leavingTime}
-                </div>
-              </div>
-              <div className="vss-leave-row">
-                <span>Date and time of resuming</span>
-                <span>:</span>
-                <div className="vss-leave-line">
-                  {formatDate(endDate)} · {resumingTime}
+                  {sortedDays
+                    .map((d) => `${formatShortDdMmYy(d.date)} (${d.duration === "half" ? "Half" : "Full"})`)
+                    .join(", ")}
                 </div>
               </div>
               <div className="vss-leave-row" style={{ alignItems: "start" }}>

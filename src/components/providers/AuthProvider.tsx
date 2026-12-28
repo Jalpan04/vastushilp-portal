@@ -2,6 +2,9 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastProvider";
+import type { Role, StaffRole } from "@/lib/roles";
+
+export type { Role, StaffRole };
 
 export interface AuthUser {
   id: number;
@@ -10,11 +13,15 @@ export interface AuthUser {
   designation: string;
   phone: string;
   credentials: string;
-  role: "employee" | "admin";
+  role: StaffRole;
   last_seen_at: string | null;
 }
 
-export type Role = "guest" | "employee" | "admin";
+export interface InitialAuthState {
+  role: Role;
+  user: AuthUser | null;
+  googleEnabled: boolean;
+}
 
 interface AuthContextValue {
   role: Role;
@@ -39,12 +46,18 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  initialAuth,
+}: {
+  children: React.ReactNode;
+  initialAuth?: InitialAuthState;
+}) {
   const { toast } = useToast();
-  const [role, setRole] = useState<Role>("guest");
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [role, setRole] = useState<Role>(initialAuth?.role ?? "guest");
+  const [user, setUser] = useState<AuthUser | null>(initialAuth?.user ?? null);
+  const [authReady, setAuthReady] = useState(Boolean(initialAuth));
+  const [googleEnabled, setGoogleEnabled] = useState(Boolean(initialAuth?.googleEnabled));
   const [signInOpen, setSignInOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -69,8 +82,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshAuth();
-  }, [refreshAuth]);
+    if (!initialAuth) {
+      void refreshAuth();
+    }
+  }, [initialAuth, refreshAuth]);
 
   const logout = useCallback(async () => {
     try {

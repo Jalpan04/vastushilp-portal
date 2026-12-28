@@ -6,13 +6,14 @@ import { Eye, EyeOff } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { FloodButton } from "@/components/ui/Button";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { hasConsoleAccess, type Role } from "@/lib/roles";
 import { useToast } from "@/components/providers/ToastProvider";
 
 export function SignInModal() {
   const router = useRouter();
   const { signInOpen, closeSignIn, googleEnabled, refreshAuth } = useAuth();
   const { toast } = useToast();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -26,9 +27,9 @@ export function SignInModal() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ identifier, password }),
       });
-      const data = (await res.json()) as { error?: string; user?: { name: string; role?: "employee" | "admin" } };
+      const data = (await res.json()) as { error?: string; user?: { name: string; role?: string } };
       if (!res.ok) {
         setError(data.error || "Sign in failed.");
         return;
@@ -37,8 +38,8 @@ export function SignInModal() {
       closeSignIn();
       setPassword("");
       setShowPassword(false);
-      toast(`Signed in as ${data.user?.name || email}`);
-      if (data.user?.role === "admin") {
+      toast(`Signed in as ${data.user?.name || identifier}`);
+      if (data.user?.role && hasConsoleAccess(data.user.role as Role)) {
         router.push("/admin");
       }
     } catch {
@@ -56,21 +57,22 @@ export function SignInModal() {
             Continue with Google Workspace
           </a>
           <div className="tabular muted text-xs" style={{ textAlign: "center", margin: "12px 0" }}>
-            OR STUDIO EMAIL
+            OR STUDIO NAME
           </div>
         </div>
       )}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="stack-md">
         <label className="field">
-          <span className="field-label">Studio Email</span>
+          <span className="field-label">Name</span>
           <input
-            type="email"
+            type="text"
             required
+            autoFocus
             className="input-box"
-            placeholder="name@sangath.org"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your name (e.g. Jacob)"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
           />
         </label>
         <label className="field">

@@ -25,6 +25,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!row || row.form_type !== "leave") {
     return NextResponse.json({ error: "Leave request not found." }, { status: 404 });
   }
+  if (row.status === "approved" || row.status === "settled") {
+    return NextResponse.json({ error: "This leave request is already finalized." }, { status: 409 });
+  }
 
   let body: unknown;
   try {

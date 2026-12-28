@@ -63,7 +63,7 @@ export function PrintHeader({ docTitle, refNo, date, submittedBy }: PrintHeaderP
         <div className="vss-sheet-firm">VASTUSHILPA SANGATH LLP</div>
         <div className="vss-sheet-title">{docTitle}</div>
         {(refNo || date || submittedBy) && (
-          <div className="tabular" style={{ fontSize: "8.5pt", color: "#525252", marginTop: 4 }}>
+          <div className="tabular" style={{ fontSize: "10pt", color: "#444444", marginTop: 4 }}>
             {[refNo ? `Ref: ${refNo}` : "", date, submittedBy].filter(Boolean).join(" | ")}
           </div>
         )}

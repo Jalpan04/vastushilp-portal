@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireEmployee } from "@/lib/auth";
+import { canReviewForms, requireEmployee } from "@/lib/auth";
 import { allocateNextFormRef } from "@/lib/sequences";
 import { getDb, logActivity } from "@/lib/db";
 import { storage } from "@/lib/storage";
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const status = req.nextUrl.searchParams.get("status");
   const project = (req.nextUrl.searchParams.get("project") || "").trim();
   const pendingSign = req.nextUrl.searchParams.get("pending_sign") === "1";
-  const all = req.nextUrl.searchParams.get("all") === "1" && auth.role === "admin";
+  const all = req.nextUrl.searchParams.get("all") === "1" && canReviewForms(auth.role);
 
   if (pendingSign) {
     const leaveRows = db
@@ -74,11 +74,28 @@ export async function GET(req: NextRequest) {
     )
     .all(...params) as Array<Record<string, unknown>>;
 
-  const getAtts = db.prepare("SELECT id, submission_id, row_index, filename, mime_type, size_bytes FROM form_attachments WHERE submission_id = ?");
+  const attMap = new Map<number, Array<Record<string, unknown>>>();
+  if (rows.length > 0) {
+    const ids = rows.map((r) => Number(r.id));
+    const placeholders = ids.map(() => "?").join(",");
+    const atts = db
+      .prepare(
+        `SELECT id, submission_id, row_index, filename, mime_type, size_bytes
+         FROM form_attachments
+         WHERE submission_id IN (${placeholders})`
+      )
+      .all(...ids) as Array<Record<string, unknown>>;
+    for (const a of atts) {
+      const sid = Number(a.submission_id);
+      const list = attMap.get(sid) || [];
+      list.push(a);
+      attMap.set(sid, list);
+    }
+  }
   const enriched = rows.map((r) => ({
     ...r,
     payload: JSON.parse(String(r.payload_json || "{}")),
-    attachments: getAtts.all(r.id),
+    attachments: attMap.get(Number(r.id)) || [],
   }));
 
   return NextResponse.json({ submissions: enriched });

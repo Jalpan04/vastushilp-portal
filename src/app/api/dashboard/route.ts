@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 
 export async function GET() {
   const session = await getSession();
-  const isStaff = session.role === "employee" || session.role === "admin";
+  const isStaff = Boolean(session.user);
   const db = getDb();
 
   const recentFilesSql = isStaff

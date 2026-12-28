@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ArrowDown, Download } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
 import { VssPrintSheet } from "@/components/ui/PrintHeader";
+import { copyTextToClipboard } from "@/lib/format";
 
 interface ShortcutItem {
   name: string;
@@ -190,9 +191,7 @@ export default function ArchicadShortcutsPage() {
       }, 520);
       return { id, tick: nextTick };
     });
-    if (navigator.clipboard) {
-      void navigator.clipboard.writeText(`${name}: ${keys}`).catch(() => {});
-    }
+    void copyTextToClipboard(`${name}: ${keys}`);
   };
 
   return (

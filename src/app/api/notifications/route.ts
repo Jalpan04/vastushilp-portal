@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { canReviewForms, getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { FORM_ROUTE } from "@/lib/format";
 
@@ -21,7 +21,7 @@ export async function GET() {
   const db = getDb();
   const items: NotificationItem[] = [];
 
-  if (session.role === "admin") {
+  if (canReviewForms(session.role)) {
     const pending = db
       .prepare(
         `SELECT fs.id, fs.ref_no, fs.title, u.name as author_name

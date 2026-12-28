@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import mammoth from "mammoth";
 import { getSession } from "@/lib/auth";
-
-function sanitizeHtml(raw: string): string {
-  return raw
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/\son\w+='[^']*'/gi, "");
-}
+import { sanitizeRichHtml } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
   const { user } = await getSession();
@@ -29,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await mammoth.convertToHtml({ buffer });
-    const html = sanitizeHtml(result.value || "<p></p>");
+    const html = sanitizeRichHtml(result.value || "<p></p>");
 
     return NextResponse.json({
       html,

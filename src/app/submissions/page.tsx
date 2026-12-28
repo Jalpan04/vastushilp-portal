@@ -25,7 +25,7 @@ const TYPE_LABELS: Record<string, string> = {
   "": "All",
   travel: "Reimbursement",
   leave: "Leave",
-  handover: "Handover",
+  handover: "Deboarding",
 };
 
 interface PendingSignRow extends Submission {
@@ -105,7 +105,7 @@ export default function MySubmissionsPage() {
     return (
       <div className="container page-section">
         <div className="page-header">
-          <h1 className="page-title">Submissions</h1>
+          <h1 className="page-title">Inbox</h1>
         </div>
         <div className="access-gate">
           <div className="row" style={{ marginBottom: 10 }}>
@@ -124,7 +124,7 @@ export default function MySubmissionsPage() {
   return (
     <div className="container page-section">
       <div className="page-header">
-        <h1 className="page-title">Submissions</h1>
+        <h1 className="page-title">Inbox</h1>
       </div>
 
       {pendingSigns.length > 0 && (

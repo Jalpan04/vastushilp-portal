@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, requireAdmin } from "@/lib/auth";
+import { getSession, hasConsoleAccess, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { announcementSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
-  const includeArchived = req.nextUrl.searchParams.get("archived") === "1" && session.role === "admin";
+  const includeArchived = req.nextUrl.searchParams.get("archived") === "1" && hasConsoleAccess(session.role);
   const db = getDb();
   const now = new Date().toISOString();
 
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireRoles(["admin", "studio_lead"], "Admin or Studio Lead permission required.");
   if (!auth.ok) return auth.response;
 
   const parsed = announcementSchema.safeParse(await req.json().catch(() => null));

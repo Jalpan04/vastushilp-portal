@@ -6,7 +6,7 @@ import { PortalCard } from "@/components/ui/PortalCard";
 const WORK_ITEMS = [
   { href: "/work/reimbursement", title: "Reimbursements" },
   { href: "/work/leave", title: "Leave Request" },
-  { href: "/work/handover", title: "Employee Handover" },
+  { href: "/work/handover", title: "Employee Deboarding" },
   { href: "/work/cv", title: "CV" },
   { href: "/onboarding", title: "Onboarding" },
   { href: "/meetings", title: "Meetings" },

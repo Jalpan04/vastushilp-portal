@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Lock, Pin, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Lock, Pin, Plus, Printer, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { hasConsoleAccess, ROLE_LABELS, STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { useToast } from "@/components/providers/ToastProvider";
-import { Tabs } from "@/components/ui/Tabs";
 import { Modal } from "@/components/ui/Modal";
 import { DocumentViewer, type DocumentViewerTarget } from "@/components/ui/DocumentViewer";
 import { ImageViewer, ViewerImage } from "@/components/ui/ImageViewer";
@@ -14,6 +14,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { SubmissionDetailView } from "@/components/features/SubmissionDetailView";
 import { invalidateDirectoryCache } from "@/components/ui/EmployeePicker";
 import {
+  copyTextToClipboard,
   FILE_CATEGORY_LABELS,
   formatBytes,
   formatCurrency,
@@ -22,6 +23,17 @@ import {
   statusBadgeClass,
   todayLocalIso,
 } from "@/lib/format";
+
+interface DevNoteRow {
+  id: number;
+  author_name: string;
+  author_email: string;
+  route: string;
+  selector: string;
+  text: string;
+  note: string;
+  created_at: string;
+}
 
 interface Submission {
   id: number;
@@ -70,7 +82,8 @@ interface UserRow {
   email: string;
   name: string;
   designation: string;
-  role: "employee" | "admin";
+  role: StaffRole;
+  password_plain?: string;
   active: number;
   last_seen_at: string | null;
 }
@@ -97,13 +110,30 @@ interface TenderRow {
   notes: string;
 }
 
-const PAGE_SLUGS = [
+const CORE_PAGE_ROUTES: Record<string, string> = {
+  readme: "/readme",
+  "onboarding-intern": "/onboarding",
+  "onboarding-staff": "/onboarding",
+  handbook: "/handbook",
+  "internship-format": "/internship",
+};
+
+const DEFAULT_PAGE_SLUGS = [
   { value: "readme", label: "Portal Readme" },
   { value: "onboarding-intern", label: "Onboarding — Intern Track" },
   { value: "onboarding-staff", label: "Onboarding — Staff Track" },
   { value: "handbook", label: "Employee Handbook" },
   { value: "internship-format", label: "Internship Format" },
 ];
+
+function slugifyDocTitle(title: string): string {
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 72);
+}
 
 export default function AdminPage() {
   const { role, openSignIn } = useAuth();
@@ -129,10 +159,17 @@ export default function AdminPage() {
   const [nPinned, setNPinned] = useState(false);
 
   const [editSlug, setEditSlug] = useState("readme");
+  const [pageOptions, setPageOptions] = useState<Array<{ value: string; label: string }>>(DEFAULT_PAGE_SLUGS);
   const [pageTitle, setPageTitle] = useState("");
   const [pageContent, setPageContent] = useState("");
   const [pageVer, setPageVer] = useState("1.0");
   const [pageVis, setPageVis] = useState<"guest" | "employee">("guest");
+  const [newDocOpen, setNewDocOpen] = useState(false);
+  const [newDocTitle, setNewDocTitle] = useState("");
+  const [newDocSlug, setNewDocSlug] = useState("");
+  const [newDocVis, setNewDocVis] = useState<"guest" | "employee">("employee");
+  const [newDocVer, setNewDocVer] = useState("1.0");
+  const [creatingDoc, setCreatingDoc] = useState(false);
 
   const [files, setFiles] = useState<FileRow[]>([]);
   const [fFile, setFFile] = useState<File | null>(null);
@@ -153,10 +190,12 @@ export default function AdminPage() {
   const [uEmail, setUEmail] = useState("");
   const [uName, setUName] = useState("");
   const [uDesig, setUDesig] = useState("");
-  const [uRole, setURole] = useState<"employee" | "admin">("employee");
+  const [uRole, setURole] = useState<StaffRole>("employee");
   const [uPassword, setUPassword] = useState("");
+  const [revealedPw, setRevealedPw] = useState<Record<number, boolean>>({});
 
   const [logs, setLogs] = useState<ActivityRow[]>([]);
+  const [devNotes, setDevNotes] = useState<DevNoteRow[]>([]);
   const [guestDownloads, setGuestDownloads] = useState(true);
   const [guestSoftware, setGuestSoftware] = useState(true);
 
@@ -170,7 +209,7 @@ export default function AdminPage() {
   const [tNotes, setTNotes] = useState("");
 
   const loadTab = useCallback(async () => {
-    if (role !== "admin") return;
+    if (!hasConsoleAccess(role)) return;
     if (tab === "claims" || tab === "reports" || tab === "moms") {
       const qs = new URLSearchParams({ all: "1" });
       if (subFilter && tab !== "moms") qs.set("status", subFilter);
@@ -182,10 +221,10 @@ export default function AdminPage() {
     } else if (tab === "files") {
       const r = await fetch("/api/files?history=1", { cache: "no-store" });
       if (r.ok) setFiles(((await r.json()) as { files: FileRow[] }).files || []);
-    } else if (tab === "rooms") {
+    } else if (tab === "rooms" && role === "admin") {
       const r = await fetch("/api/rooms", { cache: "no-store" });
       if (r.ok) setRooms(((await r.json()) as { rooms: RoomRow[] }).rooms || []);
-    } else if (tab === "users") {
+    } else if (tab === "users" && role === "admin") {
       const [uRes, sRes] = await Promise.all([
         fetch("/api/admin/users", { cache: "no-store" }),
         fetch("/api/admin/settings", { cache: "no-store" }),
@@ -199,11 +238,20 @@ export default function AdminPage() {
     } else if (tab === "tenders") {
       const r = await fetch("/api/tenders", { cache: "no-store" });
       if (r.ok) setTenders(((await r.json()) as { tenders: TenderRow[] }).tenders || []);
-    } else if (tab === "activity") {
+    } else if (tab === "activity" && role === "admin") {
       const r = await fetch("/api/admin/activity?limit=150", { cache: "no-store" });
       if (r.ok) setLogs(((await r.json()) as { logs: ActivityRow[] }).logs || []);
+    } else if (tab === "notes" && (role === "admin" || role === "dev")) {
+      const r = await fetch("/api/dev-notes", { cache: "no-store" });
+      if (r.ok) setDevNotes(((await r.json()) as { notes: DevNoteRow[] }).notes || []);
     }
   }, [role, tab, subFilter]);
+
+  useEffect(() => {
+    if (role === "dev" && tab === "claims") {
+      setTab("notes");
+    }
+  }, [role, tab]);
 
   useEffect(() => {
     void loadTab();
@@ -211,7 +259,7 @@ export default function AdminPage() {
 
   // Open specific submission when navigated from a notification (?inspect=<id> or live event)
   useEffect(() => {
-    if (role !== "admin" || submissions.length === 0) return;
+    if (!hasConsoleAccess(role) || submissions.length === 0) return;
     const openById = (idStr: string | null) => {
       if (!idStr) return;
       const found = submissions.find((s) => String(s.id) === idStr);
@@ -238,8 +286,23 @@ export default function AdminPage() {
     return () => window.removeEventListener("sangath:inspect", onInspect);
   }, [role, submissions]);
 
+  const loadPagesList = useCallback(async () => {
+    try {
+      const r = await fetch("/api/pages", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = (await r.json()) as { pages?: Array<{ slug: string; title: string }> };
+      const rows = d.pages || [];
+      if (rows.length === 0) return;
+      const map = new Map<string, string>();
+      for (const def of DEFAULT_PAGE_SLUGS) map.set(def.value, def.label);
+      for (const row of rows) map.set(row.slug, row.title || row.slug);
+      setPageOptions(Array.from(map.entries()).map(([value, label]) => ({ value, label })));
+    } catch {}
+  }, []);
+
   useEffect(() => {
-    if (role !== "admin" || tab !== "pages") return;
+    if ((role !== "admin" && role !== "dev") || tab !== "pages") return;
+    void loadPagesList();
     fetch(`/api/pages/${encodeURIComponent(editSlug)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { page?: { title: string; content: string; version: string; visibility: "guest" | "employee" } } | null) => {
@@ -251,21 +314,21 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
-  }, [role, tab, editSlug]);
+  }, [role, tab, editSlug, loadPagesList]);
 
-  if (role !== "admin") {
+  if (!hasConsoleAccess(role)) {
     return (
       <div className="container page-section">
         <div className="page-header">
-          <h1 className="page-title">Admin Panel</h1>
+          <h1 className="page-title">Console</h1>
         </div>
         <div className="access-gate">
           <div className="row" style={{ marginBottom: 10 }}>
             <Lock size={18} strokeWidth={1.65} />
-            <h2>Admin Permission Required</h2>
+            <h2>Console Permission Required</h2>
           </div>
           <p className="secondary text-sm" style={{ marginBottom: 16 }}>
-            Sign in with an Admin account to manage submissions, notices, files, and users.
+            Sign in with an Admin, Studio Lead, Accounts, or Dev account to open the studio console.
           </p>
           <FloodButton size="sm" onClick={openSignIn}>Sign In</FloodButton>
         </div>
@@ -411,7 +474,67 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: pageTitle, content: pageContent, version: pageVer, visibility: pageVis }),
     });
-    if (res.ok) toast(`Saved ${editSlug}`);
+    if (res.ok) {
+      toast(`Saved ${pageTitle || editSlug}`);
+      void loadPagesList();
+    } else {
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      toast(d.error || "Could not save document");
+    }
+  };
+
+  const createDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSlug = slugifyDocTitle(newDocSlug || newDocTitle);
+    if (!newDocTitle.trim() || !cleanSlug) {
+      toast("Enter a valid document title");
+      return;
+    }
+    setCreatingDoc(true);
+    try {
+      const initialContent = `## ${newDocTitle.trim()}\n\nAdd content here...`;
+      const res = await fetch(`/api/pages/${encodeURIComponent(cleanSlug)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: newDocTitle.trim(),
+          content: initialContent,
+          version: newDocVer.trim() || "1.0",
+          visibility: newDocVis,
+        }),
+      });
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast(d.error || "Could not create document");
+        return;
+      }
+      setNewDocOpen(false);
+      setNewDocTitle("");
+      setNewDocSlug("");
+      setNewDocVer("1.0");
+      setNewDocVis("employee");
+      await loadPagesList();
+      setEditSlug(cleanSlug);
+      setPageTitle(newDocTitle.trim());
+      setPageContent(initialContent);
+      setPageVer(newDocVer.trim() || "1.0");
+      setPageVis(newDocVis);
+      toast(`Added "${newDocTitle.trim()}"`);
+    } finally {
+      setCreatingDoc(false);
+    }
+  };
+
+  const deleteDocument = async () => {
+    const res = await fetch(`/api/pages/${encodeURIComponent(editSlug)}`, { method: "DELETE" });
+    if (res.ok) {
+      toast(`Deleted "${pageTitle || editSlug}"`);
+      setEditSlug("readme");
+      void loadPagesList();
+    } else {
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      toast(d.error || "Could not delete document");
+    }
   };
 
   const uploadFile = async (e: React.FormEvent) => {
@@ -481,16 +604,38 @@ export default function AdminPage() {
     }
   };
 
-  const toggleRole = async (u: UserRow) => {
-    const next = u.role === "admin" ? "employee" : "admin";
+  const changeUserRole = async (u: UserRow, nextRole: StaffRole) => {
+    if (u.role === nextRole) return;
     const res = await fetch(`/api/admin/users/${u.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: next }),
+      body: JSON.stringify({ role: nextRole }),
     });
     if (res.ok) {
-      toast(`${u.email} is now ${next}`);
+      toast(`${u.name} is now ${ROLE_LABELS[nextRole]}`);
       void loadTab();
+    } else {
+      toast("Could not update role");
+    }
+  };
+
+  const setUserPassword = async (u: UserRow) => {
+    const next = window.prompt(`Set new password for ${u.name} (min 4 characters):`, u.password_plain || "");
+    if (!next) return;
+    if (next.trim().length < 4) {
+      toast("Password must be at least 4 characters");
+      return;
+    }
+    const res = await fetch(`/api/admin/users/${u.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: next.trim() }),
+    });
+    if (res.ok) {
+      toast(`Password updated for ${u.name}`);
+      void loadTab();
+    } else {
+      toast("Could not update password");
     }
   };
 
@@ -567,44 +712,122 @@ export default function AdminPage() {
     }
   };
 
+  const pendingClaimsCount = claimItems.filter((s) => s.status === "submitted").length;
+  const pendingReportsCount = reportItems.filter((s) => s.status === "submitted").length;
+
+  const consoleGroups: Array<{
+    label: string;
+    items: Array<{ id: string; label: string; count?: number }>;
+  }> =
+    role === "admin"
+      ? [
+          {
+            label: "Inbox",
+            items: [
+              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+              ...(reportItems.length > 0
+                ? [{ id: "reports", label: "Reports", count: pendingReportsCount || undefined }]
+                : []),
+              { id: "moms", label: "MOMs" },
+            ],
+          },
+          {
+            label: "Content",
+            items: [
+              { id: "notices", label: "Notices" },
+              { id: "pages", label: "Pages" },
+              { id: "files", label: "Files" },
+              { id: "tenders", label: "Tenders" },
+            ],
+          },
+          {
+            label: "Studio",
+            items: [
+              { id: "users", label: "Users & Passwords" },
+              { id: "rooms", label: "Meeting Rooms" },
+            ],
+          },
+          {
+            label: "System",
+            items: [
+              { id: "notes", label: "Review Notes" },
+              { id: "activity", label: "Activity Log" },
+            ],
+          },
+        ]
+      : role === "studio_lead"
+      ? [
+          {
+            label: "Inbox",
+            items: [
+              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+              { id: "moms", label: "MOMs" },
+            ],
+          },
+          {
+            label: "Content",
+            items: [
+              { id: "notices", label: "Notices" },
+              { id: "tenders", label: "Tenders" },
+            ],
+          },
+        ]
+      : role === "accounts"
+      ? [
+          {
+            label: "Inbox",
+            items: [
+              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+            ],
+          },
+          {
+            label: "Content",
+            items: [{ id: "tenders", label: "Tenders" }],
+          },
+        ]
+      : [
+          {
+            label: "Content",
+            items: [
+              { id: "pages", label: "Pages" },
+              { id: "files", label: "Files" },
+            ],
+          },
+          {
+            label: "System",
+            items: [{ id: "notes", label: "Review Notes" }],
+          },
+        ];
+
   return (
     <div className="container page-section">
       <div className="page-header no-print">
-        <h1 className="page-title">Admin Panel</h1>
+        <h1 className="page-title">{role === "admin" ? "Admin Console" : `${ROLE_LABELS[role]} Console`}</h1>
       </div>
 
-      <div className="no-print" style={{ marginBottom: 28 }}>
-        <Tabs
-          items={[
-            {
-              id: "claims",
-              label: "Claims & Requests",
-              count: claimItems.filter((s) => s.status === "submitted").length || undefined,
-            },
-            ...(reportItems.length > 0
-              ? [
-                  {
-                    id: "reports",
-                    label: "Reports",
-                    count: reportItems.filter((s) => s.status === "submitted").length || undefined,
-                  },
-                ]
-              : []),
-            { id: "moms", label: "MOMs" },
-            { id: "notices", label: "Notices" },
-            { id: "pages", label: "Pages" },
-            { id: "files", label: "Files" },
-            { id: "rooms", label: "Meetings" },
-            { id: "tenders", label: "Tenders" },
-            { id: "users", label: "Users" },
-            { id: "activity", label: "Activity" },
-          ]}
-          activeId={tab}
-          onChange={setTab}
-        />
-      </div>
+      <div className="console-shell">
+        <aside className="console-sidebar no-print" aria-label="Console sections">
+          {consoleGroups.map((group) => (
+            <div key={group.label} className="console-group">
+              <div className="console-group-label">{group.label}</div>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`console-nav-item ${tab === item.id ? "active" : ""}`}
+                  aria-current={tab === item.id ? "page" : undefined}
+                  onClick={() => setTab(item.id)}
+                >
+                  <span>{item.label}</span>
+                  {item.count ? <span className="console-action-count">{item.count}</span> : null}
+                </button>
+              ))}
+            </div>
+          ))}
+        </aside>
 
-      <div key={tab} className="tab-panel-enter">
+        <div className="console-main">
+          <div key={tab} className="tab-panel-enter">
       {tab === "claims" && (
         <section>
           <div className="section-head">
@@ -654,7 +877,11 @@ export default function AdminPage() {
                           : "Travel Reimbursement"
                         : s.form_type === "leave"
                         ? "Leave"
-                        : "Handover"}
+                        : s.payload?.deboardingKind === "experience_letter"
+                        ? "Experience Letter"
+                        : s.payload?.deboardingKind === "checklist"
+                        ? "Handover Checklist"
+                        : "Deboarding"}
                     </td>
                     <td className="cell-sans" style={{ fontWeight: 500 }}>{s.title}</td>
                     <td className="cell-sans">{s.author_name}</td>
@@ -906,42 +1133,137 @@ export default function AdminPage() {
       )}
 
       {tab === "pages" && (
-        <form onSubmit={(e) => void savePage(e)} className="card stack-md" style={{ maxWidth: 820 }}>
-          <div className="section-label">Document Editor</div>
-          <div className="grid-2">
-            <Select label="Document" value={editSlug} onChange={setEditSlug} options={PAGE_SLUGS} />
-            <Select
-              label="Audience"
-              value={pageVis}
-              onChange={(v) => setPageVis(v as "guest" | "employee")}
-              options={[
-                { value: "guest", label: "Public" },
-                { value: "employee", label: "Staff Only" },
-              ]}
+        <>
+          <form onSubmit={(e) => void savePage(e)} className="card stack-md" style={{ maxWidth: 820 }}>
+            <div className="row-between">
+              <div className="section-label">Document Editor</div>
+              <button
+                type="button"
+                className="btn btn-hairline btn-sm"
+                onClick={() => {
+                  setNewDocTitle("");
+                  setNewDocSlug("");
+                  setNewDocVer("1.0");
+                  setNewDocVis("employee");
+                  setNewDocOpen(true);
+                }}
+              >
+                <Plus size={14} strokeWidth={1.65} /> Add Document
+              </button>
+            </div>
+            <div className="grid-2">
+              <Select label="Document" value={editSlug} onChange={setEditSlug} options={pageOptions} />
+              <Select
+                label="Audience"
+                value={pageVis}
+                onChange={(v) => setPageVis(v as "guest" | "employee")}
+                options={[
+                  { value: "guest", label: "Public" },
+                  { value: "employee", label: "Staff Only" },
+                ]}
+              />
+            </div>
+            <div className="grid-2">
+              <label className="field">
+                <span className="field-label">Title</span>
+                <input required className="input-box" value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Revision</span>
+                <input required className="input-box tabular" value={pageVer} onChange={(e) => setPageVer(e.target.value)} />
+              </label>
+            </div>
+            <div className="tabular muted text-xs">
+              URL:{" "}
+              <a
+                href={CORE_PAGE_ROUTES[editSlug] || `/docs/${editSlug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="link-underline"
+                style={{ color: "var(--ink)" }}
+              >
+                {CORE_PAGE_ROUTES[editSlug] || `/docs/${editSlug}`}
+              </a>
+            </div>
+            <AutoGrowTextarea
+              label="Content (Markdown)"
+              required
+              rows={14}
+              className="tabular"
+              value={pageContent}
+              onChange={setPageContent}
             />
-          </div>
-          <div className="grid-2">
-            <label className="field">
-              <span className="field-label">Title</span>
-              <input required className="input-box" value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} />
-            </label>
-            <label className="field">
-              <span className="field-label">Revision</span>
-              <input required className="input-box tabular" value={pageVer} onChange={(e) => setPageVer(e.target.value)} />
-            </label>
-          </div>
-          <AutoGrowTextarea
-            label="Content (Markdown)"
-            required
-            rows={14}
-            className="tabular"
-            value={pageContent}
-            onChange={setPageContent}
-          />
-          <div className="row" style={{ justifyContent: "flex-end" }}>
-            <FloodButton type="submit" size="sm">Save Document</FloodButton>
-          </div>
-        </form>
+            <div className="row-between">
+              <div>
+                {!CORE_PAGE_ROUTES[editSlug] && (
+                  <HoldToConfirmButton
+                    label="Hold to Delete"
+                    confirmLabel="Deleting..."
+                    durationMs={900}
+                    onConfirm={() => void deleteDocument()}
+                  />
+                )}
+              </div>
+              <FloodButton type="submit" size="sm">Save Document</FloodButton>
+            </div>
+          </form>
+
+          <Modal open={newDocOpen} onClose={() => setNewDocOpen(false)} title="Add Document">
+            <form onSubmit={(e) => void createDocument(e)} className="stack-md">
+              <label className="field">
+                <span className="field-label">Document Title</span>
+                <input
+                  required
+                  autoFocus
+                  className="input-box"
+                  placeholder="e.g. Site Safety Guidelines"
+                  value={newDocTitle}
+                  onChange={(e) => {
+                    setNewDocTitle(e.target.value);
+                    setNewDocSlug(slugifyDocTitle(e.target.value));
+                  }}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">URL Slug</span>
+                <input
+                  required
+                  className="input-box tabular"
+                  placeholder="site-safety-guidelines"
+                  value={newDocSlug}
+                  onChange={(e) => setNewDocSlug(slugifyDocTitle(e.target.value))}
+                />
+              </label>
+              <div className="grid-2">
+                <Select
+                  label="Audience"
+                  value={newDocVis}
+                  onChange={(v) => setNewDocVis(v as "guest" | "employee")}
+                  options={[
+                    { value: "guest", label: "Public" },
+                    { value: "employee", label: "Staff Only" },
+                  ]}
+                />
+                <label className="field">
+                  <span className="field-label">Revision</span>
+                  <input
+                    className="input-box tabular"
+                    value={newDocVer}
+                    onChange={(e) => setNewDocVer(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+                <button type="button" className="btn btn-hairline btn-sm" onClick={() => setNewDocOpen(false)}>
+                  Cancel
+                </button>
+                <FloodButton type="submit" size="sm" loading={creatingDoc}>
+                  {creatingDoc ? "Creating..." : "Create Document"}
+                </FloodButton>
+              </div>
+            </form>
+          </Modal>
+        </>
       )}
 
       {tab === "files" && (
@@ -1227,32 +1549,29 @@ export default function AdminPage() {
             <div className="section-label">Add Studio Account</div>
             <div className="grid-4" style={{ alignItems: "end" }}>
               <label className="field">
-                <span className="field-label">Email</span>
-                <input required type="email" className="input-box" value={uEmail} onChange={(e) => setUEmail(e.target.value)} />
-              </label>
-              <label className="field">
                 <span className="field-label">Full Name</span>
-                <input required className="input-box" value={uName} onChange={(e) => setUName(e.target.value)} />
+                <input required className="input-box" value={uName} onChange={(e) => setUName(e.target.value)} placeholder="e.g. Aarav" />
               </label>
               <label className="field">
                 <span className="field-label">Designation</span>
-                <input className="input-box" value={uDesig} onChange={(e) => setUDesig(e.target.value)} />
+                <input className="input-box" value={uDesig} onChange={(e) => setUDesig(e.target.value)} placeholder="e.g. Architect" />
               </label>
               <label className="field">
-                <span className="field-label">Password (optional)</span>
-                <input type="password" className="input-box" value={uPassword} onChange={(e) => setUPassword(e.target.value)} />
+                <span className="field-label">Password (default 1234)</span>
+                <input type="text" className="input-box" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="1234" />
+              </label>
+              <label className="field">
+                <span className="field-label">Email (optional)</span>
+                <input type="email" className="input-box" value={uEmail} onChange={(e) => setUEmail(e.target.value)} placeholder="Optional" />
               </label>
             </div>
             <div className="row-between">
-              <div style={{ width: 180 }}>
+              <div style={{ width: 200 }}>
                 <Select
                   label="Role"
                   value={uRole}
-                  onChange={(v) => setURole(v as "employee" | "admin")}
-                  options={[
-                    { value: "employee", label: "Employee" },
-                    { value: "admin", label: "Admin" },
-                  ]}
+                  onChange={(v) => setURole(v as StaffRole)}
+                  options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
                 />
               </div>
               <FloodButton type="submit" size="sm">Add User</FloodButton>
@@ -1265,29 +1584,56 @@ export default function AdminPage() {
                 <tr>
                   <th>Name</th>
                   <th>Email</th>
-                  <th>Role</th>
+                  <th style={{ minWidth: 150 }}>Role</th>
+                  <th>Password</th>
                   <th>Access</th>
                   <th>Last Seen</th>
                   <th className="num" aria-label="Manage" />
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
-                  <tr key={u.id} style={{ opacity: u.active === 1 ? 1 : 0.52 }}>
-                    <td className="cell-sans" style={{ fontWeight: 500 }}>{u.name}</td>
-                    <td>{u.email}</td>
-                    <td className="muted">{u.role}</td>
-                    <td>
-                      <span className={`badge ${u.active === 1 ? "badge-ok" : "badge-danger"}`}>
-                        {u.active === 1 ? "Active" : "Revoked"}
-                      </span>
-                    </td>
-                    <td className="muted">{formatDate(u.last_seen_at)}</td>
-                    <td className="num">
-                      <div className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void toggleRole(u)}>
-                          Make {u.role === "admin" ? "Employee" : "Admin"}
-                        </button>
+                {users.map((u) => {
+                  const shown = Boolean(revealedPw[u.id]);
+                  return (
+                    <tr key={u.id} style={{ opacity: u.active === 1 ? 1 : 0.52 }}>
+                      <td className="cell-sans" style={{ fontWeight: 500 }}>{u.name}</td>
+                      <td className="muted">{u.email || "—"}</td>
+                      <td>
+                        <Select
+                          value={u.role}
+                          onChange={(v) => void changeUserRole(u, v as StaffRole)}
+                          options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                        />
+                      </td>
+                      <td>
+                        <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                          <span className="tabular text-xs" style={{ minWidth: 56 }}>
+                            {shown ? u.password_plain || "—" : u.password_plain ? "••••" : "—"}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-icon"
+                            aria-label={shown ? "Hide password" : "Show password"}
+                            onClick={() => setRevealedPw((prev) => ({ ...prev, [u.id]: !shown }))}
+                          >
+                            {shown ? <EyeOff size={13} strokeWidth={1.65} /> : <Eye size={13} strokeWidth={1.65} />}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void setUserPassword(u)}
+                          >
+                            Set
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${u.active === 1 ? "badge-ok" : "badge-danger"}`}>
+                          {u.active === 1 ? "Active" : "Revoked"}
+                        </span>
+                      </td>
+                      <td className="muted">{formatDate(u.last_seen_at)}</td>
+                      <td className="num">
                         <button
                           type="button"
                           className="btn btn-hairline btn-sm"
@@ -1296,10 +1642,10 @@ export default function AdminPage() {
                         >
                           {u.active === 1 ? "Revoke" : "Restore"}
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1330,6 +1676,111 @@ export default function AdminPage() {
           </table>
         </div>
       )}
+
+      {tab === "notes" && (
+        <section className="stack-md">
+          <div className="row-between">
+            <span className="section-label">UI Review Notes</span>
+            <div className="row" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-hairline btn-sm"
+                disabled={devNotes.length === 0}
+                onClick={async () => {
+                  const grouped = new Map<string, DevNoteRow[]>();
+                  for (const n of devNotes) {
+                    const list = grouped.get(n.route) || [];
+                    list.push(n);
+                    grouped.set(n.route, list);
+                  }
+                  const lines: string[] = ["# UI Review Notes"];
+                  for (const [route, items] of grouped.entries()) {
+                    lines.push(`\n## ${route}`);
+                    items.forEach((it, idx) => {
+                      const textPart = it.text ? ` ("${it.text}")` : "";
+                      lines.push(`${idx + 1}. [${it.author_name}] \`${it.selector}\`${textPart}`);
+                      lines.push(`   - Note: ${it.note}`);
+                    });
+                  }
+                  const ok = await copyTextToClipboard(lines.join("\n"));
+                  toast(ok ? "Copied all review notes" : "Could not copy notes");
+                }}
+              >
+                Copy All
+              </button>
+              {devNotes.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ color: "var(--danger)" }}
+                  onClick={async () => {
+                    const r = await fetch("/api/dev-notes", { method: "DELETE" });
+                    if (r.ok) {
+                      setDevNotes([]);
+                      toast("Cleared review notes");
+                    }
+                  }}
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Author</th>
+                  <th>Page / Element</th>
+                  <th>Note</th>
+                  <th className="num" aria-label="Delete" />
+                </tr>
+              </thead>
+              <tbody>
+                {devNotes.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="muted">
+                      No review notes submitted yet. Press Ctrl+D anywhere on the portal to add notes.
+                    </td>
+                  </tr>
+                )}
+                {devNotes.map((n) => (
+                  <tr key={n.id}>
+                    <td className="muted" style={{ whiteSpace: "nowrap" }}>{formatDateTime(n.created_at)}</td>
+                    <td className="cell-sans">
+                      <div style={{ fontWeight: 500 }}>{n.author_name}</div>
+                      {n.author_email && <div className="muted text-xs">{n.author_email}</div>}
+                    </td>
+                    <td className="cell-sans" style={{ maxWidth: 320 }}>
+                      <div className="tabular text-xs" style={{ color: "var(--accent)" }}>{n.route}</div>
+                      <div className="tabular muted text-xs ellipsis" data-tip={n.selector}>{n.selector}</div>
+                      {n.text && <div className="muted text-xs ellipsis">&ldquo;{n.text}&rdquo;</div>}
+                    </td>
+                    <td className="cell-sans">{n.note}</td>
+                    <td className="num">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon"
+                        aria-label="Delete review note"
+                        onClick={async () => {
+                          const r = await fetch(`/api/dev-notes?id=${n.id}`, { method: "DELETE" });
+                          if (r.ok) setDevNotes((prev) => prev.filter((x) => x.id !== n.id));
+                        }}
+                      >
+                        <Trash2 size={14} strokeWidth={1.65} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+          </div>
+        </div>
       </div>
 
       <Modal

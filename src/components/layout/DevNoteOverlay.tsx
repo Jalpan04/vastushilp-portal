@@ -3,13 +3,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Copy, Trash2, X } from "lucide-react";
+import { copyTextToClipboard } from "@/lib/format";
 
 interface DevNote {
-  id: string;
+  id: number | string;
+  author_name?: string;
+  author_email?: string;
   route: string;
   selector: string;
   text: string;
   note: string;
+  created_at?: string;
 }
 
 interface HoverRect {
@@ -82,19 +86,81 @@ export function DevNoteOverlay() {
   } | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const migratingRef = useRef(false);
 
-  useEffect(() => {
+  const migrateLegacyNotes = useCallback(async () => {
+    if (migratingRef.current) return;
+    migratingRef.current = true;
     try {
       localStorage.removeItem("sangath_dev_notes_v1");
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setNotes(JSON.parse(saved) as DevNote[]);
-    } catch {}
+      const rawLocal = localStorage.getItem(STORAGE_KEY);
+      if (!rawLocal) return;
+      const parsed = JSON.parse(rawLocal) as DevNote[];
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        localStorage.removeItem(STORAGE_KEY);
+        return;
+      }
+      let allSynced = true;
+      for (const n of parsed) {
+        if (n && n.route && n.selector && n.note) {
+          const postRes = await fetch("/api/dev-notes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              route: n.route,
+              selector: n.selector,
+              text: n.text || "",
+              note: n.note,
+            }),
+          });
+          if (!postRes.ok) allSynced = false;
+        }
+      }
+      if (allSynced) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Keep localStorage intact on failure
+    } finally {
+      migratingRef.current = false;
+    }
   }, []);
 
-  const persist = useCallback((next: DevNote[]) => {
-    setNotes(next);
+  const loadServerNotes = useCallback(async () => {
+    await migrateLegacyNotes();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const res = await fetch("/api/dev-notes", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { notes?: DevNote[] };
+        setNotes(data.notes || []);
+      }
+    } catch {}
+  }, [migrateLegacyNotes]);
+
+  // Silently auto-migrate any legacy localStorage notes to SQLite on mount
+  useEffect(() => {
+    void migrateLegacyNotes();
+  }, [migrateLegacyNotes]);
+
+  useEffect(() => {
+    if (active) {
+      void loadServerNotes();
+    }
+  }, [active, loadServerNotes]);
+
+  const deleteNote = useCallback(async (id: number | string) => {
+    setNotes((prev) => prev.filter((x) => x.id !== id));
+    if (typeof id === "number") {
+      try {
+        await fetch(`/api/dev-notes?id=${id}`, { method: "DELETE" });
+      } catch {}
+    }
+  }, []);
+
+  const clearAllNotes = useCallback(async () => {
+    setNotes([]);
+    try {
+      await fetch("/api/dev-notes", { method: "DELETE" });
     } catch {}
   }, []);
 
@@ -191,17 +257,33 @@ export function DevNoteOverlay() {
     }
   }, [draft]);
 
-  const saveDraft = () => {
+  const saveDraft = async () => {
     if (!draft || !draft.note.trim()) return;
-    const entry: DevNote = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    const payload = {
       route: pathname || "/",
       selector: draft.selector,
       text: draft.text,
       note: draft.note.trim(),
     };
-    persist([...notes, entry]);
     setDraft(null);
+    try {
+      const res = await fetch("/api/dev-notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { note?: DevNote };
+        if (data.note) {
+          setNotes((prev) => [data.note!, ...prev]);
+          return;
+        }
+      }
+    } catch {}
+    setNotes((prev) => [
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...payload },
+      ...prev,
+    ]);
   };
 
   const copyNotes = async () => {
@@ -216,18 +298,17 @@ export function DevNoteOverlay() {
     for (const [route, items] of grouped.entries()) {
       lines.push(`\n## ${route}`);
       items.forEach((it, idx) => {
+        const who = it.author_name ? `[${it.author_name}] ` : "";
         const textPart = it.text ? ` ("${it.text}")` : "";
-        lines.push(`${idx + 1}. \`${it.selector}\`${textPart}`);
+        lines.push(`${idx + 1}. ${who}\`${it.selector}\`${textPart}`);
         lines.push(`   - Note: ${it.note}`);
       });
     }
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      persist([]);
-      setListOpen(false);
+    const ok = await copyTextToClipboard(lines.join("\n"));
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {}
+    }
   };
 
   if (!active) return null;
@@ -307,7 +388,7 @@ export function DevNoteOverlay() {
             onKeyDown={(e) => {
               if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                 e.preventDefault();
-                saveDraft();
+                void saveDraft();
               }
             }}
           />
@@ -315,7 +396,7 @@ export function DevNoteOverlay() {
             <button type="button" className="btn btn-hairline btn-sm" onClick={() => setDraft(null)}>
               Cancel
             </button>
-            <button type="button" className="btn btn-ink btn-sm" onClick={saveDraft} disabled={!draft.note.trim()}>
+            <button type="button" className="btn btn-ink btn-sm" onClick={() => void saveDraft()} disabled={!draft.note.trim()}>
               Save Note
             </button>
           </div>
@@ -345,7 +426,7 @@ export function DevNoteOverlay() {
                 type="button"
                 className="btn btn-ghost btn-sm"
                 style={{ color: "var(--danger)" }}
-                onClick={() => persist([])}
+                onClick={() => void clearAllNotes()}
               >
                 Clear All
               </button>
@@ -377,7 +458,7 @@ export function DevNoteOverlay() {
                 <button
                   type="button"
                   className="btn btn-ghost btn-icon"
-                  onClick={() => persist(notes.filter((x) => x.id !== n.id))}
+                  onClick={() => void deleteNote(n.id)}
                   aria-label="Delete note"
                 >
                   <Trash2 size={13} strokeWidth={1.65} />
@@ -423,14 +504,14 @@ export function DevNoteOverlay() {
           style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
-          <span>{copied ? "Copied & Cleared" : "Copy All"}</span>
+          <span>{copied ? "Copied" : "Copy All"}</span>
         </button>
         {notes.length > 0 && (
           <button
             type="button"
             className="toast-action"
             onClick={() => {
-              persist([]);
+              void clearAllNotes();
               setListOpen(false);
             }}
             style={{ color: "#f87171", borderColor: "rgba(248, 113, 113, 0.45)" }}

@@ -3,17 +3,19 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL UNIQUE,
+  email TEXT UNIQUE,
   name TEXT NOT NULL,
   designation TEXT NOT NULL DEFAULT '',
   phone TEXT NOT NULL DEFAULT '',
   credentials TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'employee' CHECK(role IN ('employee', 'admin')),
+  role TEXT NOT NULL DEFAULT 'employee' CHECK(role IN ('studio_lead', 'admin', 'accounts', 'employee', 'dev')),
   password_hash TEXT,
+  password_plain TEXT NOT NULL DEFAULT '',
   active INTEGER NOT NULL DEFAULT 1,
   last_seen_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_name_nocase ON users(LOWER(name));
 
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -139,6 +141,7 @@ CREATE TABLE IF NOT EXISTS form_submissions (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_forms_type_status ON form_submissions(form_type, status, submitted_at);
+CREATE INDEX IF NOT EXISTS idx_forms_author ON form_submissions(author_id, submitted_at DESC);
 
 CREATE TABLE IF NOT EXISTS form_attachments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -150,6 +153,7 @@ CREATE TABLE IF NOT EXISTS form_attachments (
   size_bytes INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_att_submission ON form_attachments(submission_id);
 
 CREATE TABLE IF NOT EXISTS transmittals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -215,6 +219,7 @@ CREATE TABLE IF NOT EXISTS studio_events (
   event_time TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL DEFAULT 'Studio Event',
   color TEXT NOT NULL DEFAULT 'black',
+  visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public', 'private')),
   notes TEXT NOT NULL DEFAULT '',
   created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -228,3 +233,16 @@ CREATE TABLE IF NOT EXISTS employee_cvs (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS dev_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  author_name TEXT NOT NULL DEFAULT 'Guest',
+  author_email TEXT NOT NULL DEFAULT '',
+  route TEXT NOT NULL,
+  selector TEXT NOT NULL,
+  element_text TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_dev_notes_created ON dev_notes(created_at DESC);
