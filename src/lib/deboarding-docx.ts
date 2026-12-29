@@ -22,6 +22,7 @@ const CONTENT_W = 10205; // 180 mm exact content width matching mom-template.doc
 
 function escXml(str: string): string {
   return (str || "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -38,7 +39,11 @@ function runXml(
   const bXml = opts.bold ? `<w:b w:val="1"/><w:bCs w:val="1"/>` : `<w:b w:val="0"/><w:bCs w:val="0"/>`;
   const iXml = `<w:i w:val="0"/><w:iCs w:val="0"/>`;
   const uXml = opts.underline ? `<w:u w:val="single"/>` : "";
-  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}${uXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="SF Pro Display" w:hAnsi="SF Pro Display" w:cs="SF Pro Display" w:eastAsia="SF Pro Display"/>${bXml}${iXml}<w:color w:val="${color}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${uXml}</w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+}
+
+function tabRunXml(): string {
+  return `<w:r><w:tab/></w:r>`;
 }
 
 function paraXml(
@@ -131,14 +136,14 @@ function buildExperienceLetterBodyXml(data: ExperienceLetterDocxInput): string {
     filledProjects.forEach((proj, idx) => {
       const bullets = proj.bullets.map((b) => b.trim()).filter(Boolean);
       const isLastProject = idx === filledProjects.length - 1;
-      xml += paraXml(runXml(`${idx + 1}.\t${proj.name.trim()}`), {
+      xml += paraXml(`${runXml(`${idx + 1}.`)}${tabRunXml()}${runXml(proj.name.trim())}`, {
         leftIndent: 360,
         hanging: 360,
         after: bullets.length > 0 ? 60 : isLastProject ? 100 : 90,
       });
       bullets.forEach((b, bIdx) => {
         const isLastBullet = bIdx === bullets.length - 1;
-        xml += paraXml(runXml(`\u2022\t${b}`), {
+        xml += paraXml(`${runXml("\u2022")}${tabRunXml()}${runXml(b)}`, {
           leftIndent: 720,
           hanging: 260,
           after: isLastBullet ? (isLastProject ? 100 : 90) : 50,
@@ -179,20 +184,20 @@ function buildExperienceLetterBodyXml(data: ExperienceLetterDocxInput): string {
 
     xml += paraXml(
       runXml(
-        `During this period, ${p.subject} has been involved with the following projects and architectural competitions:`
+        `During this period, ${p.subject} ${p.hasVerb} been involved with the following projects and architectural competitions:`
       ),
       { after: 180 }
     );
 
     filledProjects.forEach((proj, idx) => {
-      const rawP2Title = ((proj.page2Name || "").trim() || proj.name.trim()).replace(/^Project\s*[–-]\s*/i, "");
+      const rawP2Title = ((proj.page2Name || "").trim() || proj.name.trim()).replace(/^Project\s*[–—:-]\s*/i, "");
       const descLines = (proj.description || "")
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
       const isLastProject = idx === filledProjects.length - 1;
 
-      xml += paraXml(runXml(`${idx + 1}.\t${rawP2Title}`, { bold: true }), {
+      xml += paraXml(`${runXml(`${idx + 1}.`, { bold: true })}${tabRunXml()}${runXml(rawP2Title, { bold: true })}`, {
         leftIndent: 360,
         hanging: 360,
         before: 40,
@@ -256,7 +261,7 @@ function tableXml(cols: number[], rows: Array<{ cells: string[]; header?: boolea
       const tds = r.cells
         .map((c, idx) => cellXml(cols[idx], c, Boolean(r.header || r.boldCols?.includes(idx))))
         .join("");
-      return `<w:tr><w:trPr><w:cantSplit/>${hdr}<w:trHeight w:val="220" w:hRule="atLeast"/></w:trPr>${tds}</w:tr>`;
+      return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="220" w:hRule="atLeast"/>${hdr}</w:trPr>${tds}</w:tr>`;
     })
     .join("");
   return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>`;
@@ -355,8 +360,7 @@ function buildChecklistBodyXml(data: HandoverChecklistDocxInput): string {
 
   xml += paraXml(
     runXml(
-      "I confirm that the work, files, access and property listed above have been handed over. N/A means not applicable.",
-      { size: 18 }
+      "I confirm that the work, files, access and property listed above have been handed over. N/A means not applicable."
     ),
     { keepNext: true, before: 200, after: 80 }
   );
@@ -423,7 +427,6 @@ function buildChecklistBodyXml(data: HandoverChecklistDocxInput): string {
     );
   }
 
-  void CONTENT_W;
   return xml;
 }
 
@@ -452,15 +455,15 @@ async function renderWithVssTemplate(bodyXml: string, filename: string): Promise
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function downloadExperienceLetterDocx(data: ExperienceLetterDocxInput): Promise<void> {
-  const slug = (data.employeeName || "Employee").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const slug = (data.employeeName || "Employee").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "Employee";
   await renderWithVssTemplate(buildExperienceLetterBodyXml(data), `VSS_Experience_Letter_${slug}.docx`);
 }
 
 export async function downloadHandoverChecklistDocx(data: HandoverChecklistDocxInput): Promise<void> {
-  const slug = (data.details.employeeName || "Employee").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const slug = (data.details.employeeName || "Employee").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "Employee";
   await renderWithVssTemplate(buildChecklistBodyXml(data), `VSS_Handover_Checklist_${slug}.docx`);
 }

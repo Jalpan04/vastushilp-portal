@@ -78,11 +78,47 @@
   .toast-stack,
   .drawer-backdrop,
   .drawer-panel,
-  .modal-backdrop,
+  body:not(.printing-modal) .modal-backdrop,
   .search-overlay,
   .living-rail,
   .dev-note-bar,
   .micro-tooltip {
+    display: none !important;
+  }
+
+  body.printing-modal .app-shell,
+  body.printing-modal > *:not(.modal-backdrop) {
+    display: none !important;
+  }
+
+  body.printing-modal .modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  body.printing-modal .modal-dialog {
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-modal .modal-body {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.printing-modal .modal-header,
+  body.printing-modal .modal-footer {
     display: none !important;
   }
 
@@ -136,7 +172,7 @@
   .data-table th,
   .data-table td {
     padding: 6px 8px !important;
-    font-size: 8.5pt !important;
+    font-size: 10pt !important;
     border-color: #999999 !important;
   }
 
@@ -216,6 +252,7 @@
 
   .vss-red-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 10pt;
     line-height: 1.15;

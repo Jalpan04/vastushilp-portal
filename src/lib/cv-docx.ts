@@ -36,6 +36,7 @@ const CONTENT_W = 10205; // 180 mm (18 cm) exact content width
 
 function escXml(str: string): string {
   return (str || "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -107,7 +108,7 @@ function threeColRowXml(
   isHeader = false
 ): string {
   const hdrXml = isHeader ? `<w:tblHeader/>` : "";
-  return `<w:tr><w:trPr><w:cantSplit/>${hdrXml}<w:trHeight w:val="250" w:hRule="atLeast"/></w:trPr>${cellXml(w1, cellParaXml(c1, 20, isHeader))}${cellXml(w2, cellParaXml(c2, 20, isHeader))}${cellXml(w3, cellParaXml(c3, 20, isHeader))}</w:tr>`;
+  return `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="250" w:hRule="atLeast"/>${hdrXml}</w:trPr>${cellXml(w1, cellParaXml(c1, 20, isHeader))}${cellXml(w2, cellParaXml(c2, 20, isHeader))}${cellXml(w3, cellParaXml(c3, 20, isHeader))}</w:tr>`;
 }
 
 function singleColRowXml(w: number, text: string, minH = 250): string {
@@ -122,7 +123,7 @@ function formatDobYmd(iso: string): string {
 
 export function sortScoreFromPeriod(text: string): number {
   const s = (text || "").toLowerCase();
-  if (/present|current|now|ongoing/.test(s)) return 9999;
+  if (/\b(present|current|now|ongoing)\b/.test(s)) return 9999;
   const years = s.match(/\b(19|20)\d{2}\b/g);
   if (!years || years.length === 0) return 0;
   return Math.max(...years.map(Number));
@@ -206,7 +207,7 @@ function buildCvBodyXml(cv: CvData): string {
   return xml;
 }
 
-export async function downloadCvDocx(cv: CvData): Promise<void> {
+export async function buildCvDocxBlob(cv: CvData): Promise<{ blob: Blob; filename: string }> {
   const res = await fetch("/templates/mom-template.docx");
   if (!res.ok) throw new Error("Could not load VSS CV template");
   const zip = await JSZip.loadAsync(await res.arrayBuffer());
@@ -226,11 +227,16 @@ export async function downloadCvDocx(cv: CvData): Promise<void> {
     mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   });
 
-  const slug = (cv.name || "Staff").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const slug = (cv.name || "Staff").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "Staff";
+  return { blob, filename: `VSS_CV_${slug}.docx` };
+}
+
+export async function downloadCvDocx(cv: CvData): Promise<void> {
+  const { blob, filename } = await buildCvDocxBlob(cv);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `VSS_CV_${slug}.docx`;
+  a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

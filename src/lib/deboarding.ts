@@ -187,7 +187,8 @@ export function formatOrdinalDate(isoDate: string): string {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
   ];
-  const month = months[monthIdx] || "";
+  if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) return isoDate;
+  const month = months[monthIdx];
   const mod100 = day % 100;
   let suffix = "th";
   if (mod100 < 11 || mod100 > 13) {
@@ -199,23 +200,27 @@ export function formatOrdinalDate(isoDate: string): string {
 }
 
 export function formatMonthYear(value: string): string {
-  const m = /^(\d{4})-(\d{2})$/.exec(value.trim());
+  const m = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value.trim());
   if (!m) return value.trim();
+  const monthIdx = Number(m[2]) - 1;
+  if (monthIdx < 0 || monthIdx > 11) return value.trim();
   const months = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
   ];
-  return `${months[Number(m[2]) - 1] || ""} ${m[1]}`;
+  return `${months[monthIdx]} ${m[1]}`;
 }
 
 export function getPronouns(set: PronounSet) {
-  if (set === "she") return { subject: "she", subjectCap: "She", object: "her", verb: "was" };
-  if (set === "they") return { subject: "they", subjectCap: "They", object: "them", verb: "were" };
-  return { subject: "he", subjectCap: "He", object: "him", verb: "was" };
+  if (set === "she") return { subject: "she", subjectCap: "She", object: "her", verb: "was", hasVerb: "has" };
+  if (set === "they") return { subject: "they", subjectCap: "They", object: "them", verb: "were", hasVerb: "have" };
+  return { subject: "he", subjectCap: "He", object: "him", verb: "was", hasVerb: "has" };
 }
 
 export function buildArticle(designation: string): string {
   const clean = designation.trim();
   if (!clean) return "an";
+  if (/^(HR|MBA|MFA|MSc|MTech|MArch|FRICS|LLM)\b/.test(clean)) return "an";
+  if (/^(uni|use|eu)/i.test(clean)) return "a";
   return /^[aeiou]/i.test(clean) ? "an" : "a";
 }

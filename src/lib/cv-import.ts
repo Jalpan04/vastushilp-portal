@@ -69,47 +69,54 @@ function pad2(n: string | number): string {
   return String(n).padStart(2, "0");
 }
 
+function isValidYmd(y: number, mo: number, d: number): boolean {
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2100) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
 export function normalizeDobToIso(raw: string): string {
   const s = (raw || "").trim();
   if (!s) return "";
 
   // YYYY-MM-DD or YYYY/MM/DD
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s);
-  if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  if (m && isValidYmd(Number(m[1]), Number(m[2]), Number(m[3]))) {
+    return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  }
 
   // DD-MM-YYYY or DD/MM/YYYY
   m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);
-  if (m) {
-    const d = Number(m[1]);
-    const mo = Number(m[2]);
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-      return `${m[3]}-${pad2(mo)}-${pad2(d)}`;
+  if (m && isValidYmd(Number(m[3]), Number(m[2]), Number(m[1]))) {
+    return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  }
+
+  // "24th Jun. 1998" / "24 June, 1998"
+  m = /^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?,?\s+(\d{4})$/.exec(s);
+  if (m && MONTH_MAP[m[2].toLowerCase()]) {
+    const mo = Number(MONTH_MAP[m[2].toLowerCase()]);
+    if (isValidYmd(Number(m[3]), mo, Number(m[1]))) {
+      return `${m[3]}-${pad2(mo)}-${pad2(m[1])}`;
     }
   }
 
-  // "24 Jun 1998" / "24 June, 1998"
-  m = /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/.exec(s);
-  if (m && MONTH_MAP[m[2].toLowerCase()]) {
-    return `${m[3]}-${MONTH_MAP[m[2].toLowerCase()]}-${pad2(m[1])}`;
-  }
-
-  // "Jun 24, 1998" / "June 24 1998"
-  m = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(s);
+  // "Jun 24th, 1998" / "June 24 1998"
+  m = /^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/.exec(s);
   if (m && MONTH_MAP[m[1].toLowerCase()]) {
-    return `${m[3]}-${MONTH_MAP[m[1].toLowerCase()]}-${pad2(m[2])}`;
+    const mo = Number(MONTH_MAP[m[1].toLowerCase()]);
+    if (isValidYmd(Number(m[3]), mo, Number(m[2]))) {
+      return `${m[3]}-${pad2(mo)}-${pad2(m[2])}`;
+    }
   }
 
   return "";
 }
 
 function sanitizeJsonText(input: string): string {
-  // Replace zero-width chars and curly/smart quotes
-  let s = input
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'");
+  // Strip zero-width chars
+  const s = input.replace(/[\u200B-\u200D\uFEFF]/g, "");
 
-  // Escape literal newlines/tabs inside double-quoted JSON strings
+  // Normalize control chars and trailing commas only outside strings
   let out = "";
   let inString = false;
   let escaped = false;
@@ -131,17 +138,25 @@ function sanitizeJsonText(input: string): string {
         // drop CR inside strings
       } else if (ch === "\t") {
         out += "\\t";
+      } else if (ch.charCodeAt(0) < 0x20) {
+        // drop illegal ASCII control chars inside JSON strings
       } else {
         out += ch;
       }
     } else {
-      if (ch === '"') inString = true;
-      out += ch;
+      if (ch === '"' || ch === "\u201C" || ch === "\u201D") {
+        out += '"';
+        inString = true;
+      } else if (ch === ",") {
+        // Skip trailing comma if next non-whitespace char is } or ]
+        let j = i + 1;
+        while (j < s.length && /\s/.test(s[j])) j++;
+        if (s[j] !== "}" && s[j] !== "]") out += ch;
+      } else {
+        out += ch;
+      }
     }
   }
-
-  // Strip trailing commas before } or ]
-  out = out.replace(/,\s*([}\]])/g, "$1");
   return out;
 }
 
