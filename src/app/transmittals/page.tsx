@@ -12,7 +12,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { AutoGrowTextarea, Checkbox, Select } from "@/components/ui/Inputs";
 import { PrintHeader, PrintSignoff } from "@/components/ui/PrintHeader";
 import { playConfirmationTone } from "@/lib/audio";
-import { formatDate } from "@/lib/format";
+import { formatDate, todayLocalIso } from "@/lib/format";
 
 interface TransmittalDrawing {
   code: string;
@@ -51,7 +51,7 @@ export default function TransmittalsPage() {
   const [projectName, setProjectName] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [recipientFirm, setRecipientFirm] = useState("");
-  const [issueDate, setIssueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [issueDate, setIssueDate] = useState(() => todayLocalIso());
   const [purpose, setPurpose] = useState("For Approval");
   const [direction, setDirection] = useState<"outgoing" | "incoming">("outgoing");
   const [notes, setNotes] = useState("");
@@ -151,7 +151,7 @@ export default function TransmittalsPage() {
             <h2>Employee Access Required</h2>
           </div>
           <p className="secondary text-sm" style={{ marginBottom: 16 }}>
-            Sign in with your studio email to issue transmittals and print cover sheets.
+            Sign in with your studio account to issue transmittals and print cover sheets.
           </p>
           <FloodButton size="sm" onClick={openSignIn}>Sign In</FloodButton>
         </div>
@@ -242,7 +242,7 @@ export default function TransmittalsPage() {
               </tr>
             )}
             {sortedList.map((t) => (
-              <tr key={t.id}>
+              <tr key={t.id} data-hl-id={`tx-${t.transmittal_id}`}>
                 <td>{t.transmittal_id}</td>
                 <td className="cell-sans" style={{ fontWeight: 500 }}>{t.project_name}</td>
                 <td className="cell-sans">{t.recipient_name}</td>

@@ -132,7 +132,7 @@ export function FormWorkspace({
                   </button>
                 )}
                 <Link
-                  href={isCoreForm ? "/submissions" : "/formats"}
+                  href={isCoreForm ? "/inbox" : "/formats"}
                   className="btn btn-hairline btn-sm"
                 >
                   {isCoreForm ? "Inbox" : "Back to Formats"}
@@ -173,7 +173,7 @@ export function FormWorkspace({
                       docTitle={title}
                       refNo={refNo || "DRAFT"}
                       date={formatDate(todayLocalIso())}
-                      submittedBy={user ? `${user.name} (${user.email})` : undefined}
+                      submittedBy={user ? user.name : undefined}
                     />
                     {children}
                     <PrintSignoff />

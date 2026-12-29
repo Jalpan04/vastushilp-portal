@@ -186,7 +186,7 @@ export default function RoomsPage() {
   return (
     <div className="container page-section">
       <BackLink fallbackHref="/work" />
-      <div className="page-header">
+      <div className="page-header" data-tour="meetings-main">
         <h1 className="page-title">Meetings</h1>
         {user ? (
           <AccentButton size="sm" onClick={() => openNew()}>

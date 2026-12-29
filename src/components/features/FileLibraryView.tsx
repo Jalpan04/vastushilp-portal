@@ -79,23 +79,31 @@ export function FileLibraryView({
     });
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ category, history: "1" });
-      const res = await fetch(`/api/files?${qs.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/files?${qs.toString()}`, { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (res.ok) {
         const data = (await res.json()) as { files: FileEntry[] };
-        setFiles(data.files || []);
+        if (!signal?.aborted) setFiles(data.files || []);
+      } else {
+        setFiles([]);
       }
+    } catch {
+      if (!signal?.aborted) setFiles([]);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [category]);
 
   useEffect(() => {
+    const controller = new AbortController();
     setSubFilter("All");
-    void load();
+    setFiles([]);
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load, role]);
 
   const subcategories = useMemo(
@@ -209,6 +217,7 @@ export function FileLibraryView({
               return (
                 <div
                   key={f.id}
+                  data-hl-id={`file-${f.id}`}
                   className="card card-interactive form-hub-card"
                   style={{ cursor: "pointer" }}
                   onClick={() => {

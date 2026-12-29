@@ -25,7 +25,7 @@ import { Dropzone } from "@/components/ui/Inputs";
 import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import { MomEditor } from "@/components/features/MomEditor";
 import { playConfirmationTone } from "@/lib/audio";
-import { formatDate, sanitizeRichHtml, statusBadgeClass, todayLocalIso } from "@/lib/format";
+import { escapeHtml, formatDate, sanitizeRichHtml, statusBadgeClass, todayLocalIso } from "@/lib/format";
 import { downloadBlankMomFormat, downloadMomDocx, extractPrintRows } from "@/lib/mom-docx";
 
 type MomView = "hub" | "create" | "submit";
@@ -323,7 +323,7 @@ export default function MomPage() {
             externalFirm: "",
             vssAttendees: [],
             externalAttendees: [],
-            bodyHtml: `<p>Uploaded MOM document: ${submitFile.name}</p>`,
+            bodyHtml: `<p>Uploaded MOM document: ${escapeHtml(submitFile.name)}</p>`,
           },
         })
       );
@@ -455,7 +455,7 @@ export default function MomPage() {
 
           {savedList.length > 0 && (
             <section className="stack-sm">
-              <div className="section-label">Saved MOMs ({savedList.length})</div>
+              <div className="section-label">Saved MOMs</div>
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
@@ -730,6 +730,7 @@ export default function MomPage() {
       )}
 
       {/* Exact Official VSS Multi-Page Print Sheet (Repeating Closed Double Red Border + Sun Logo Header + Fixed Footer) */}
+      {view === "create" && (
       <div className="print-only">
         <div className="vss-print-frame" aria-hidden="true">
           <div className="vss-print-frame-inner">
@@ -849,6 +850,7 @@ export default function MomPage() {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

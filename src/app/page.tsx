@@ -73,6 +73,7 @@ export default function HomePage() {
   const [dash, setDash] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeNotice, setActiveNotice] = useState<Announcement | null>(null);
+  const [showAllNotices, setShowAllNotices] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,11 +103,10 @@ export default function HomePage() {
   const pendingSigns = dash?.pendingSigns || [];
   const scheduleBookings = dash?.scheduleBookings || [];
   const scheduleLabel = dash?.scheduleLabel || "Today";
-  const pinnedCount = announcements.filter((a) => a.pinned === 1).length;
-
-  const leadNotice = announcements[0] || null;
-  const secondaryNotices = announcements.slice(1, 3);
-  const extraNotices = announcements.slice(3);
+  const pinnedNotices = announcements.filter((a) => a.pinned === 1).slice(0, 3);
+  const regularNotices = announcements.filter((a) => a.pinned !== 1);
+  const visibleRegularNotices = showAllNotices ? regularNotices : regularNotices.slice(0, 4);
+  const hasMoreNotices = regularNotices.length > 4;
 
   const now = new Date();
   const localYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -140,7 +140,7 @@ export default function HomePage() {
           <section className="welcome-strip">
             <div>
               <div style={{ fontWeight: 500, fontSize: "0.9375rem" }}>New to the studio?</div>
-              <p className="secondary text-sm">Start with the Day-1 checklist or download your internship paperwork.</p>
+              <p className="secondary text-sm">Start with the Onboarding guide or download your internship paperwork.</p>
             </div>
             <div className="row">
               <Link href="/onboarding" className="btn btn-ink btn-sm">Onboarding</Link>
@@ -179,7 +179,7 @@ export default function HomePage() {
                     <span className="muted"> — {ps.title} awaiting your signature</span>
                   </span>
                 </div>
-                <Link href={`/submissions?inspect=${ps.id}`} className="btn btn-hairline btn-sm" style={{ background: "var(--bg)" }}>
+                <Link href={`/inbox?inspect=${ps.id}`} className="btn btn-hairline btn-sm" style={{ background: "var(--bg)" }}>
                   Sign
                 </Link>
               </div>
@@ -187,103 +187,150 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* Band 3: All Active Announcements (Asymmetric Lead + Grid, auto-expires in 2 days or at dated expiry) */}
-        <section className="stack-sm">
+        {/* Band 3: Active Announcements (Pinned up to 3, then clean vertical list) */}
+        <section className="stack-sm" data-tour="home-notices">
           <div className="section-label">Announcements</div>
 
           {loading ? (
-            <div className="home-grid-7-5" aria-hidden="true">
-              <div className="home-col-7">
-                <div className="notice-lead-card" style={{ cursor: "default", minHeight: 168 }}>
-                  <div className="stack-sm">
-                    <div className="skeleton-bar" />
-                    <div className="skeleton-bar short" />
-                  </div>
+            <div className="stack-sm" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="notice-compact-card" style={{ cursor: "default" }}>
+                  <div className="skeleton-bar" />
                   <div className="skeleton-bar short" />
                 </div>
-              </div>
-              <div className="home-col-5">
-                {[0, 1].map((i) => (
-                  <div key={i} className="notice-compact-card" style={{ cursor: "default" }}>
-                    <div className="skeleton-bar" />
-                    <div className="skeleton-bar short" />
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
-          ) : leadNotice ? (
+          ) : announcements.length > 0 ? (
             <div className="stack-md">
-              <div className="home-grid-7-5">
-                <div className="home-col-7">
-                  <button
-                    type="button"
-                    onClick={() => setActiveNotice(leadNotice)}
-                    className="notice-lead-card"
-                  >
-                    <div className="stack-sm">
-                      <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}>
-                        {leadNotice.pinned === 1 && (
-                          <Pin size={14} strokeWidth={1.65} style={{ color: "var(--accent)", flexShrink: 0, marginTop: 4 }} />
-                        )}
-                        <h2 style={{ fontSize: "1.18rem", fontWeight: 500, lineHeight: 1.3, textWrap: "balance" }}>
-                          {leadNotice.title}
-                        </h2>
+              {pinnedNotices.length > 0 && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${pinnedNotices.length}, minmax(0, 1fr))`,
+                    gap: 12,
+                  }}
+                >
+                  {pinnedNotices.map((a) => (
+                    <button
+                      key={a.id}
+                      id={`notice-${a.id}`}
+                      data-hl-id={`notice-${a.id}`}
+                      type="button"
+                      onClick={() => setActiveNotice(a)}
+                      className="notice-lead-card"
+                      style={{ minHeight: 132, height: "100%" }}
+                    >
+                      <div className="stack-xs" style={{ textAlign: "left" }}>
+                        <div className="row" style={{ gap: 6, flexWrap: "nowrap", alignItems: "flex-start" }}>
+                          <Pin
+                            size={13}
+                            strokeWidth={1.75}
+                            fill="currentColor"
+                            style={{ color: "var(--accent)", flexShrink: 0, marginTop: 4 }}
+                          />
+                          <h2 style={{ fontSize: "1rem", fontWeight: 600, lineHeight: 1.3, textWrap: "balance" }}>
+                            {a.title}
+                          </h2>
+                        </div>
+                        <p
+                          className="secondary text-sm"
+                          style={{
+                            lineHeight: 1.5,
+                            display: "-webkit-box",
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {a.body}
+                        </p>
                       </div>
-                      <p className="secondary text-sm" style={{ lineHeight: 1.6 }}>
-                        {leadNotice.body}
-                      </p>
-                    </div>
-                    <div className="row-between" style={{ width: "100%", paddingTop: 8, borderTop: "1px solid var(--hairline)" }}>
-                      <span className="tabular muted text-xs">
-                        {leadNotice.category} · {formatShortDate(leadNotice.created_at)}
-                      </span>
-                      <span className="row text-xs" style={{ gap: 4, fontWeight: 500 }}>
-                        Open <ArrowRight size={13} strokeWidth={1.65} />
-                      </span>
-                    </div>
-                  </button>
+                      <div
+                        className="row-between"
+                        style={{ width: "100%", paddingTop: 8, borderTop: "1px solid var(--hairline)" }}
+                      >
+                        <span className="tabular muted text-xs">
+                          {a.category} · {formatShortDate(a.created_at)}
+                        </span>
+                        <span className="row text-xs" style={{ gap: 4, fontWeight: 500, color: "var(--ink)" }}>
+                          Open <ArrowRight size={13} strokeWidth={1.65} />
+                        </span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
+              )}
 
-                {secondaryNotices.length > 0 && (
-                  <div className="home-col-5">
-                    {secondaryNotices.map((a) => (
+              {regularNotices.length > 0 && (
+                <div className="stack-sm">
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                      gap: 12,
+                    }}
+                  >
+                    {visibleRegularNotices.map((a) => (
                       <button
                         key={a.id}
+                        id={`notice-${a.id}`}
+                        data-hl-id={`notice-${a.id}`}
                         type="button"
                         onClick={() => setActiveNotice(a)}
-                        className="notice-compact-card"
+                        className="notice-lead-card"
+                        style={{ minHeight: 148, padding: 16, height: "100%" }}
                       >
-                        <div className="text-sm" style={{ fontWeight: 500, lineHeight: 1.35, textWrap: "balance" }}>
-                          {a.title}
+                        <div className="stack-xs" style={{ textAlign: "left", width: "100%" }}>
+                          <div
+                            style={{
+                              fontSize: "0.9375rem",
+                              fontWeight: 500,
+                              color: "var(--ink)",
+                              lineHeight: 1.3,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}
+                          >
+                            {a.title}
+                          </div>
+                          <div
+                            className="secondary text-xs"
+                            style={{
+                              lineHeight: 1.45,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 3,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}
+                          >
+                            {a.body}
+                          </div>
                         </div>
-                        <div className="row-between" style={{ width: "100%" }}>
-                          <span className="tabular muted text-xs">{a.category}</span>
-                          <span className="tabular muted text-xs">{formatShortDate(a.created_at)}</span>
+                        <div
+                          className="row-between"
+                          style={{ width: "100%", paddingTop: 8, borderTop: "1px solid var(--hairline)" }}
+                        >
+                          <span className="tabular muted text-xs" style={{ whiteSpace: "nowrap" }}>
+                            {formatShortDate(a.created_at)}
+                          </span>
+                          <ArrowRight size={13} strokeWidth={1.65} style={{ color: "var(--ink)" }} />
                         </div>
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
-
-              {extraNotices.length > 0 && (
-                <div className="grid-3" style={{ gap: 16 }}>
-                  {extraNotices.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => setActiveNotice(a)}
-                      className="notice-compact-card"
-                    >
-                      <div className="text-sm" style={{ fontWeight: 500, lineHeight: 1.35, textWrap: "balance" }}>
-                        {a.title}
-                      </div>
-                      <div className="row-between" style={{ width: "100%" }}>
-                        <span className="tabular muted text-xs">{a.category}</span>
-                        <span className="tabular muted text-xs">{formatShortDate(a.created_at)}</span>
-                      </div>
-                    </button>
-                  ))}
+                  {hasMoreNotices && (
+                    <div style={{ display: "flex", justifyContent: "center" }}>
+                      <button
+                        type="button"
+                        className="btn btn-hairline btn-sm"
+                        onClick={() => setShowAllNotices((v) => !v)}
+                      >
+                        {showAllNotices ? "Show less" : "Show more"}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -297,11 +344,11 @@ export default function HomePage() {
 
         {/* Band 4: 2/3 Studio Calendar + 1/3 Meetings Side-by-Side */}
         <section className="home-grid-8-4">
-          <div className="home-col-8">
+          <div className="home-col-8" data-tour="home-calendar">
             <StudioCalendar />
           </div>
 
-          <div className="home-col-4 stack-sm">
+          <div className="home-col-4 stack-sm" data-tour="home-meetings">
             <div className="row-between">
               <div className="section-label">{scheduleLabel}&rsquo;s Meetings</div>
               <Link href="/meetings" className="link-underline text-xs secondary">All Meetings</Link>

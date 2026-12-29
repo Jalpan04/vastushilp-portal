@@ -61,18 +61,22 @@ export default function DrawingsPage() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    const qs = new URLSearchParams();
-    if (projectFilter) qs.set("project", projectFilter);
-    if (discFilter !== "All") qs.set("discipline", discFilter);
-    if (q.trim()) qs.set("q", q.trim());
-    const res = await fetch(`/api/drawings?${qs.toString()}`, { cache: "no-store" });
-    if (res.ok) {
-      const data = (await res.json()) as { drawings: DrawingRow[]; projects: string[] };
-      setDrawings(data.drawings || []);
-      setProjects(data.projects || []);
-      if (data.projects?.length && !rProject) setRProject(data.projects[0]);
+    try {
+      const qs = new URLSearchParams();
+      if (projectFilter) qs.set("project", projectFilter);
+      if (discFilter !== "All") qs.set("discipline", discFilter);
+      if (q.trim()) qs.set("q", q.trim());
+      const res = await fetch(`/api/drawings?${qs.toString()}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { drawings: DrawingRow[]; projects: string[] };
+        setDrawings(data.drawings || []);
+        setProjects(data.projects || []);
+        if (data.projects?.length) setRProject((prev) => prev || data.projects[0]);
+      }
+    } catch {
+      // keep previous list on transient network error
     }
-  }, [user, projectFilter, discFilter, q, rProject]);
+  }, [user, projectFilter, discFilter, q]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 120);
@@ -120,7 +124,7 @@ export default function DrawingsPage() {
             <h2>Employee Access Required</h2>
           </div>
           <p className="secondary text-sm" style={{ marginBottom: 16 }}>
-            Sign in with your studio email to browse or reserve sheet numbers.
+            Sign in with your studio account to browse or reserve sheet numbers.
           </p>
           <FloodButton size="sm" onClick={openSignIn}>Sign In</FloodButton>
         </div>
@@ -196,7 +200,7 @@ export default function DrawingsPage() {
               </tr>
             )}
             {sortedDrawings.map((d) => (
-              <tr key={d.id}>
+              <tr key={d.id} data-hl-id={`drawing-${d.id}`}>
                 <td style={{ fontWeight: 500 }}>{d.code}</td>
                 <td className="cell-sans">{d.project_name}</td>
                 <td className="cell-sans">{d.title}</td>

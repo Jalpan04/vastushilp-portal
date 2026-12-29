@@ -50,25 +50,40 @@ export function SubmissionInspectModal({
   const [signing, setSigning] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(-1);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     if (!submissionId) {
       setSub(null);
       setViewerIndex(-1);
+      setLoadError("");
       return;
     }
-    let active = true;
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/forms/${submissionId}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { submission?: FullSubmission } | null) => {
-        if (active) setSub(d?.submission || null);
+    setLoadError("");
+    fetch(`/api/forms/${submissionId}`, { cache: "no-store", signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) {
+          const errBody = (await r.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errBody.error || "Could not load submission.");
+        }
+        return (await r.json()) as { submission?: FullSubmission };
+      })
+      .then((d) => {
+        setSub(d?.submission || null);
+        if (!d?.submission) setLoadError("Submission not found.");
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setSub(null);
+        setLoadError(err instanceof Error ? err.message : "Could not load submission.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [submissionId]);
 
@@ -119,8 +134,8 @@ export function SubmissionInspectModal({
   const editRoute = sub
     ? sub.form_type === "handover"
       ? sub.payload?.deboardingKind === "experience_letter"
-        ? "/work/handover/experience-letter"
-        : "/work/handover/checklist"
+        ? "/work/deboarding/experience-letter"
+        : "/work/deboarding/checklist"
       : FORM_ROUTE[sub.form_type]
     : undefined;
 
@@ -179,7 +194,7 @@ export function SubmissionInspectModal({
         open={Boolean(submissionId)}
         onClose={onClose}
         size="lg"
-        title={sub ? sub.title : "Loading submission..."}
+        title={sub ? sub.title : loadError ? "Unable to Load" : "Loading submission..."}
         subtitle={sub ? `${sub.ref_no} · ${sub.author_name}` : undefined}
         footer={
           sub && (
@@ -194,7 +209,20 @@ export function SubmissionInspectModal({
                   <FileText size={14} strokeWidth={1.65} /> {exportingWord ? "Preparing Word..." : "Download Word"}
                 </button>
               ) : (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    document.body.classList.add("printing-modal");
+                    const cleanup = () => {
+                      document.body.classList.remove("printing-modal");
+                      window.removeEventListener("afterprint", cleanup);
+                    };
+                    window.addEventListener("afterprint", cleanup);
+                    window.print();
+                    window.setTimeout(cleanup, 1000);
+                  }}
+                >
                   <Printer size={14} strokeWidth={1.65} /> Print
                 </button>
               )}
@@ -203,9 +231,8 @@ export function SubmissionInspectModal({
                   <>
                     <button
                       type="button"
-                      className="btn btn-hairline btn-sm"
+                      className="btn btn-danger-outline btn-sm"
                       disabled={signing}
-                      style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
                       onClick={() => void handleSign("declined")}
                     >
                       Decline
@@ -235,7 +262,13 @@ export function SubmissionInspectModal({
           </div>
         )}
 
-        {!loading && sub && (
+        {!loading && loadError && (
+          <div className="text-sm" style={{ color: "var(--danger)", padding: "16px 0" }}>
+            {loadError}
+          </div>
+        )}
+
+        {!loading && !loadError && sub && (
           <div className="stack-md">
             <div className="row-between">
               <div className="tabular muted text-xs">

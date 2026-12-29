@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
@@ -20,8 +20,11 @@ export default function SignaturePage() {
   );
   const [website, setWebsite] = useState("https://www.vssangath.org");
 
+  const prefilledRef = useRef(false);
+
   useEffect(() => {
-    if (user) {
+    if (user && !prefilledRef.current) {
+      prefilledRef.current = true;
       setName(user.name || "");
       setDesignation(user.designation || "");
       setPhone(user.phone || "");
@@ -32,7 +35,9 @@ export default function SignaturePage() {
       .then((r) => (r.ok ? r.json() : { settings: {} }))
       .then((d: { settings: Record<string, string> }) => {
         if (d.settings?.signature_address) setAddress(d.settings.signature_address);
-        if (d.settings?.signature_website) setWebsite(d.settings.signature_website);
+        if (d.settings?.signature_website && /^https?:\/\//i.test(d.settings.signature_website.trim())) {
+          setWebsite(d.settings.signature_website.trim());
+        }
       })
       .catch(() => {});
   }, [user]);
@@ -60,6 +65,7 @@ export default function SignaturePage() {
     );
   }
 
+  const safeWebsite = /^https?:\/\//i.test(website.trim()) ? website.trim() : "https://www.vssangath.org";
   const sigHtml = `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Poppins,Arial,sans-serif;font-size:13px;line-height:1.45;color:#000000;border-collapse:collapse;">
   <tr>
     <td style="padding-bottom:8px;border-bottom:1px solid #000000;">
@@ -71,7 +77,7 @@ export default function SignaturePage() {
     <td style="padding-top:8px;font-size:12px;color:#333333;">
       <strong style="color:#000000;">Vastushilpa SANGATH LLP</strong><br/>
       ${escapeHtml(address)}<br/>
-      ${phone ? `T: ${escapeHtml(phone)} &middot; ` : ""}<a href="mailto:${escapeHtml(email)}" style="color:#000000;text-decoration:none;">${escapeHtml(email)}</a> &middot; <a href="${escapeHtml(website)}" style="color:#a8424d;text-decoration:none;">${escapeHtml(website.replace(/^https?:\/\//, ""))}</a>
+      ${phone ? `T: ${escapeHtml(phone)} &middot; ` : ""}<a href="mailto:${escapeHtml(email)}" style="color:#000000;text-decoration:none;">${escapeHtml(email)}</a> &middot; <a href="${escapeHtml(safeWebsite)}" style="color:#a8424d;text-decoration:none;">${escapeHtml(safeWebsite.replace(/^https?:\/\//, ""))}</a>
     </td>
   </tr>
 </table>`;

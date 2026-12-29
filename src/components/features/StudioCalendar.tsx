@@ -235,6 +235,7 @@ export function StudioCalendar() {
             items={[
               { id: "monthly", label: "Monthly" },
               { id: "daily", label: "Daily" },
+              ...(user ? [{ id: "private", label: "Private" }] : []),
             ]}
             activeId={view}
             onChange={setView}
@@ -300,7 +301,7 @@ export function StudioCalendar() {
                         {c.day}
                       </span>
                       {total > 0 && (
-                        <span className="tabular text-xs" style={{ color: isSelected ? "var(--accent)" : "var(--ink-muted)", fontSize: "0.66rem", fontWeight: isSelected ? 600 : 400 }}>
+                        <span className="tabular text-xs" style={{ color: isSelected ? "var(--ink)" : "var(--ink-muted)", fontSize: "0.66rem", fontWeight: isSelected ? 600 : 400 }}>
                           {total}
                         </span>
                       )}
@@ -418,6 +419,76 @@ export function StudioCalendar() {
             )}
           </div>
         </div>
+      ) : view === "private" ? (
+        /* Private Notes View — Matched Fixed Height */
+        <div className="card studio-cal-fixed-h stack-md" style={{ padding: 20, overflowY: "auto" }}>
+          <div className="row-between" style={{ borderBottom: "1px solid var(--hairline)", paddingBottom: 12 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="cal-nav-btn prev" onClick={() => shiftMonth(-1)} aria-label="Previous month">
+                <ChevronLeft size={16} strokeWidth={1.65} />
+              </button>
+              <span className="tabular" style={{ fontSize: "1.02rem", fontWeight: 500 }}>
+                {MONTHS[viewMonth]} {viewYear}
+              </span>
+              <button type="button" className="cal-nav-btn next" onClick={() => shiftMonth(1)} aria-label="Next month">
+                <ChevronRight size={16} strokeWidth={1.65} />
+              </button>
+            </div>
+            <span className="badge" style={{ gap: 4 }}>
+              <Lock size={11} strokeWidth={1.8} /> Visible only to you
+            </span>
+          </div>
+
+          {(() => {
+            const privateEvents = events.filter((e) => e.visibility === "private");
+            if (privateEvents.length === 0) {
+              return (
+                <div className="muted text-sm" style={{ padding: "20px 0" }}>
+                  {canPublic
+                    ? "No private notes this month — click Add Event and select Private so only you can see it."
+                    : "No private notes this month — click Add Note to save a reminder only you can see."}
+                </div>
+              );
+            }
+            return (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 120 }}>Date</th>
+                      <th style={{ width: 100 }}>Time</th>
+                      <th>Note</th>
+                      <th className="num" aria-label="Remove" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {privateEvents.map((ev) => (
+                      <tr key={`prv-${ev.id}`}>
+                        <td className="tabular muted">{ev.event_date}</td>
+                        <td className="tabular muted">{ev.event_time || "ALL DAY"}</td>
+                        <td className="cell-sans">
+                          <div style={{ fontWeight: 500 }}>{ev.title}</div>
+                          {ev.notes && <div className="muted text-xs">{ev.notes}</div>}
+                        </td>
+                        <td className="num">
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-icon"
+                            onClick={() => void handleDelete(ev)}
+                            aria-label="Delete private note"
+                            data-tip="Remove note"
+                          >
+                            <Trash2 size={13} strokeWidth={1.65} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
+        </div>
       ) : (
         /* Daily View — Matched Fixed Height */
         <div className="card studio-cal-fixed-h stack-md" style={{ padding: 20, overflowY: "auto" }}>
@@ -433,7 +504,16 @@ export function StudioCalendar() {
                 <ChevronRight size={16} strokeWidth={1.65} />
               </button>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedIso(todayIso)}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                const now = new Date();
+                setSelectedIso(todayIso);
+                setViewYear(now.getFullYear());
+                setViewMonth(now.getMonth());
+              }}
+            >
               Today
             </button>
           </div>

@@ -81,8 +81,7 @@ export function PageDocView({
           <h2>Employee Access Required</h2>
         </div>
         <p className="secondary text-sm" style={{ marginBottom: 16 }}>
-          {fallbackTitle || "This document"} is restricted to staff signed in with an official{" "}
-          <strong>@vssangath.org</strong> account.
+          {fallbackTitle || "This document"} is restricted to signed-in studio members.
         </p>
         <FloodButton size="sm" onClick={openSignIn}>
           Sign In to Read

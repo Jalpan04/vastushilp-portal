@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { FormWorkspace } from "@/components/features/FormWorkspace";
 import { AccentButton } from "@/components/ui/Button";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { DirectoryUser, EmployeePicker } from "@/components/ui/EmployeePicker";
+import { DirectoryUser, EmployeePicker, StaffNameInput } from "@/components/ui/EmployeePicker";
 import { Select } from "@/components/ui/Inputs";
 import { VssPrintSheet } from "@/components/ui/PrintHeader";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -111,20 +111,22 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
   const [revisionNote, setRevisionNote] = useState("");
   const [refresh, setRefresh] = useState(0);
 
+  const prefilledRef = useRef(false);
+  const hydratedRef = useRef(false);
+
   useEffect(() => {
-    if (user?.name && !applicantName) {
-      setApplicantName(user.name);
+    if (user?.name && !prefilledRef.current && !editId) {
+      prefilledRef.current = true;
+      setApplicantName((prev) => prev || user.name);
+      setApplicants((prev) => (prev.length === 0 ? [user.name] : prev));
     }
-    if (user?.name && applicants.length === 0) {
-      setApplicants([user.name]);
-    }
-  }, [user, applicantName, applicants.length]);
+  }, [user, editId]);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("edit");
     if (id) {
       setEditId(id);
-      fetch(`/api/forms/${id}`, { cache: "no-store" })
+      fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then(
           (
@@ -199,13 +201,15 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
         if (Array.isArray(parsed.applicants) && parsed.applicants.length > 0) setApplicants(parsed.applicants);
       }
     } catch {}
+    hydratedRef.current = true;
   }, [draftKey, kind]);
 
   useEffect(() => {
+    if (!hydratedRef.current || editId) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify({ travelRows, expenseRows, applicants }));
     } catch {}
-  }, [draftKey, travelRows, expenseRows, applicants]);
+  }, [draftKey, editId, travelRows, expenseRows, applicants]);
 
   const addApplicant = (u: DirectoryUser | null) => {
     if (!u) return;
@@ -257,7 +261,10 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
     setTravelRows([emptyTravelRow()]);
     setExpenseRows([emptyExpenseRow()]);
     setReceipts({});
+    setEditId(null);
+    setRevisionNote("");
     setSubmittedRef(undefined);
+    if (window.location.search) window.history.replaceState(null, "", `/work/reimbursement/${kind}`);
     localStorage.removeItem(draftKey);
     toast("Draft cleared");
   };
@@ -302,7 +309,7 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
       const url = editId ? `/api/forms/${editId}` : "/api/forms";
       const method = editId ? "PATCH" : "POST";
       const res = await fetch(url, { method, body: fd });
-      const data = (await res.json()) as { error?: string; ref_no?: string; submission?: { ref_no: string } };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; ref_no?: string; submission?: { ref_no: string } };
       if (!res.ok) {
         toast(data.error || "Could not submit claim");
         return;
@@ -317,6 +324,8 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
       if (window.location.search) window.history.replaceState(null, "", `/work/reimbursement/${kind}`);
       playConfirmationTone();
       toast(editId ? `Resubmitted ${ref || "claim"}` : `Submitted ${ref || "claim"}`);
+    } catch {
+      toast("Network error — could not submit claim");
     } finally {
       setSubmitting(false);
     }
@@ -463,20 +472,18 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
                           />
                         </td>
                         <td>
-                          <input
-                            className="input-box"
+                          <StaffNameInput
                             style={{ minWidth: 130 }}
                             value={r.team_leader}
-                            onChange={(e) => updateTravelRow(r.id, "team_leader", e.target.value)}
+                            onChange={(val) => updateTravelRow(r.id, "team_leader", val)}
                             placeholder="Authorised by"
                           />
                         </td>
                         <td>
-                          <input
-                            className="input-box"
+                          <StaffNameInput
                             style={{ minWidth: 130 }}
                             value={r.chief_accountant}
-                            onChange={(e) => updateTravelRow(r.id, "chief_accountant", e.target.value)}
+                            onChange={(val) => updateTravelRow(r.id, "chief_accountant", val)}
                             placeholder="Chief Accountant"
                           />
                         </td>
@@ -551,12 +558,11 @@ export function ReimbursementForm({ kind }: { kind: ReimbursementKind }) {
                           />
                         </td>
                         <td>
-                          <input
+                          <StaffNameInput
                             required
-                            className="input-box"
                             style={{ minWidth: 140 }}
                             value={r.team_lead}
-                            onChange={(e) => updateExpenseRow(r.id, "team_lead", e.target.value)}
+                            onChange={(val) => updateExpenseRow(r.id, "team_lead", val)}
                             placeholder="Team Lead name"
                           />
                         </td>

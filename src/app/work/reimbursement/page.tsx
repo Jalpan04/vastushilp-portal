@@ -18,7 +18,7 @@ export default function ReimbursementsHubPage() {
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("edit");
     if (!id) return;
-    fetch(`/api/forms/${id}`, { cache: "no-store" })
+    fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { submission?: { payload?: { reimbursementType?: string } } } | null) => {
         const raw = d?.submission?.payload?.reimbursementType;

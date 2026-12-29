@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeRichHtml } from "@/lib/format";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -59,17 +60,21 @@ function ToolbarMenu({
       if (!anchorEl.contains(t) && !menuRef.current?.contains(t)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
     };
     window.addEventListener("scroll", sync, true);
     window.addEventListener("resize", sync);
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("scroll", sync, true);
       window.removeEventListener("resize", sync);
       document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open, anchorEl, width, onClose]);
 
@@ -116,11 +121,17 @@ export function MomEditor({
   const tableBtnRef = useRef<HTMLButtonElement | null>(null);
   const linkBtnRef = useRef<HTMLButtonElement | null>(null);
 
+  const seededRef = useRef(false);
+
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== initialHtml) {
-      editorRef.current.innerHTML = initialHtml;
+    if (!editorRef.current) return;
+    if (!seededRef.current) {
+      editorRef.current.innerHTML = sanitizeRichHtml(initialHtml);
+      seededRef.current = true;
+    } else if (initialHtml === "" && editorRef.current.innerHTML !== "") {
+      editorRef.current.innerHTML = "";
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Only seed on mount or explicit reset to empty; never clobber caret while typing
   }, [initialHtml]);
 
   const exec = (cmd: string, value?: string) => {

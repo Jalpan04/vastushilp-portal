@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Lock, Pin, Plus, Printer, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { hasConsoleAccess, ROLE_LABELS, STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
+import { Drawer } from "@/components/ui/Drawer";
 import { DocumentViewer, type DocumentViewerTarget } from "@/components/ui/DocumentViewer";
 import { ImageViewer, ViewerImage } from "@/components/ui/ImageViewer";
 import { AccentButton, FloodButton, HoldToConfirmButton } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ import { SubmissionDetailView } from "@/components/features/SubmissionDetailView
 import { invalidateDirectoryCache } from "@/components/ui/EmployeePicker";
 import {
   copyTextToClipboard,
+  csvCell,
   FILE_CATEGORY_LABELS,
   formatBytes,
   formatCurrency,
@@ -120,8 +122,8 @@ const CORE_PAGE_ROUTES: Record<string, string> = {
 
 const DEFAULT_PAGE_SLUGS = [
   { value: "readme", label: "Portal Readme" },
-  { value: "onboarding-intern", label: "Onboarding — Intern Track" },
-  { value: "onboarding-staff", label: "Onboarding — Staff Track" },
+  { value: "onboarding-intern", label: "Onboarding — Intern" },
+  { value: "onboarding-staff", label: "Onboarding — Employee" },
   { value: "handbook", label: "Employee Handbook" },
   { value: "internship-format", label: "Internship Format" },
 ];
@@ -138,19 +140,22 @@ function slugifyDocTitle(title: string): string {
 export default function AdminPage() {
   const { role, openSignIn } = useAuth();
   const { toast } = useToast();
-  const [tab, setTab] = useState("claims");
+  const [tab, setTab] = useState(() => (role === "dev" ? "notes" : "claims"));
+  const activeFetchRef = useRef<AbortController | null>(null);
 
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [inspectSub, setInspectSub] = useState<Submission | null>(null);
   const [nextStatus, setNextStatus] = useState("under_review");
   const [revNote, setRevNote] = useState("");
   const [subFilter, setSubFilter] = useState("");
+  const [claimTypeFilter, setClaimTypeFilter] = useState("");
   const [savingDecision, setSavingDecision] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(-1);
   const [docViewerTarget, setDocViewerTarget] = useState<DocumentViewerTarget | null>(null);
   const [subSortBy, setSubSortBy] = useState<"ref_no" | "title" | "author_name">("ref_no");
   const [subSortDir, setSubSortDir] = useState<"asc" | "desc">("desc");
 
+  const [noticeDrawerOpen, setNoticeDrawerOpen] = useState(false);
   const [notices, setNotices] = useState<Announcement[]>([]);
   const [nTitle, setNTitle] = useState("");
   const [nBody, setNBody] = useState("");
@@ -186,15 +191,48 @@ export default function AdminPage() {
   const [rmCap, setRmCap] = useState(8);
   const [rmEquip, setRmEquip] = useState("");
 
+  const [userDrawerOpen, setUserDrawerOpen] = useState(false);
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [uEmail, setUEmail] = useState("");
   const [uName, setUName] = useState("");
   const [uDesig, setUDesig] = useState("");
   const [uRole, setURole] = useState<StaffRole>("employee");
   const [uPassword, setUPassword] = useState("");
   const [revealedPw, setRevealedPw] = useState<Record<number, boolean>>({});
+  const [pwModalUser, setPwModalUser] = useState<UserRow | null>(null);
+  const [pwModalValue, setPwModalValue] = useState("");
+  const [pwModalSaving, setPwModalSaving] = useState(false);
 
   const [logs, setLogs] = useState<ActivityRow[]>([]);
+  const [approvalLogs, setApprovalLogs] = useState<ActivityRow[]>([]);
+  const [problems, setProblems] = useState<
+    Array<{
+      id: number;
+      author_name: string;
+      route: string;
+      description: string;
+      has_screenshot: boolean;
+      screenshot_name: string;
+      status: "open" | "resolved";
+      created_at: string;
+    }>
+  >([]);
+  const [previewProblem, setPreviewProblem] = useState<{
+    id: number;
+    author_name: string;
+    route: string;
+    description: string;
+  } | null>(null);
+  const [cvs, setCvs] = useState<
+    Array<{
+      user_id: number;
+      name: string;
+      designation: string;
+      updated_at: string;
+      has_docx: boolean;
+      docx_filename: string;
+      docx_size_bytes: number;
+    }>
+  >([]);
   const [devNotes, setDevNotes] = useState<DevNoteRow[]>([]);
   const [guestDownloads, setGuestDownloads] = useState(true);
   const [guestSoftware, setGuestSoftware] = useState(true);
@@ -210,51 +248,94 @@ export default function AdminPage() {
 
   const loadTab = useCallback(async () => {
     if (!hasConsoleAccess(role)) return;
-    if (tab === "claims" || tab === "reports" || tab === "moms") {
-      const qs = new URLSearchParams({ all: "1" });
-      if (subFilter && tab !== "moms") qs.set("status", subFilter);
-      const r = await fetch(`/api/forms?${qs.toString()}`, { cache: "no-store" });
-      if (r.ok) setSubmissions(((await r.json()) as { submissions: Submission[] }).submissions || []);
-    } else if (tab === "notices") {
-      const r = await fetch("/api/announcements?archived=1", { cache: "no-store" });
-      if (r.ok) setNotices(((await r.json()) as { announcements: Announcement[] }).announcements || []);
-    } else if (tab === "files") {
-      const r = await fetch("/api/files?history=1", { cache: "no-store" });
-      if (r.ok) setFiles(((await r.json()) as { files: FileRow[] }).files || []);
-    } else if (tab === "rooms" && role === "admin") {
-      const r = await fetch("/api/rooms", { cache: "no-store" });
-      if (r.ok) setRooms(((await r.json()) as { rooms: RoomRow[] }).rooms || []);
-    } else if (tab === "users" && role === "admin") {
-      const [uRes, sRes] = await Promise.all([
-        fetch("/api/admin/users", { cache: "no-store" }),
-        fetch("/api/admin/settings", { cache: "no-store" }),
-      ]);
-      if (uRes.ok) setUsers(((await uRes.json()) as { users: UserRow[] }).users || []);
-      if (sRes.ok) {
-        const sData = (await sRes.json()) as { settings?: Record<string, string> };
-        setGuestDownloads(sData.settings?.guest_downloads_enabled !== "false");
-        setGuestSoftware(sData.settings?.guest_software_catalog_visible !== "false");
+    if (role === "dev" && (tab === "claims" || tab === "reports" || tab === "moms")) return;
+    activeFetchRef.current?.abort();
+    const controller = new AbortController();
+    activeFetchRef.current = controller;
+    const opts = { cache: "no-store" as const, signal: controller.signal };
+    try {
+      if (tab === "claims" || tab === "reports" || tab === "moms") {
+        const qs = new URLSearchParams({ all: "1" });
+        if (subFilter && tab !== "moms") qs.set("status", subFilter);
+        const r = await fetch(`/api/forms?${qs.toString()}`, opts);
+        if (r.ok) setSubmissions(((await r.json()) as { submissions: Submission[] }).submissions || []);
+      } else if (tab === "notices") {
+        const r = await fetch("/api/announcements?archived=1", opts);
+        if (r.ok) setNotices(((await r.json()) as { announcements: Announcement[] }).announcements || []);
+      } else if (tab === "files") {
+        const r = await fetch("/api/files?history=1", opts);
+        if (r.ok) setFiles(((await r.json()) as { files: FileRow[] }).files || []);
+      } else if (tab === "rooms" && role === "admin") {
+        const r = await fetch("/api/rooms", opts);
+        if (r.ok) setRooms(((await r.json()) as { rooms: RoomRow[] }).rooms || []);
+      } else if (tab === "users" && role === "admin") {
+        const [uRes, sRes] = await Promise.all([
+          fetch("/api/admin/users", opts),
+          fetch("/api/admin/settings", opts),
+        ]);
+        if (uRes.ok) setUsers(((await uRes.json()) as { users: UserRow[] }).users || []);
+        if (sRes.ok) {
+          const sData = (await sRes.json()) as { settings?: Record<string, string> };
+          setGuestDownloads(sData.settings?.guest_downloads_enabled !== "false");
+          setGuestSoftware(sData.settings?.guest_software_catalog_visible !== "false");
+        }
+      } else if (tab === "tenders") {
+        const r = await fetch("/api/tenders", opts);
+        if (r.ok) setTenders(((await r.json()) as { tenders: TenderRow[] }).tenders || []);
+      } else if (tab === "activity" && role === "admin") {
+        const r = await fetch("/api/admin/activity?limit=150", opts);
+        if (r.ok) setLogs(((await r.json()) as { logs: ActivityRow[] }).logs || []);
+      } else if (tab === "approvals" && (role === "admin" || role === "studio_lead" || role === "accounts")) {
+        const r = await fetch("/api/admin/activity?scope=approvals&limit=150", opts);
+        if (r.ok) setApprovalLogs(((await r.json()) as { logs: ActivityRow[] }).logs || []);
+      } else if (tab === "cvs" && role === "admin") {
+        const r = await fetch("/api/cv?all=1", opts);
+        if (r.ok) {
+          const d = (await r.json()) as {
+            cvs?: Array<{
+              user_id: number;
+              name: string;
+              designation: string;
+              updated_at: string;
+              has_docx: boolean;
+              docx_filename: string;
+              docx_size_bytes: number;
+            }>;
+          };
+          setCvs(d.cvs || []);
+        }
+      } else if (tab === "problems" && (role === "admin" || role === "dev")) {
+        const r = await fetch("/api/problems", opts);
+        if (r.ok) {
+          const d = (await r.json()) as {
+            problems?: Array<{
+              id: number;
+              author_name: string;
+              route: string;
+              description: string;
+              has_screenshot: boolean;
+              screenshot_name: string;
+              status: "open" | "resolved";
+              created_at: string;
+            }>;
+          };
+          setProblems(d.problems || []);
+        }
+      } else if (tab === "notes" && (role === "admin" || role === "dev")) {
+        const r = await fetch("/api/dev-notes", opts);
+        if (r.ok) setDevNotes(((await r.json()) as { notes: DevNoteRow[] }).notes || []);
       }
-    } else if (tab === "tenders") {
-      const r = await fetch("/api/tenders", { cache: "no-store" });
-      if (r.ok) setTenders(((await r.json()) as { tenders: TenderRow[] }).tenders || []);
-    } else if (tab === "activity" && role === "admin") {
-      const r = await fetch("/api/admin/activity?limit=150", { cache: "no-store" });
-      if (r.ok) setLogs(((await r.json()) as { logs: ActivityRow[] }).logs || []);
-    } else if (tab === "notes" && (role === "admin" || role === "dev")) {
-      const r = await fetch("/api/dev-notes", { cache: "no-store" });
-      if (r.ok) setDevNotes(((await r.json()) as { notes: DevNoteRow[] }).notes || []);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      toast("Network error while loading data");
     }
-  }, [role, tab, subFilter]);
-
-  useEffect(() => {
-    if (role === "dev" && tab === "claims") {
-      setTab("notes");
-    }
-  }, [role, tab]);
+  }, [role, tab, subFilter, toast]);
 
   useEffect(() => {
     void loadTab();
+    return () => {
+      activeFetchRef.current?.abort();
+    };
   }, [loadTab]);
 
   // Open specific submission when navigated from a notification (?inspect=<id> or live event)
@@ -292,29 +373,42 @@ export default function AdminPage() {
       if (!r.ok) return;
       const d = (await r.json()) as { pages?: Array<{ slug: string; title: string }> };
       const rows = d.pages || [];
-      if (rows.length === 0) return;
       const map = new Map<string, string>();
       for (const def of DEFAULT_PAGE_SLUGS) map.set(def.value, def.label);
       for (const row of rows) map.set(row.slug, row.title || row.slug);
       setPageOptions(Array.from(map.entries()).map(([value, label]) => ({ value, label })));
-    } catch {}
-  }, []);
+    } catch {
+      toast("Could not refresh document list");
+    }
+  }, [toast]);
 
   useEffect(() => {
     if ((role !== "admin" && role !== "dev") || tab !== "pages") return;
+    let active = true;
     void loadPagesList();
+    setPageTitle("");
+    setPageContent("");
+    setPageVer("1.0");
     fetch(`/api/pages/${encodeURIComponent(editSlug)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { page?: { title: string; content: string; version: string; visibility: "guest" | "employee" } } | null) => {
+        if (!active) return;
         if (d?.page) {
           setPageTitle(d.page.title);
           setPageContent(d.page.content);
           setPageVer(d.page.version);
           setPageVis(d.page.visibility);
+        } else {
+          toast("Could not load document");
         }
       })
-      .catch(() => {});
-  }, [role, tab, editSlug, loadPagesList]);
+      .catch(() => {
+        if (active) toast("Could not load document");
+      });
+    return () => {
+      active = false;
+    };
+  }, [role, tab, editSlug, loadPagesList, toast]);
 
   if (!hasConsoleAccess(role)) {
     return (
@@ -338,51 +432,57 @@ export default function AdminPage() {
 
   const exportCsv = () => {
     const header = ["Ref No", "Type", "Title", "Project", "Author", "Status", "Amount", "Submitted"];
-    const rows = submissions.map((s) => [
-      s.ref_no,
-      s.form_type,
-      `"${s.title.replace(/"/g, '""')}"`,
-      `"${(s.project_name || "").replace(/"/g, '""')}"`,
-      `"${s.author_name}"`,
-      s.status,
-      String(s.total_amount || 0),
-      s.submitted_at,
+    const rows = activeList.map((s) => [
+      csvCell(s.ref_no),
+      csvCell(s.form_type),
+      csvCell(s.title),
+      csvCell(s.project_name || ""),
+      csvCell(s.author_name),
+      csvCell(s.status),
+      csvCell(s.total_amount || 0),
+      csvCell(s.submitted_at),
     ]);
-    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csv = [header.map(csvCell).join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sangath-submissions-${todayLocalIso()}.csv`;
+    const suffix = subFilter ? `-${subFilter}` : "";
+    a.download = `sangath-${tab}${suffix}-${todayLocalIso()}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const quickUpdateStatus = async (sub: Submission, status: string, note = "") => {
+    if (status === "needs_revision" && !note.trim()) {
+      toast("Add a note explaining what needs revision");
+      return false;
+    }
+    setSavingDecision(true);
+    try {
+      const res = await fetch(`/api/forms/${sub.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, revision_note: note }),
+      });
+      if (res.ok) {
+        toast(`${sub.ref_no} marked ${status.replace("_", " ")}`);
+        const updated = { ...sub, status, revision_note: note };
+        setSubmissions((prev) => prev.map((s) => (s.id === sub.id ? updated : s)));
+        if (inspectSub?.id === sub.id) setInspectSub(updated);
+        window.dispatchEvent(new Event("sangath:refresh-notifs"));
+        return true;
+      }
+      toast("Failed to update submission");
+      return false;
+    } finally {
+      setSavingDecision(false);
+    }
   };
 
   const applyDecision = async (status: string) => {
     if (!inspectSub) return;
-    if (status === "needs_revision" && !revNote.trim()) {
-      toast("Add a note explaining what needs revision");
-      return;
-    }
-    setSavingDecision(true);
-    try {
-      const res = await fetch(`/api/forms/${inspectSub.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, revision_note: revNote }),
-      });
-      if (res.ok) {
-        toast(`${inspectSub.ref_no} marked ${status.replace("_", " ")}`);
-        const updated = { ...inspectSub, status, revision_note: revNote };
-        setInspectSub(updated);
-        setSubmissions((prev) => prev.map((s) => (s.id === inspectSub.id ? updated : s)));
-        window.dispatchEvent(new Event("sangath:refresh-notifs"));
-      } else {
-        toast("Failed to update submission");
-      }
-    } finally {
-      setSavingDecision(false);
-    }
+    await quickUpdateStatus(inspectSub, status, revNote);
   };
 
   const toggleSubSort = (col: typeof subSortBy) => {
@@ -402,17 +502,25 @@ export default function AdminPage() {
       <ArrowDown size={12} strokeWidth={1.65} />
     );
 
+  const statusRank = (status: string) =>
+    status === "approved" ? 1 : status === "settled" ? 2 : 0;
+
   const sortSubs = (list: Submission[]) =>
     [...list].sort((a, b) => {
+      const ra = statusRank(a.status);
+      const rb = statusRank(b.status);
+      if (ra !== rb) return ra - rb;
       const av = String(a[subSortBy] || "");
       const bv = String(b[subSortBy] || "");
       return subSortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
     });
 
   const claimItems = sortSubs(
-    submissions.filter(
-      (s) => s.form_type === "travel" || s.form_type === "leave" || s.form_type === "handover"
-    )
+    submissions.filter((s) => {
+      if (s.form_type !== "travel" && s.form_type !== "leave" && s.form_type !== "handover") return false;
+      if (claimTypeFilter && s.form_type !== claimTypeFilter) return false;
+      return true;
+    })
   );
   const reportItems = sortSubs(
     submissions.filter(
@@ -426,6 +534,7 @@ export default function AdminPage() {
   const openByIndex = (list: Submission[], idx: number) => {
     const target = list[idx];
     if (!target) return;
+    setViewerIndex(-1);
     setInspectSub(target);
     setNextStatus(target.status);
     setRevNote(target.revision_note || "");
@@ -442,8 +551,12 @@ export default function AdminPage() {
       setNTitle("");
       setNBody("");
       setNPinned(false);
+      setNoticeDrawerOpen(false);
       toast("Notice published");
       void loadTab();
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      toast(data.error || "Could not publish notice");
     }
   };
 
@@ -456,6 +569,9 @@ export default function AdminPage() {
     if (res.ok) {
       toast(n.pinned ? "Unpinned notice" : "Pinned notice");
       void loadTab();
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      toast(data.error || "Could not update pin");
     }
   };
 
@@ -559,7 +675,6 @@ export default function AdminPage() {
       setFDesc("");
       setFSupersede("");
       toast("File published");
-      window.dispatchEvent(new Event("sangath:refresh-counts"));
       void loadTab();
     } else {
       toast("Upload failed");
@@ -588,13 +703,13 @@ export default function AdminPage() {
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: uEmail, name: uName, designation: uDesig, role: uRole, password: uPassword || undefined }),
+      body: JSON.stringify({ name: uName, designation: uDesig, role: uRole, password: uPassword || undefined }),
     });
     if (res.ok) {
-      setUEmail("");
       setUName("");
       setUDesig("");
       setUPassword("");
+      setUserDrawerOpen(false);
       invalidateDirectoryCache();
       toast("User added");
       void loadTab();
@@ -619,47 +734,96 @@ export default function AdminPage() {
     }
   };
 
-  const setUserPassword = async (u: UserRow) => {
-    const next = window.prompt(`Set new password for ${u.name} (min 4 characters):`, u.password_plain || "");
-    if (!next) return;
-    if (next.trim().length < 4) {
+  const setUserPassword = (u: UserRow) => {
+    setPwModalUser(u);
+    setPwModalValue(u.password_plain || "");
+  };
+
+  const saveUserPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pwModalUser) return;
+    const trimmed = pwModalValue.trim();
+    if (trimmed.length < 4) {
       toast("Password must be at least 4 characters");
       return;
     }
-    const res = await fetch(`/api/admin/users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: next.trim() }),
-    });
-    if (res.ok) {
-      toast(`Password updated for ${u.name}`);
-      void loadTab();
-    } else {
-      toast("Could not update password");
+    setPwModalSaving(true);
+    try {
+      const res = await fetch(`/api/admin/users/${pwModalUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: trimmed }),
+      });
+      if (res.ok) {
+        toast(`Password updated for ${pwModalUser.name}`);
+        setPwModalUser(null);
+        setPwModalValue("");
+        void loadTab();
+      } else {
+        toast("Could not update password");
+      }
+    } catch {
+      toast("Network error updating password");
+    } finally {
+      setPwModalSaving(false);
+    }
+  };
+
+  const deleteUser = async (u: UserRow) => {
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, { method: "DELETE" });
+      if (res.ok) {
+        invalidateDirectoryCache();
+        toast(`Deleted user ${u.name}`);
+        void loadTab();
+      } else {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        toast(d.error || "Could not delete user");
+      }
+    } catch {
+      toast("Network error deleting user");
     }
   };
 
   const toggleUserActive = async (u: UserRow) => {
     const next = u.active !== 1;
-    const res = await fetch(`/api/admin/users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ active: next }),
-    });
-    if (res.ok) {
-      toast(next ? `Restored access for ${u.name}` : `Revoked access for ${u.name}`);
-      void loadTab();
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: next }),
+      });
+      if (res.ok) {
+        invalidateDirectoryCache();
+        toast(next ? `Restored access for ${u.name}` : `Revoked access for ${u.name}`);
+        void loadTab();
+      } else {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        toast(d.error || "Could not update user access");
+      }
+    } catch {
+      toast("Network error updating user access");
     }
   };
 
   const updateGuestSetting = async (key: string, val: boolean) => {
-    const res = await fetch("/api/admin/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ [key]: val ? "true" : "false" }),
-    });
-    if (res.ok) {
-      toast("Access policy updated");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: val ? "true" : "false" }),
+      });
+      if (res.ok) {
+        toast("Access policy updated");
+      } else {
+        if (key === "guest_downloads_enabled") setGuestDownloads(!val);
+        if (key === "guest_software_catalog_visible") setGuestSoftware(!val);
+        toast("Could not update access policy");
+      }
+    } catch {
+      if (key === "guest_downloads_enabled") setGuestDownloads(!val);
+      if (key === "guest_software_catalog_visible") setGuestSoftware(!val);
+      toast("Network error updating access policy");
     }
   };
 
@@ -724,10 +888,11 @@ export default function AdminPage() {
           {
             label: "Inbox",
             items: [
-              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+              { id: "claims", label: "Pending Requests", count: pendingClaimsCount || undefined },
               ...(reportItems.length > 0
                 ? [{ id: "reports", label: "Reports", count: pendingReportsCount || undefined }]
                 : []),
+              { id: "approvals", label: "Approvals Log" },
               { id: "moms", label: "MOMs" },
             ],
           },
@@ -744,12 +909,14 @@ export default function AdminPage() {
             label: "Studio",
             items: [
               { id: "users", label: "Users & Passwords" },
+              { id: "cvs", label: "CVs" },
               { id: "rooms", label: "Meeting Rooms" },
             ],
           },
           {
             label: "System",
             items: [
+              { id: "problems", label: "Problems" },
               { id: "notes", label: "Review Notes" },
               { id: "activity", label: "Activity Log" },
             ],
@@ -760,7 +927,8 @@ export default function AdminPage() {
           {
             label: "Inbox",
             items: [
-              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+              { id: "claims", label: "Pending Requests", count: pendingClaimsCount || undefined },
+              { id: "approvals", label: "Approvals Log" },
               { id: "moms", label: "MOMs" },
             ],
           },
@@ -777,7 +945,8 @@ export default function AdminPage() {
           {
             label: "Inbox",
             items: [
-              { id: "claims", label: "Claims & Requests", count: pendingClaimsCount || undefined },
+              { id: "claims", label: "Pending Requests", count: pendingClaimsCount || undefined },
+              { id: "approvals", label: "Approvals Log" },
             ],
           },
           {
@@ -795,18 +964,21 @@ export default function AdminPage() {
           },
           {
             label: "System",
-            items: [{ id: "notes", label: "Review Notes" }],
+            items: [
+              { id: "problems", label: "Problems" },
+              { id: "notes", label: "Review Notes" },
+            ],
           },
         ];
 
   return (
     <div className="container page-section">
       <div className="page-header no-print">
-        <h1 className="page-title">{role === "admin" ? "Admin Console" : `${ROLE_LABELS[role]} Console`}</h1>
+        <h1 className="page-title">Console</h1>
       </div>
 
       <div className="console-shell">
-        <aside className="console-sidebar no-print" aria-label="Console sections">
+        <aside className="console-sidebar no-print" aria-label="Console sections" data-tour="console-sidebar">
           {consoleGroups.map((group) => (
             <div key={group.label} className="console-group">
               <div className="console-group-label">{group.label}</div>
@@ -830,18 +1002,34 @@ export default function AdminPage() {
           <div key={tab} className="tab-panel-enter">
       {tab === "claims" && (
         <section>
-          <div className="section-head">
-            <div className="filter-bar">
-              {["", "submitted", "under_review", "approved", "needs_revision", "settled"].map((st) => (
-                <button
-                  key={st || "all"}
-                  type="button"
-                  className={`filter-chip ${subFilter === st ? "active" : ""}`}
-                  onClick={() => setSubFilter(st)}
-                >
-                  {st ? st.replace("_", " ") : "All"}
-                </button>
-              ))}
+          <div className="section-head" style={{ flexWrap: "wrap", gap: 12 }}>
+            <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>
+              <div style={{ width: 164 }}>
+                <Select
+                  value={subFilter}
+                  onChange={setSubFilter}
+                  options={[
+                    { value: "", label: "All Statuses" },
+                    { value: "submitted", label: "Submitted" },
+                    { value: "under_review", label: "Under Review" },
+                    { value: "approved", label: "Approved" },
+                    { value: "needs_revision", label: "Needs Revision" },
+                    { value: "settled", label: "Settled" },
+                  ]}
+                />
+              </div>
+              <div style={{ width: 164 }}>
+                <Select
+                  value={claimTypeFilter}
+                  onChange={setClaimTypeFilter}
+                  options={[
+                    { value: "", label: "All Types" },
+                    { value: "travel", label: "Reimbursement" },
+                    { value: "leave", label: "Leave" },
+                    { value: "handover", label: "Deboarding" },
+                  ]}
+                />
+              </div>
             </div>
             <button type="button" className="btn btn-hairline btn-sm" onClick={exportCsv}>
               <Download size={14} strokeWidth={1.65} /> Export CSV
@@ -851,12 +1039,12 @@ export default function AdminPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th><button type="button" className="sort-th" onClick={() => toggleSubSort("ref_no")}>Ref No. <SubSortIcon col="ref_no" /></button></th>
+                  <th style={{ whiteSpace: "nowrap" }}><button type="button" className="sort-th" onClick={() => toggleSubSort("ref_no")}>Ref No. <SubSortIcon col="ref_no" /></button></th>
                   <th>Type</th>
                   <th><button type="button" className="sort-th" onClick={() => toggleSubSort("title")}>Title <SubSortIcon col="title" /></button></th>
                   <th><button type="button" className="sort-th" onClick={() => toggleSubSort("author_name")}>Author <SubSortIcon col="author_name" /></button></th>
                   <th>Status</th>
-                  <th className="num" aria-label="Review" />
+                  <th className="num" aria-label="Action" />
                 </tr>
               </thead>
               <tbody>
@@ -867,7 +1055,7 @@ export default function AdminPage() {
                 )}
                 {claimItems.map((s, idx) => (
                   <tr key={s.id} onClick={() => openByIndex(claimItems, idx)} style={{ cursor: "pointer" }}>
-                    <td>{s.ref_no}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{s.ref_no}</td>
                     <td className="cell-sans muted">
                       {s.form_type === "travel"
                         ? s.payload?.reimbursementType === "food"
@@ -886,34 +1074,21 @@ export default function AdminPage() {
                     <td className="cell-sans" style={{ fontWeight: 500 }}>{s.title}</td>
                     <td className="cell-sans">{s.author_name}</td>
                     <td>
-                      <span className={statusBadgeClass(s.status)}>
-                        {s.status.replace("_", " ")}
+                      <span className={statusBadgeClass(s.status)} style={{ textTransform: "capitalize" }}>
+                        {s.status.replaceAll("_", " ")}
                       </span>
                     </td>
-                    <td className="num">
-                      {s.status === "submitted" || s.status === "under_review" ? (
-                        <button
-                          type="button"
-                          className="btn btn-ink btn-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openByIndex(claimItems, idx);
-                          }}
-                        >
-                          Review
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openByIndex(claimItems, idx);
-                          }}
-                        >
-                          View
-                        </button>
-                      )}
+                    <td className="num" style={{ whiteSpace: "nowrap" }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${s.status === "submitted" || s.status === "under_review" ? "btn-ink" : "btn-ghost"}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openByIndex(claimItems, idx);
+                        }}
+                      >
+                        {s.status === "submitted" || s.status === "under_review" ? "Review" : "View"}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1053,88 +1228,92 @@ export default function AdminPage() {
       )}
 
       {tab === "notices" && (
-        <div className="grid-2" style={{ alignItems: "start" }}>
-          <form onSubmit={(e) => void publishNotice(e)} className="card stack-md">
-            <div className="section-label">Publish Notice</div>
-            <label className="field">
-              <span className="field-label">Title</span>
-              <input required className="input-box" value={nTitle} onChange={(e) => setNTitle(e.target.value)} />
-            </label>
-            <AutoGrowTextarea label="Message" required rows={4} value={nBody} onChange={setNBody} />
-            <div className="grid-2">
-              <Select
-                label="Category"
-                value={nCat}
-                onChange={setNCat}
-                options={["Studio Notice", "Holiday", "Software Update", "Project Milestone"].map((v) => ({ value: v, label: v }))}
-              />
-              <Select
-                label="Audience"
-                value={nVis}
-                onChange={(v) => setNVis(v as "public" | "employee")}
-                options={[
-                  { value: "public", label: "Public" },
-                  { value: "employee", label: "Staff Only" },
-                ]}
-              />
-            </div>
-            <div className="row-between" style={{ paddingTop: 4 }}>
-              <button
-                type="button"
-                aria-pressed={nPinned}
-                onClick={() => setNPinned((v) => !v)}
-                className="btn btn-hairline btn-sm"
-                style={
-                  nPinned
-                    ? { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--surface)" }
-                    : undefined
-                }
-              >
-                <Pin size={14} strokeWidth={1.65} fill={nPinned ? "currentColor" : "none"} />
-                <span>{nPinned ? "Pinned" : "Pin"}</span>
-              </button>
-              <FloodButton type="submit" size="sm">Publish</FloodButton>
-            </div>
-          </form>
-
-          <div className="card">
-            <div className="section-label" style={{ marginBottom: 10 }}>Published Notices</div>
-            {notices.length === 0 && <p className="muted text-sm">No notices published yet.</p>}
-            {notices.map((n) => (
-              <div key={n.id} className="row-between" style={{ padding: "12px 0", borderBottom: "1px solid var(--hairline)" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="text-sm" style={{ fontWeight: 500 }}>{n.title}</div>
-                  <div className="tabular muted text-xs">
-                    {n.category} · {n.visibility}{n.pinned ? " · Pinned" : ""}
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 6 }}>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon"
-                    onClick={() => void togglePin(n)}
-                    data-tip={n.pinned ? "Unpin" : "Pin"}
-                    aria-label={n.pinned ? "Unpin notice" : "Pin notice"}
-                    style={n.pinned ? { color: "var(--accent)" } : undefined}
-                  >
-                    <Pin size={14} strokeWidth={1.65} fill={n.pinned ? "currentColor" : "none"} />
-                  </button>
-                  <HoldToConfirmButton
-                    label="Delete"
-                    confirmLabel="Hold..."
-                    durationMs={900}
-                    onConfirm={() => void deleteNotice(n)}
-                  />
+        <div className="card">
+          <div className="row-between" style={{ marginBottom: 10 }}>
+            <div className="section-label">Published Notices</div>
+            <button type="button" className="btn btn-hairline btn-sm" onClick={() => setNoticeDrawerOpen(true)}>
+              <Plus size={14} strokeWidth={1.65} /> Add Notice
+            </button>
+          </div>
+          {notices.length === 0 && <p className="muted text-sm">No notices published yet.</p>}
+          {notices.map((n) => (
+            <div key={n.id} className="row-between" style={{ padding: "12px 0", borderBottom: "1px solid var(--hairline)" }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="text-sm" style={{ fontWeight: 500 }}>{n.title}</div>
+                <div className="tabular muted text-xs">
+                  {n.category} · {n.visibility}{n.pinned ? " · Pinned" : ""}
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="row" style={{ gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  onClick={() => void togglePin(n)}
+                  data-tip={n.pinned ? "Unpin" : "Pin"}
+                  aria-label={n.pinned ? "Unpin notice" : "Pin notice"}
+                  style={n.pinned ? { color: "var(--accent)" } : undefined}
+                >
+                  <Pin size={14} strokeWidth={1.65} fill={n.pinned ? "currentColor" : "none"} />
+                </button>
+                <HoldToConfirmButton
+                  label="Delete"
+                  confirmLabel="Hold..."
+                  durationMs={900}
+                  onConfirm={() => void deleteNotice(n)}
+                />
+              </div>
+            </div>
+          ))}
+
+          <Drawer open={noticeDrawerOpen} onClose={() => setNoticeDrawerOpen(false)} title="Publish Notice">
+            <form onSubmit={(e) => void publishNotice(e)} className="stack-md">
+              <label className="field">
+                <span className="field-label">Title</span>
+                <input required className="input-box" value={nTitle} onChange={(e) => setNTitle(e.target.value)} />
+              </label>
+              <AutoGrowTextarea label="Message" required rows={5} value={nBody} onChange={setNBody} />
+              <div className="grid-2">
+                <Select
+                  label="Category"
+                  value={nCat}
+                  onChange={setNCat}
+                  options={["Studio Notice", "Holiday", "Software Update", "Project Milestone"].map((v) => ({ value: v, label: v }))}
+                />
+                <Select
+                  label="Audience"
+                  value={nVis}
+                  onChange={(v) => setNVis(v as "public" | "employee")}
+                  options={[
+                    { value: "public", label: "Public" },
+                    { value: "employee", label: "Staff Only" },
+                  ]}
+                />
+              </div>
+              <div className="row-between" style={{ paddingTop: 4 }}>
+                <button
+                  type="button"
+                  aria-pressed={nPinned}
+                  onClick={() => setNPinned((v) => !v)}
+                  className={`btn btn-sm ${nPinned ? "btn-accent-outline" : "btn-hairline"}`}
+                >
+                  <Pin size={14} strokeWidth={1.65} fill={nPinned ? "currentColor" : "none"} />
+                  <span>{nPinned ? "Pinned" : "Pin"}</span>
+                </button>
+                <div className="row" style={{ gap: 8 }}>
+                  <button type="button" className="btn btn-hairline btn-sm" onClick={() => setNoticeDrawerOpen(false)}>
+                    Cancel
+                  </button>
+                  <FloodButton type="submit" size="sm">Publish</FloodButton>
+                </div>
+              </div>
+            </form>
+          </Drawer>
         </div>
       )}
 
       {tab === "pages" && (
         <>
-          <form onSubmit={(e) => void savePage(e)} className="card stack-md" style={{ maxWidth: 820 }}>
+          <form onSubmit={(e) => void savePage(e)} className="card stack-md">
             <div className="row-between">
               <div className="section-label">Document Editor</div>
               <button
@@ -1208,13 +1387,12 @@ export default function AdminPage() {
             </div>
           </form>
 
-          <Modal open={newDocOpen} onClose={() => setNewDocOpen(false)} title="Add Document">
+          <Drawer open={newDocOpen} onClose={() => setNewDocOpen(false)} title="Add Document">
             <form onSubmit={(e) => void createDocument(e)} className="stack-md">
               <label className="field">
                 <span className="field-label">Document Title</span>
                 <input
                   required
-                  autoFocus
                   className="input-box"
                   placeholder="e.g. Site Safety Guidelines"
                   value={newDocTitle}
@@ -1231,7 +1409,7 @@ export default function AdminPage() {
                   className="input-box tabular"
                   placeholder="site-safety-guidelines"
                   value={newDocSlug}
-                  onChange={(e) => setNewDocSlug(slugifyDocTitle(e.target.value))}
+                  onChange={(e) => setNewDocSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}
                 />
               </label>
               <div className="grid-2">
@@ -1262,7 +1440,7 @@ export default function AdminPage() {
                 </FloodButton>
               </div>
             </form>
-          </Modal>
+          </Drawer>
         </>
       )}
 
@@ -1545,9 +1723,15 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <form onSubmit={(e) => void addUser(e)} className="card stack-md">
-            <div className="section-label">Add Studio Account</div>
-            <div className="grid-4" style={{ alignItems: "end" }}>
+          <div className="row-between">
+            <div className="section-label">Studio Accounts</div>
+            <button type="button" className="btn btn-hairline btn-sm" onClick={() => setUserDrawerOpen(true)}>
+              <Plus size={14} strokeWidth={1.65} /> Add User
+            </button>
+          </div>
+
+          <Drawer open={userDrawerOpen} onClose={() => setUserDrawerOpen(false)} title="Add Studio Account">
+            <form onSubmit={(e) => void addUser(e)} className="stack-md">
               <label className="field">
                 <span className="field-label">Full Name</span>
                 <input required className="input-box" value={uName} onChange={(e) => setUName(e.target.value)} placeholder="e.g. Aarav" />
@@ -1556,34 +1740,32 @@ export default function AdminPage() {
                 <span className="field-label">Designation</span>
                 <input className="input-box" value={uDesig} onChange={(e) => setUDesig(e.target.value)} placeholder="e.g. Architect" />
               </label>
-              <label className="field">
-                <span className="field-label">Password (default 1234)</span>
-                <input type="text" className="input-box" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="1234" />
-              </label>
-              <label className="field">
-                <span className="field-label">Email (optional)</span>
-                <input type="email" className="input-box" value={uEmail} onChange={(e) => setUEmail(e.target.value)} placeholder="Optional" />
-              </label>
-            </div>
-            <div className="row-between">
-              <div style={{ width: 200 }}>
+              <div className="grid-2">
                 <Select
                   label="Role"
                   value={uRole}
                   onChange={(v) => setURole(v as StaffRole)}
                   options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
                 />
+                <label className="field">
+                  <span className="field-label">Password (default 1234)</span>
+                  <input type="text" className="input-box" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="1234" />
+                </label>
               </div>
-              <FloodButton type="submit" size="sm">Add User</FloodButton>
-            </div>
-          </form>
+              <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+                <button type="button" className="btn btn-hairline btn-sm" onClick={() => setUserDrawerOpen(false)}>
+                  Cancel
+                </button>
+                <FloodButton type="submit" size="sm">Add User</FloodButton>
+              </div>
+            </form>
+          </Drawer>
 
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Email</th>
                   <th style={{ minWidth: 150 }}>Role</th>
                   <th>Password</th>
                   <th>Access</th>
@@ -1597,7 +1779,6 @@ export default function AdminPage() {
                   return (
                     <tr key={u.id} style={{ opacity: u.active === 1 ? 1 : 0.52 }}>
                       <td className="cell-sans" style={{ fontWeight: 500 }}>{u.name}</td>
-                      <td className="muted">{u.email || "—"}</td>
                       <td>
                         <Select
                           value={u.role}
@@ -1634,14 +1815,23 @@ export default function AdminPage() {
                       </td>
                       <td className="muted">{formatDate(u.last_seen_at)}</td>
                       <td className="num">
-                        <button
-                          type="button"
-                          className="btn btn-hairline btn-sm"
-                          style={u.active === 1 ? { borderColor: "var(--danger)", color: "var(--danger)" } : undefined}
-                          onClick={() => void toggleUserActive(u)}
-                        >
-                          {u.active === 1 ? "Revoke" : "Restore"}
-                        </button>
+                        <div className="row" style={{ gap: 6, justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${u.active === 1 ? "btn-danger-outline" : "btn-hairline"}`}
+                            onClick={() => void toggleUserActive(u)}
+                          >
+                            {u.active === 1 ? "Revoke" : "Restore"}
+                          </button>
+                          {u.active !== 1 && (
+                            <HoldToConfirmButton
+                              label="Delete"
+                              confirmLabel="Hold..."
+                              durationMs={900}
+                              onConfirm={() => void deleteUser(u)}
+                            />
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1650,6 +1840,200 @@ export default function AdminPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {tab === "approvals" && (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Approved By</th>
+                <th>Action</th>
+                <th>Ref</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {approvalLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="muted" style={{ padding: 24, textAlign: "center" }}>
+                    No executed approvals recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                approvalLogs.map((l) => (
+                  <tr key={l.id}>
+                    <td className="muted tabular">{formatDateTime(l.created_at)}</td>
+                    <td>{l.actor_email.includes("@") ? l.actor_email.split("@")[0] : l.actor_email}</td>
+                    <td className="tabular">{l.action.replace(/_/g, " ")}</td>
+                    <td className="tabular" style={{ whiteSpace: "nowrap" }}>{l.entity_id}</td>
+                    <td className="cell-sans">{l.summary}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "cvs" && (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Designation</th>
+                <th>Updated</th>
+                <th>Word File</th>
+                <th style={{ textAlign: "right" }}>Download</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cvs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="muted" style={{ padding: 24, textAlign: "center" }}>
+                    No CVs have been sent yet.
+                  </td>
+                </tr>
+              ) : (
+                cvs.map((c) => (
+                  <tr key={c.user_id}>
+                    <td className="cell-sans">{c.name}</td>
+                    <td className="cell-sans muted">{c.designation || "—"}</td>
+                    <td className="muted tabular">{formatDateTime(c.updated_at)}</td>
+                    <td className="cell-sans">{c.has_docx ? c.docx_filename : "Not yet sent as Word"}</td>
+                    <td style={{ textAlign: "right" }}>
+                      {c.has_docx ? (
+                        <a
+                          href={`/api/cv/${c.user_id}/download`}
+                          className="btn btn-word btn-sm"
+                        >
+                          Download .docx
+                        </a>
+                      ) : (
+                        <span className="muted text-xs">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "problems" && (
+        <>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>From</th>
+                  <th>Page</th>
+                  <th>Problem</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: "right" }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {problems.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="muted" style={{ padding: 24, textAlign: "center" }}>
+                      No problem reports yet.
+                    </td>
+                  </tr>
+                ) : (
+                  problems.map((p) => (
+                    <tr key={p.id}>
+                      <td className="muted tabular" style={{ whiteSpace: "nowrap" }}>{formatDateTime(p.created_at)}</td>
+                      <td className="cell-sans" style={{ whiteSpace: "nowrap" }}>{p.author_name || "Unknown"}</td>
+                      <td className="tabular muted text-xs" style={{ whiteSpace: "nowrap" }}>{p.route}</td>
+                      <td className="cell-sans" style={{ maxWidth: 360 }}>{p.description}</td>
+                      <td>
+                        <span className={`badge ${p.status === "resolved" ? "badge-ok" : ""}`}>
+                          {p.status === "resolved" ? "Resolved" : "Open"}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                          {p.has_screenshot && (
+                            <button
+                              type="button"
+                              className="btn btn-hairline btn-sm"
+                              onClick={() =>
+                                setPreviewProblem({
+                                  id: p.id,
+                                  author_name: p.author_name,
+                                  route: p.route,
+                                  description: p.description,
+                                })
+                              }
+                            >
+                              Screenshot
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-hairline btn-sm"
+                            onClick={async () => {
+                              const next = p.status === "resolved" ? "open" : "resolved";
+                              const r = await fetch(`/api/problems/${p.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ status: next }),
+                              });
+                              if (r.ok) {
+                                toast(next === "resolved" ? "Marked resolved" : "Reopened");
+                                void loadTab();
+                              }
+                            }}
+                          >
+                            {p.status === "resolved" ? "Reopen" : "Resolve"}
+                          </button>
+                          <HoldToConfirmButton
+                            label="Delete"
+                            confirmLabel="Hold to delete"
+                            onConfirm={async () => {
+                              const r = await fetch(`/api/problems/${p.id}`, { method: "DELETE" });
+                              if (r.ok) {
+                                toast("Report deleted");
+                                void loadTab();
+                              }
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Modal
+            open={Boolean(previewProblem)}
+            onClose={() => setPreviewProblem(null)}
+            title={previewProblem ? `Problem Screenshot — ${previewProblem.author_name}` : ""}
+            subtitle={previewProblem ? `Page: ${previewProblem.route}` : undefined}
+          >
+            {previewProblem && (
+              <div className="stack-md">
+                <p className="text-sm secondary" style={{ whiteSpace: "pre-wrap" }}>
+                  {previewProblem.description}
+                </p>
+                <div style={{ border: "1px solid var(--hairline)", padding: 8, background: "var(--surface)" }}>
+                  <img
+                    src={`/api/problems/${previewProblem.id}/screenshot`}
+                    alt="User problem screenshot"
+                    style={{ maxWidth: "100%", maxHeight: "65vh", display: "block", margin: "0 auto", objectFit: "contain" }}
+                  />
+                </div>
+              </div>
+            )}
+          </Modal>
+        </>
       )}
 
       {tab === "activity" && (
@@ -1667,7 +2051,7 @@ export default function AdminPage() {
               {logs.map((l) => (
                 <tr key={l.id}>
                   <td className="muted">{formatDateTime(l.created_at)}</td>
-                  <td>{l.actor_email}</td>
+                  <td>{l.actor_email.includes("@") ? l.actor_email.split("@")[0] : l.actor_email}</td>
                   <td>{l.action}</td>
                   <td className="cell-sans">{l.summary}</td>
                 </tr>
@@ -1709,20 +2093,20 @@ export default function AdminPage() {
                 Copy All
               </button>
               {devNotes.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  style={{ color: "var(--danger)" }}
-                  onClick={async () => {
+                <HoldToConfirmButton
+                  label="Clear All"
+                  confirmLabel="Hold..."
+                  durationMs={900}
+                  onConfirm={async () => {
                     const r = await fetch("/api/dev-notes", { method: "DELETE" });
                     if (r.ok) {
                       setDevNotes([]);
                       toast("Cleared review notes");
+                    } else {
+                      toast("Could not clear review notes");
                     }
                   }}
-                >
-                  Clear All
-                </button>
+                />
               )}
             </div>
           </div>
@@ -1751,7 +2135,6 @@ export default function AdminPage() {
                     <td className="muted" style={{ whiteSpace: "nowrap" }}>{formatDateTime(n.created_at)}</td>
                     <td className="cell-sans">
                       <div style={{ fontWeight: 500 }}>{n.author_name}</div>
-                      {n.author_email && <div className="muted text-xs">{n.author_email}</div>}
                     </td>
                     <td className="cell-sans" style={{ maxWidth: 320 }}>
                       <div className="tabular text-xs" style={{ color: "var(--accent)" }}>{n.route}</div>
@@ -1811,7 +2194,20 @@ export default function AdminPage() {
                 >
                   <ChevronRight size={14} strokeWidth={1.65} />
                 </button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    document.body.classList.add("printing-modal");
+                    const cleanup = () => {
+                      document.body.classList.remove("printing-modal");
+                      window.removeEventListener("afterprint", cleanup);
+                    };
+                    window.addEventListener("afterprint", cleanup);
+                    window.print();
+                    window.setTimeout(cleanup, 1000);
+                  }}
+                >
                   <Printer size={14} strokeWidth={1.65} /> Print
                 </button>
               </div>
@@ -1877,10 +2273,9 @@ export default function AdminPage() {
                     <>
                       <button
                         type="button"
-                        className="btn btn-hairline btn-sm"
+                        className="btn btn-danger-outline btn-sm"
                         disabled={savingDecision}
                         onClick={() => void applyDecision("needs_revision")}
-                        style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
                       >
                         Request Revision
                       </button>
@@ -1999,6 +2394,47 @@ export default function AdminPage() {
               />
             )}
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(pwModalUser)}
+        onClose={() => {
+          setPwModalUser(null);
+          setPwModalValue("");
+        }}
+        title={pwModalUser ? `Set Password — ${pwModalUser.name}` : "Set Password"}
+      >
+        {pwModalUser && (
+          <form onSubmit={(e) => void saveUserPassword(e)} className="stack-md">
+            <label className="field">
+              <span className="field-label">New Password (min 4 characters)</span>
+              <input
+                type="text"
+                required
+                minLength={4}
+                className="input-box"
+                value={pwModalValue}
+                onChange={(e) => setPwModalValue(e.target.value)}
+                placeholder="Enter new password"
+              />
+            </label>
+            <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-hairline btn-sm"
+                onClick={() => {
+                  setPwModalUser(null);
+                  setPwModalValue("");
+                }}
+              >
+                Cancel
+              </button>
+              <FloodButton type="submit" size="sm" loading={pwModalSaving}>
+                {pwModalSaving ? "Saving..." : "Save Password"}
+              </FloodButton>
+            </div>
+          </form>
         )}
       </Modal>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FormWorkspace } from "@/components/features/FormWorkspace";
 import { FloodButton } from "@/components/ui/Button";
 import { LeaveDayEntry, LeaveDayPicker } from "@/components/ui/DatePicker";
@@ -67,18 +67,21 @@ export default function LeaveFormPage() {
   const [revisionNote, setRevisionNote] = useState("");
   const [refresh, setRefresh] = useState(0);
 
+  const prefilledRef = useRef(false);
+
   useEffect(() => {
-    if (user) {
-      if (!applicantName) setApplicantName(user.name || "");
-      if (!designation) setDesignation(user.designation || "");
+    if (user && !prefilledRef.current) {
+      prefilledRef.current = true;
+      setApplicantName((prev) => prev || user.name || "");
+      setDesignation((prev) => prev || user.designation || "");
     }
-  }, [user, applicantName, designation]);
+  }, [user]);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("edit");
     if (!id) return;
     setEditId(id);
-    fetch(`/api/forms/${id}`, { cache: "no-store" })
+    fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { submission?: { project_name: string; revision_note: string; payload?: Record<string, unknown> } } | null) => {
         if (d?.submission) {
@@ -183,7 +186,7 @@ export default function LeaveFormPage() {
             purposes: [purpose],
             otherPurpose,
             applicationDate,
-            handoverTo: `${signatory1.name}, ${signatory2.name}`,
+            handoverTo: signatory1.id === signatory2.id ? signatory1.name : `${signatory1.name}, ${signatory2.name}`,
             signatory1Id: signatory1.id,
             signatory1Name: signatory1.name,
             signatory1Email: signatory1.email,
@@ -284,13 +287,13 @@ export default function LeaveFormPage() {
                 label="Team / Project Leader"
                 value={signatory1}
                 onChange={setSignatory1}
-                excludeId={signatory2?.id}
+                excludeId={user?.id}
               />
               <EmployeePicker
                 label="General Manager"
                 value={signatory2}
                 onChange={setSignatory2}
-                excludeId={signatory1?.id}
+                excludeId={user?.id}
               />
             </div>
 

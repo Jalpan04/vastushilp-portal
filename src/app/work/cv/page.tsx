@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Copy, Download, FileInput, FileText, Lock, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, Download, FileInput, FileText, Lock, Plus, Printer, Save, Send, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { AccentButton, FloodButton } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/Modal";
 import { VssPrintSheet } from "@/components/ui/PrintHeader";
 import { playConfirmationTone } from "@/lib/audio";
 import {
+  buildCvDocxBlob,
   downloadCvDocx,
   sortPeriodEntriesLatestFirst,
   sortProjectEntriesLatestFirst,
@@ -79,6 +80,7 @@ export default function CvFormPage() {
   const { user, openSignIn } = useAuth();
   const { toast } = useToast();
   const [cv, setCv] = useState<CvData>(() => defaultCv(user));
+  const [draftCandidate, setDraftCandidate] = useState<CvData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -147,6 +149,15 @@ export default function CvFormPage() {
             projects: normalizeProjects(d.cv.projects),
           });
           setUpdatedAt(d.updated_at || null);
+          try {
+            const raw = localStorage.getItem(CV_DRAFT_KEY);
+            if (raw) {
+              const draft = JSON.parse(raw) as CvData;
+              if (JSON.stringify(draft) !== JSON.stringify(d.cv)) {
+                setDraftCandidate(draft);
+              }
+            }
+          } catch {}
         } else {
           let restored = false;
           try {
@@ -269,14 +280,18 @@ export default function CvFormPage() {
     setSaving(true);
     try {
       const payload = buildSortedPayload();
+      const { blob, filename } = await buildCvDocxBlob(payload);
+      const fd = new FormData();
+      fd.append("data", JSON.stringify(payload));
+      fd.append("docx", new File([blob], filename, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+
       const res = await fetch("/api/cv", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: fd,
       });
       const data = (await res.json()) as { ok?: boolean; updated_at?: string; error?: string };
       if (!res.ok) {
-        toast(data.error || "Could not save CV");
+        toast(data.error || "Could not send CV");
         return;
       }
       setCv({
@@ -292,7 +307,9 @@ export default function CvFormPage() {
         localStorage.removeItem(CV_DRAFT_KEY);
       } catch {}
       playConfirmationTone();
-      toast("CV saved");
+      toast("CV sent to Admin");
+    } catch {
+      toast("Could not generate or send Word CV");
     } finally {
       setSaving(false);
     }
@@ -352,8 +369,8 @@ export default function CvFormPage() {
       playConfirmationTone();
       toast(
         summaryParts.length > 0
-          ? `Populated (${summaryParts.join(", ")}) — click Save CV`
-          : "CV populated — review and click Save CV"
+          ? `Populated (${summaryParts.join(", ")}) — click Send CV`
+          : "CV populated — review and click Send CV"
       );
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Invalid JSON format.");
@@ -429,6 +446,44 @@ export default function CvFormPage() {
         </div>
       ) : (
         <form onSubmit={(e) => void handleSave(e)} className="stack-lg no-print">
+          {draftCandidate && (
+            <div className="banner" style={{ alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <span className="text-sm">You have a newer unsent local draft saved on this browser.</span>
+              <div className="row" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-hairline btn-sm"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem(CV_DRAFT_KEY);
+                    } catch {}
+                    setDraftCandidate(null);
+                  }}
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ink btn-sm"
+                  onClick={() => {
+                    setCv({
+                      ...defaultCv(user),
+                      ...draftCandidate,
+                      education: draftCandidate.education?.length ? sortPeriodEntriesLatestFirst(draftCandidate.education) : [emptyPeriod()],
+                      employment: draftCandidate.employment?.length ? sortPeriodEntriesLatestFirst(draftCandidate.employment) : [emptyPeriod()],
+                      memberships: draftCandidate.memberships?.length ? draftCandidate.memberships : [""],
+                      projects: normalizeProjects(draftCandidate.projects),
+                    });
+                    setDirty(true);
+                    setDraftCandidate(null);
+                    toast("Draft restored");
+                  }}
+                >
+                  Restore draft
+                </button>
+              </div>
+            </div>
+          )}
           {/* 1. Personal Details */}
           <section className="card stack-md" style={{ padding: 24 }}>
             <div className="section-label">Personal Details</div>
@@ -708,14 +763,14 @@ export default function CvFormPage() {
               </button>
               <AccentButton type="submit" loading={saving}>
                 {saving ? (
-                  "Saving..."
+                  "Sending..."
                 ) : !dirty && updatedAt ? (
                   <span className="row" style={{ gap: 6 }}>
-                    <Check size={14} strokeWidth={1.8} /> Saved
+                    <Check size={14} strokeWidth={1.8} /> Sent
                   </span>
                 ) : (
                   <span className="row" style={{ gap: 6 }}>
-                    <Save size={14} strokeWidth={1.65} /> Save CV
+                    <Send size={14} strokeWidth={1.65} /> Send CV
                   </span>
                 )}
               </AccentButton>
