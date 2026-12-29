@@ -19,6 +19,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!existing) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
   const d = parsed.data;
+  const nextPinned = d.pinned !== undefined ? (d.pinned ? 1 : 0) : Number(existing.pinned);
+  const nextArchived = d.archived !== undefined ? (d.archived ? 1 : 0) : Number(existing.archived);
+
+  if (nextPinned === 1 && nextArchived === 0 && (Number(existing.pinned) !== 1 || Number(existing.archived) === 1)) {
+    const pinCount = (
+      db
+        .prepare("SELECT COUNT(*) AS c FROM announcements WHERE archived = 0 AND pinned = 1 AND id != ?")
+        .get(numId) as { c: number }
+    ).c;
+    if (pinCount >= 3) {
+      return NextResponse.json(
+        { error: "You can pin up to 3 notices. Unpin one first." },
+        { status: 409 }
+      );
+    }
+  }
+
   db.prepare(
     `UPDATE announcements
      SET title = ?, body = ?, category = ?, pinned = ?, visibility = ?, expires_at = ?, archived = ?, updated_at = datetime('now')
@@ -27,10 +44,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     d.title ?? existing.title,
     d.body ?? existing.body,
     d.category ?? existing.category,
-    d.pinned !== undefined ? (d.pinned ? 1 : 0) : existing.pinned,
+    nextPinned,
     d.visibility ?? existing.visibility,
     d.expires_at !== undefined ? d.expires_at : existing.expires_at,
-    d.archived !== undefined ? (d.archived ? 1 : 0) : existing.archived,
+    nextArchived,
     numId
   );
 
@@ -42,9 +59,14 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const auth = await requireRoles(["admin", "studio_lead"], "Admin or Studio Lead permission required.");
   if (!auth.ok) return auth.response;
   const { id } = await params;
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) {
+    return NextResponse.json({ error: "Invalid announcement ID." }, { status: 400 });
+  }
   const db = getDb();
-  db.prepare("DELETE FROM announcements WHERE id = ?").run(Number(id));
-  logActivity(auth.user, "delete", "announcement", id, `Deleted announcement #${id}`);
+  const info = db.prepare("DELETE FROM announcements WHERE id = ?").run(numId);
+  if (info.changes === 0) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  logActivity(auth.user, "delete", "announcement", numId, `Deleted announcement #${numId}`);
   return NextResponse.json({ ok: true });
 }
 
@@ -53,9 +75,15 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   const auth = await requireEmployee();
   if (!auth.ok) return auth.response;
   const { id } = await params;
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) {
+    return NextResponse.json({ error: "Invalid announcement ID." }, { status: 400 });
+  }
   const db = getDb();
+  const exists = db.prepare("SELECT 1 FROM announcements WHERE id = ?").get(numId);
+  if (!exists) return NextResponse.json({ error: "Announcement not found." }, { status: 404 });
   db.prepare("INSERT OR IGNORE INTO announcement_reads (announcement_id, user_id) VALUES (?, ?)").run(
-    Number(id),
+    numId,
     auth.user.id
   );
   return NextResponse.json({ ok: true });

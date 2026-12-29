@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, requireRoles } from "@/lib/auth";
+import { requireGate, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { storage } from "@/lib/storage";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const db = getDb();
   const category = req.nextUrl.searchParams.get("category");
   const includeHistory = req.nextUrl.searchParams.get("history") === "1";
@@ -64,41 +66,62 @@ export async function POST(req: NextRequest) {
   const visibility = formData.get("visibility") === "guest" ? "guest" : "employee";
   const supersedesIdRaw = formData.get("supersedes_id");
   const supersedesId = supersedesIdRaw ? Number(supersedesIdRaw) : null;
+  if (supersedesId !== null && (!Number.isInteger(supersedesId) || supersedesId <= 0)) {
+    return NextResponse.json({ error: "Invalid supersedes_id." }, { status: 400 });
+  }
 
   if (!file || !title) {
     return NextResponse.json({ error: "Provide a title and select a file to upload." }, { status: 400 });
   }
+  const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: "File exceeds 100 MB limit." }, { status: 400 });
+  }
+
+  const db = getDb();
+  if (supersedesId) {
+    const prevExists = db.prepare("SELECT 1 FROM files WHERE id = ?").get(supersedesId);
+    if (!prevExists) {
+      return NextResponse.json({ error: "Superseded file not found." }, { status: 404 });
+    }
+  }
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const saved = storage.saveFile(buffer, file.name, file.type || "application/octet-stream", category);
-  const db = getDb();
 
-  if (supersedesId) {
-    db.prepare("UPDATE files SET is_current = 0 WHERE id = ?").run(supersedesId);
+  let id = 0;
+  try {
+    const insertTx = db.transaction(() => {
+      if (supersedesId) {
+        db.prepare("UPDATE files SET is_current = 0 WHERE id = ?").run(supersedesId);
+      }
+      const info = db
+        .prepare(
+          `INSERT INTO files (title, description, category, subcategory, project_tag, version, storage_type, storage_key, original_name, mime_type, size_bytes, visibility, is_current, supersedes_id, uploaded_by)
+           VALUES (?, ?, ?, ?, ?, ?, 'local', ?, ?, ?, ?, ?, 1, ?, ?)`
+        )
+        .run(
+          title,
+          description,
+          category,
+          subcategory,
+          projectTag,
+          version,
+          saved.storageKey,
+          saved.originalName,
+          saved.mimeType,
+          saved.sizeBytes,
+          visibility,
+          supersedesId,
+          auth.user.id
+        );
+      return Number(info.lastInsertRowid);
+    });
+    id = insertTx();
+  } catch {
+    storage.deleteFile(saved.storageKey);
+    return NextResponse.json({ error: "Could not save file record." }, { status: 500 });
   }
-
-  const info = db
-    .prepare(
-      `INSERT INTO files (title, description, category, subcategory, project_tag, version, storage_type, storage_key, original_name, mime_type, size_bytes, visibility, is_current, supersedes_id, uploaded_by)
-       VALUES (?, ?, ?, ?, ?, ?, 'local', ?, ?, ?, ?, ?, 1, ?, ?)`
-    )
-    .run(
-      title,
-      description,
-      category,
-      subcategory,
-      projectTag,
-      version,
-      saved.storageKey,
-      saved.originalName,
-      saved.mimeType,
-      saved.sizeBytes,
-      visibility,
-      supersedesId,
-      auth.user.id
-    );
-
-  const id = Number(info.lastInsertRowid);
   logActivity(
     auth.user,
     supersedesId ? "version_upload" : "upload",

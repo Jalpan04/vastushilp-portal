@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { canPostPublicCalendar, getSession, requireEmployee } from "@/lib/auth";
+import { canPostPublicCalendar, requireEmployee, requireGate } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 
 const createSchema = z.object({
@@ -14,7 +14,9 @@ const createSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const db = getDb();
   const month = req.nextUrl.searchParams.get("month"); // YYYY-MM
 

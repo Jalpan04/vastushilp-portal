@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { requireGate } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { extractFilePreview } from "@/lib/file-preview";
 import { storage } from "@/lib/storage";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
   const { id } = await params;
-  const session = await getSession();
+  const session = gate.session;
   const db = getDb();
 
   const file = db.prepare("SELECT * FROM files WHERE id = ?").get(Number(id)) as

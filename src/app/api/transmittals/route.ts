@@ -73,30 +73,33 @@ export async function POST(req: NextRequest) {
 
   const db = getDb();
   const year = new Date(parsed.data.issue_date).getFullYear() || new Date().getFullYear();
-  const transmittalId = allocateNextTransmittalId(db, year);
 
-  const info = db
-    .prepare(
-      `INSERT INTO transmittals (
-        transmittal_id, project_name, recipient_name, recipient_firm, issue_date,
-        purpose, direction, drawings_json, linked_file_ids_json, notes, created_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      transmittalId,
-      parsed.data.project_name.trim(),
-      parsed.data.recipient_name.trim(),
-      parsed.data.recipient_firm.trim(),
-      parsed.data.issue_date,
-      parsed.data.purpose,
-      parsed.data.direction,
-      JSON.stringify(parsed.data.drawings),
-      JSON.stringify(parsed.data.linked_file_ids),
-      parsed.data.notes.trim(),
-      auth.user.id
-    );
+  const createTx = db.transaction(() => {
+    const transmittalId = allocateNextTransmittalId(db, year);
+    const info = db
+      .prepare(
+        `INSERT INTO transmittals (
+          transmittal_id, project_name, recipient_name, recipient_firm, issue_date,
+          purpose, direction, drawings_json, linked_file_ids_json, notes, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        transmittalId,
+        parsed.data.project_name.trim(),
+        parsed.data.recipient_name.trim(),
+        parsed.data.recipient_firm.trim(),
+        parsed.data.issue_date,
+        parsed.data.purpose,
+        parsed.data.direction,
+        JSON.stringify(parsed.data.drawings),
+        JSON.stringify(parsed.data.linked_file_ids),
+        parsed.data.notes.trim(),
+        auth.user.id
+      );
+    return { id: Number(info.lastInsertRowid), transmittalId };
+  });
 
-  const id = Number(info.lastInsertRowid);
+  const { id, transmittalId } = createTx.immediate();
   logActivity(
     auth.user,
     "create",

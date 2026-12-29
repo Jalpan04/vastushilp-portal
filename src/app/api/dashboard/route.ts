@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireGate } from "@/lib/auth";
 
 export async function GET() {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const isStaff = Boolean(session.user);
   const db = getDb();
 
@@ -51,11 +53,12 @@ export async function GET() {
   }
 
   const now = new Date();
-  const todayPrefix = now.toISOString().slice(0, 10);
-  const nowHhMm = `${todayPrefix}T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+  const todayPrefix = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const nowHhMm = `${todayPrefix}T${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
   const tomorrowDate = new Date(now);
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrowPrefix = tomorrowDate.toISOString().slice(0, 10);
+  const tomorrowPrefix = `${tomorrowDate.getFullYear()}-${pad2(tomorrowDate.getMonth() + 1)}-${pad2(tomorrowDate.getDate())}`;
 
   const todayUserBookings = db
     .prepare(

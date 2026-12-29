@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, hasConsoleAccess, requireRoles } from "@/lib/auth";
+import { hasConsoleAccess, requireGate, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { announcementSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const includeArchived = req.nextUrl.searchParams.get("archived") === "1" && hasConsoleAccess(session.role);
   const db = getDb();
   const now = new Date().toISOString();
@@ -30,7 +32,7 @@ export async function GET(req: NextRequest) {
     LEFT JOIN users u ON u.id = a.author_id
     ${session.user ? "LEFT JOIN announcement_reads r ON r.announcement_id = a.id AND r.user_id = ?" : ""}
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-    ORDER BY a.pinned DESC, a.created_at DESC
+    ORDER BY a.pinned DESC, a.updated_at DESC, a.id DESC
   `;
 
   const queryParams = session.user ? [session.user.id, ...params] : params;
@@ -48,6 +50,17 @@ export async function POST(req: NextRequest) {
   }
 
   const db = getDb();
+  if (parsed.data.pinned && !parsed.data.archived) {
+    const pinCount = (
+      db.prepare("SELECT COUNT(*) AS c FROM announcements WHERE archived = 0 AND pinned = 1").get() as { c: number }
+    ).c;
+    if (pinCount >= 3) {
+      return NextResponse.json(
+        { error: "You can pin up to 3 notices. Unpin one first." },
+        { status: 409 }
+      );
+    }
+  }
   const info = db
     .prepare(
       `INSERT INTO announcements (title, body, category, pinned, visibility, expires_at, archived, author_id)

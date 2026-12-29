@@ -42,10 +42,9 @@ export async function GET() {
         urgent: true,
       });
     }
-    return NextResponse.json({ items, unreadCount: items.length });
   }
 
-  // Employee notifications: forms needing revision, recent status updates, unread notices, overridden bookings
+  // Personal notifications: forms needing revision, recent status updates, unread notices, overridden bookings, pending leave signatures
   const myForms = db
     .prepare(
       `SELECT id, ref_no, form_type, title, status, revision_note
@@ -79,7 +78,7 @@ export async function GET() {
         kind: "status",
         title: `${f.title} (${f.status})`,
         meta: f.ref_no,
-        href: `/submissions?inspect=${f.id}`,
+        href: `/inbox?inspect=${f.id}`,
       });
     }
   }
@@ -149,7 +148,7 @@ export async function GET() {
           kind: "revision",
           title: `Signature needed: ${lc.author_name} — ${lc.title}`,
           meta: `${lc.ref_no} · Click to review & sign`,
-          href: `/submissions?inspect=${lc.id}`,
+          href: `/inbox?inspect=${lc.id}`,
           urgent: true,
         });
       }

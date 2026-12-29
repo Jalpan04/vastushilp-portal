@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireEmployee } from "@/lib/auth";
+import { requireEmployee, requireGate } from "@/lib/auth";
 import { createBookingAtomic } from "@/lib/bookings";
 import { getDb, logActivity } from "@/lib/db";
 import { bookingCreateSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
+  const isStaff = Boolean(session.user);
   const db = getDb();
   const roomId = req.nextUrl.searchParams.get("roomId");
   const date = req.nextUrl.searchParams.get("date");
@@ -22,15 +26,21 @@ export async function GET(req: NextRequest) {
     params.push(date);
   }
   if (mine) {
-    const auth = await requireEmployee();
-    if (!auth.ok) return NextResponse.json({ bookings: [] });
+    if (!session.user) return NextResponse.json({ bookings: [] });
     where.push("b.user_id = ?");
-    params.push(auth.user.id);
+    params.push(session.user.id);
   }
+  if (!isStaff) {
+    where.push("b.status = 'confirmed'");
+  }
+
+  const selectCols = isStaff
+    ? "b.*, r.name as room_name"
+    : "b.id, b.room_id, 'Reserved' as title, b.start_at, b.end_at, b.is_blocked, b.status, r.name as room_name";
 
   const rows = db
     .prepare(
-      `SELECT b.*, r.name as room_name
+      `SELECT ${selectCols}
        FROM bookings b
        JOIN rooms r ON r.id = b.room_id
        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}

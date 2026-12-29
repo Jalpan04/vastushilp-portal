@@ -20,6 +20,9 @@ export async function POST(req: NextRequest) {
     if (!name.endsWith(".docx")) {
       return NextResponse.json({ error: "Please upload a .docx Word file" }, { status: 400 });
     }
+    if (file.size > 10 * 1024 * 1024) {
+      return NextResponse.json({ error: "Word file exceeds 10 MB limit" }, { status: 400 });
+    }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await mammoth.convertToHtml({ buffer });

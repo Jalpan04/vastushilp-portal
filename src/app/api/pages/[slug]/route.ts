@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, requireRoles } from "@/lib/auth";
+import { requireGate, requireRoles } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
+import { CORE_PAGE_SLUGS } from "@/lib/format";
 import { pageSchema } from "@/lib/validation";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
   const { slug } = await params;
-  const session = await getSession();
+  const session = gate.session;
   const db = getDb();
   const page = db.prepare("SELECT * FROM pages WHERE slug = ?").get(slug) as
     | { slug: string; title: string; content: string; version: string; visibility: "guest" | "employee"; updated_at: string }
@@ -13,18 +16,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
 
   if (!page) return NextResponse.json({ error: "Page not found." }, { status: 404 });
   if (page.visibility === "employee" && session.role === "guest") {
-    return NextResponse.json({ error: "Sign in with your studio email to read this document." }, { status: 403 });
+    return NextResponse.json({ error: "Sign in with your studio account to read this document." }, { status: 403 });
   }
   return NextResponse.json({ page });
 }
 
-const CORE_SLUGS = new Set([
-  "readme",
-  "onboarding-intern",
-  "onboarding-staff",
-  "handbook",
-  "internship-format",
-]);
+const CORE_SLUGS = new Set<string>(CORE_PAGE_SLUGS);
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const auth = await requireRoles(["admin", "dev"], "Admin or Dev permission required.");

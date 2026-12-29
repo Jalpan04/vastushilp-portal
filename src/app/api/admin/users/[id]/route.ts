@@ -60,6 +60,19 @@ export async function PATCH(
       ? parsed.data.email.trim().toLowerCase() || null
       : existing.email;
 
+  const nextRole = parsed.data.role ?? String(existing.role);
+  const nextActive = parsed.data.active !== undefined ? (parsed.data.active ? 1 : 0) : Number(existing.active);
+
+  // Prevent locking out the last active admin
+  if (existing.role === "admin" && Number(existing.active) === 1 && (nextRole !== "admin" || nextActive !== 1)) {
+    const adminCount = (
+      db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin' AND active = 1").get() as { c: number }
+    ).c;
+    if (adminCount <= 1) {
+      return NextResponse.json({ error: "Cannot demote or deactivate the last active admin." }, { status: 400 });
+    }
+  }
+
   try {
     db.prepare(
       `UPDATE users
@@ -71,12 +84,17 @@ export async function PATCH(
       parsed.data.designation ?? existing.designation,
       parsed.data.phone ?? existing.phone,
       parsed.data.credentials ?? existing.credentials,
-      parsed.data.role ?? existing.role,
-      parsed.data.active !== undefined ? (parsed.data.active ? 1 : 0) : existing.active,
+      nextRole,
+      nextActive,
       nextPasswordHash,
       nextPasswordPlain,
       userId
     );
+    // Revoke existing sessions when password is changed, role changes, or account is deactivated
+    const roleChanged = nextRole !== existing.role;
+    if (parsed.data.password || roleChanged || nextActive === 0) {
+      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     if (msg.includes("UNIQUE")) {
@@ -110,13 +128,21 @@ export async function DELETE(
 
   const db = getDb();
   const existing = db
-    .prepare("SELECT id, email FROM users WHERE id = ?")
-    .get(userId) as { id: number; email: string } | undefined;
+    .prepare("SELECT id, name, email, role, active FROM users WHERE id = ?")
+    .get(userId) as { id: number; name: string; email: string | null; role: string; active: number } | undefined;
   if (!existing) {
     return NextResponse.json({ error: "User not found." }, { status: 404 });
   }
+  if (existing.role === "admin" && existing.active === 1) {
+    const adminCount = (
+      db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin' AND active = 1").get() as { c: number }
+    ).c;
+    if (adminCount <= 1) {
+      return NextResponse.json({ error: "Cannot delete the last active admin." }, { status: 400 });
+    }
+  }
 
   db.prepare("DELETE FROM users WHERE id = ?").run(userId);
-  logActivity(auth.user, "delete", "user", userId, `Deleted user ${existing.email}`);
+  logActivity(auth.user, "delete", "user", userId, `Deleted user ${existing.name || existing.email || userId}`);
   return NextResponse.json({ ok: true });
 }

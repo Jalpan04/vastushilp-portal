@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import JSZip from "jszip";
+import { requireGate } from "@/lib/auth";
 
 const GRAPHICS_ROOT = path.join(process.cwd(), "Graphics & Communication");
 
@@ -59,21 +60,25 @@ const ITEMS: Record<string, GraphicsItem> = {
   },
 };
 
-function addDirToZip(zip: JSZip, dirPath: string, baseInZip: string) {
+function addDirToZip(zip: JSZip, dirPath: string, baseInZip: string, streams: fs.ReadStream[]) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
     const full = path.join(dirPath, entry.name);
     const rel = baseInZip ? `${baseInZip}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      addDirToZip(zip, full, rel);
+      addDirToZip(zip, full, rel, streams);
     } else if (entry.isFile()) {
-      zip.file(rel, fs.createReadStream(full));
+      const s = fs.createReadStream(full);
+      streams.push(s);
+      zip.file(rel, s);
     }
   }
 }
 
 export async function GET(req: NextRequest) {
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
   const { searchParams } = new URL(req.url);
   const key = searchParams.get("item") || "";
   const inline = searchParams.get("inline") === "1";
@@ -84,8 +89,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
 
-  const targetPath = path.resolve(GRAPHICS_ROOT, item.relPath);
-  if (!targetPath.startsWith(path.resolve(GRAPHICS_ROOT))) {
+  const rootResolved = path.resolve(GRAPHICS_ROOT);
+  const targetPath = path.resolve(rootResolved, item.relPath);
+  if (!targetPath.startsWith(rootResolved + path.sep)) {
     return NextResponse.json({ error: "Invalid path" }, { status: 400 });
   }
 
@@ -96,12 +102,25 @@ export async function GET(req: NextRequest) {
   if (item.kind === "zip") {
     const zip = new JSZip();
     const rootName = path.basename(targetPath);
-    addDirToZip(zip, targetPath, rootName);
+    const streams: fs.ReadStream[] = [];
+    addDirToZip(zip, targetPath, rootName, streams);
     const zipStream = zip.generateNodeStream({
       type: "nodebuffer",
       streamFiles: true,
       compression: "STORE",
     });
+    const cleanupStreams = () => {
+      for (const s of streams) {
+        if (!s.destroyed) s.destroy();
+      }
+      if ("destroy" in zipStream && typeof zipStream.destroy === "function") {
+        zipStream.destroy();
+      }
+    };
+    req.signal.addEventListener("abort", cleanupStreams, { once: true });
+    for (const s of streams) {
+      s.on("error", cleanupStreams);
+    }
     return new NextResponse(Readable.toWeb(zipStream as unknown as Readable) as ReadableStream, {
       headers: {
         "Content-Type": "application/zip",
@@ -135,30 +154,44 @@ export async function GET(req: NextRequest) {
 
   const range = req.headers.get("range");
   if (range) {
-    const match = range.match(/bytes=(\d+)-(\d*)/);
-    if (match) {
-      const start = Number(match[1]);
-      const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
-      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
-        return new NextResponse(null, {
-          status: 416,
-          headers: { "Content-Range": `bytes */${total}` },
-        });
+    const match = range.trim().match(/^bytes=(\d*)-(\d*)$/);
+    if (!match || (match[1] === "" && match[2] === "")) {
+      return new NextResponse(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+    }
+    let start: number;
+    let end: number;
+    if (match[1] === "") {
+      const suffix = Number(match[2]);
+      if (!Number.isFinite(suffix) || suffix <= 0) {
+        return new NextResponse(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
       }
-      const chunkSize = end - start + 1;
-      const nodeStream = fs.createReadStream(targetPath, { start, end });
-      return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
-        status: 206,
-        headers: {
-          ...baseHeaders,
-          "Content-Range": `bytes ${start}-${end}/${total}`,
-          "Content-Length": String(chunkSize),
-        },
+      start = Math.max(0, total - suffix);
+      end = total - 1;
+    } else {
+      start = Number(match[1]);
+      end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
+      return new NextResponse(null, {
+        status: 416,
+        headers: { "Content-Range": `bytes */${total}` },
       });
     }
+    const chunkSize = end - start + 1;
+    const nodeStream = fs.createReadStream(targetPath, { start, end });
+    req.signal.addEventListener("abort", () => nodeStream.destroy(), { once: true });
+    return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
+      status: 206,
+      headers: {
+        ...baseHeaders,
+        "Content-Range": `bytes ${start}-${end}/${total}`,
+        "Content-Length": String(chunkSize),
+      },
+    });
   }
 
   const nodeStream = fs.createReadStream(targetPath);
+  req.signal.addEventListener("abort", () => nodeStream.destroy(), { once: true });
   return new NextResponse(Readable.toWeb(nodeStream) as ReadableStream, {
     status: 200,
     headers: {

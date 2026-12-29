@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { requireGate } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const db = getDb();
   const isStaff = Boolean(session.user);
 

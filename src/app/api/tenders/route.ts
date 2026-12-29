@@ -41,32 +41,38 @@ export async function POST(req: NextRequest) {
   const db = getDb();
   const year = new Date().getFullYear();
   const prefix = `VS-TND-${year}-`;
-  const rows = db.prepare("SELECT tender_ref FROM tenders WHERE tender_ref LIKE ?").all(`${prefix}%`) as Array<{ tender_ref: string }>;
-  let max = 0;
-  for (const r of rows) {
-    const n = parseInt(r.tender_ref.slice(prefix.length), 10);
-    if (Number.isFinite(n) && n > max) max = n;
-  }
-  const tenderRef = `${prefix}${String(max + 1).padStart(3, "0")}`;
 
-  const info = db
-    .prepare(
-      `INSERT INTO tenders (tender_ref, project_name, title, due_date, estimated_value, vendor_name, status, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      tenderRef,
-      parsed.data.project_name.trim(),
-      parsed.data.title.trim(),
-      parsed.data.due_date,
-      parsed.data.estimated_value,
-      parsed.data.vendor_name.trim(),
-      parsed.data.status,
-      parsed.data.notes.trim(),
-      auth.user.id
-    );
+  const createTx = db.transaction(() => {
+    const rows = db.prepare("SELECT tender_ref FROM tenders WHERE tender_ref LIKE ?").all(`${prefix}%`) as Array<{ tender_ref: string }>;
+    let max = 0;
+    for (const r of rows) {
+      const n = parseInt(r.tender_ref.slice(prefix.length), 10);
+      if (Number.isFinite(n) && n > max) max = n;
+    }
+    const tenderRef = `${prefix}${String(max + 1).padStart(3, "0")}`;
 
-  const tender = db.prepare("SELECT * FROM tenders WHERE id = ?").get(info.lastInsertRowid);
+    const info = db
+      .prepare(
+        `INSERT INTO tenders (tender_ref, project_name, title, due_date, estimated_value, vendor_name, status, notes, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        tenderRef,
+        parsed.data.project_name.trim(),
+        parsed.data.title.trim(),
+        parsed.data.due_date,
+        parsed.data.estimated_value,
+        parsed.data.vendor_name.trim(),
+        parsed.data.status,
+        parsed.data.notes.trim(),
+        auth.user.id
+      );
+
+    return { tenderRef, rowId: info.lastInsertRowid };
+  });
+
+  const { tenderRef, rowId } = createTx.immediate();
+  const tender = db.prepare("SELECT * FROM tenders WHERE id = ?").get(rowId);
   logActivity(auth.user, "create", "tender", tenderRef, `Created tender ${tenderRef}: ${parsed.data.title}`);
   return NextResponse.json({ tender }, { status: 201 });
 }

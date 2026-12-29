@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, logActivity } from "@/lib/db";
-import { getSession, requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireGate } from "@/lib/auth";
 
 export async function GET() {
-  const session = await getSession();
+  const gate = await requireGate();
+  if (!gate.ok) return gate.response;
+  const session = gate.session;
   const db = getDb();
   const rows = db.prepare("SELECT key, value FROM settings").all() as Array<{ key: string; value: string }>;
   const settings: Record<string, string> = {};
@@ -19,11 +21,27 @@ export async function PUT(req: NextRequest) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  let body: Record<string, unknown>;
+  let raw: unknown;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    raw = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return NextResponse.json({ error: "Settings payload must be an object." }, { status: 400 });
+  }
+  const body = raw as Record<string, unknown>;
+
+  const allowedPrefixes = ["guest_", "studio_", "signature_"];
+  const validEntries = Object.entries(body).filter(
+    ([key]) =>
+      typeof key === "string" &&
+      key.length > 0 &&
+      key.length < 80 &&
+      allowedPrefixes.some((p) => key.startsWith(p))
+  );
+  if (validEntries.length === 0) {
+    return NextResponse.json({ error: "No valid setting keys provided." }, { status: 400 });
   }
 
   const db = getDb();
@@ -33,15 +51,13 @@ export async function PUT(req: NextRequest) {
   );
 
   const tx = db.transaction(() => {
-    for (const [key, val] of Object.entries(body)) {
-      if (typeof key === "string" && key.length > 0 && key.length < 80) {
-        upsert.run(key, String(val ?? ""));
-      }
+    for (const [key, val] of validEntries) {
+      upsert.run(key, String(val ?? "").slice(0, 500));
     }
   });
   tx();
 
-  logActivity(auth.user, "update", "settings", "global", `Updated settings: ${Object.keys(body).join(", ")}`);
+  logActivity(auth.user, "update", "settings", "global", `Updated settings: ${validEntries.map(([k]) => k).join(", ")}`);
   const rows = db.prepare("SELECT key, value FROM settings").all() as Array<{ key: string; value: string }>;
   const settings: Record<string, string> = {};
   for (const r of rows) settings[r.key] = r.value;
