@@ -1,63 +1,73 @@
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
 
+$ServerMarker = "SangathPortalServer"
+$RootPattern = [regex]::Escape($PSScriptRoot)
+
 Write-Host ""
-Write-Host "  Vastushilp Studio Portal (Tailscale Funnel)" -ForegroundColor White
-Write-Host "  -------------------------------------------" -ForegroundColor DarkGray
+Write-Host "  Vastushilp Studio Portal" -ForegroundColor White
+Write-Host "  ------------------------" -ForegroundColor DarkGray
 Write-Host ""
 
 # 1. Build only if .next does not exist
 if (-not (Test-Path (Join-Path $PSScriptRoot ".next\BUILD_ID"))) {
-  Write-Host "[1/4] Building portal (first run)..." -ForegroundColor Cyan
-  pnpm build
-} else {
-  Write-Host "[1/4] Production build found." -ForegroundColor Green
-}
-
-# 2. Check / install Tailscale
-$ts = Get-Command tailscale -ErrorAction SilentlyContinue
-if (-not $ts) {
-  Write-Host "[2/4] Installing Tailscale (one-time setup)..." -ForegroundColor Cyan
-  winget install --id Tailscale.Tailscale --accept-source-agreements --accept-package-agreements
-  $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-  $ts = Get-Command tailscale -ErrorAction SilentlyContinue
-  if (-not $ts -and (Test-Path "C:\Program Files\Tailscale\tailscale.exe")) {
-    $ts = Get-Command "C:\Program Files\Tailscale\tailscale.exe"
+  Write-Host "[1/2] Building portal (first run)..." -ForegroundColor Cyan
+  & pnpm build
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "  Build failed (exit code $LASTEXITCODE)." -ForegroundColor Red
+    Read-Host "Press Enter to exit"
+    exit 1
   }
+  Write-Host "  Build complete." -ForegroundColor Green
 } else {
-  Write-Host "[2/4] Tailscale ready." -ForegroundColor Green
+  Write-Host "[1/2] Production build found." -ForegroundColor Green
 }
 
-if (-not $ts) {
-  Write-Host "  Tailscale was not found yet. Close this window and double-click Start Portal.bat again." -ForegroundColor Yellow
-  Pause
-  exit 1
-}
-
-# 3. Start Next.js production server if port 3000 is not already listening
+# 2. Start ONE portal server if port 3000 is not already listening
 $portBusy = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
 if (-not $portBusy) {
-  Write-Host "[3/4] Starting local portal server on port 3000..." -ForegroundColor Cyan
+  Write-Host "[2/2] Starting portal server on port 3000..." -ForegroundColor Cyan
+  $safeRoot = $PSScriptRoot.Replace("'", "''")
+  $serverCmd = "`$host.UI.RawUI.WindowTitle = '$ServerMarker'; Set-Location '$safeRoot'; pnpm start"
   Start-Process -FilePath "powershell.exe" `
-    -ArgumentList "-NoExit", "-Command", "Set-Location '$PSScriptRoot'; pnpm start" `
+    -ArgumentList "-NoProfile", "-Command", $serverCmd `
     -WindowStyle Minimized
-  Start-Sleep -Seconds 3
+
+  $ready = $false
+  for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Milliseconds 500
+    $check = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
+    if ($check) {
+      $ready = $true
+      break
+    }
+  }
 } else {
-  Write-Host "[3/4] Local server already running on port 3000." -ForegroundColor Green
+  $ready = $true
+  Write-Host "[2/2] Portal server is already running on port 3000." -ForegroundColor Green
 }
 
-# 4. Ensure signed into Tailscale & start permanent Funnel
-Write-Host "[4/4] Checking Tailscale login..." -ForegroundColor Cyan
-& $ts.Source status *> $null
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "  Opening browser to sign in to Tailscale (one-time)..." -ForegroundColor Yellow
-  & $ts.Source up
+$lanIp = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+  Where-Object {
+    $_.IPAddress -notlike "127.*" -and
+    $_.IPAddress -notlike "169.254.*" -and
+    $_.IPAddress -notlike "192.168.56.*" -and
+    $_.InterfaceAlias -notmatch "WSL|Hyper-V|vEthernet|VMware|VirtualBox|Loopback"
+  } |
+  Select-Object -First 1 -ExpandProperty IPAddress
+
+Write-Host ""
+if ($ready) {
+  Write-Host "  Local URL:  http://localhost:3000" -ForegroundColor Green
+  if ($lanIp) {
+    Write-Host "  Office URL: http://$($lanIp):3000" -ForegroundColor Green
+  }
+  Write-Host ""
+  Write-Host "  Closing this window in 2 seconds..." -ForegroundColor DarkGray
+  Start-Sleep -Seconds 2
+} else {
+  Write-Host "  Server is still starting up. Check the minimized $ServerMarker window." -ForegroundColor Yellow
+  Write-Host ""
+  Read-Host "Press Enter to close this window"
 }
-
-Write-Host ""
-Write-Host "  Starting permanent public HTTPS link via Tailscale Funnel..." -ForegroundColor Cyan
-Write-Host "  (If prompted to enable Funnel, open the URL Tailscale prints and click Enable.)" -ForegroundColor DarkGray
-Write-Host "  Local URL: http://localhost:3000" -ForegroundColor White
-Write-Host ""
-
-& $ts.Source funnel 3000

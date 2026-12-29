@@ -24,7 +24,6 @@ $lanIp = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     $_.IPAddress -notlike "127.*" -and
     $_.IPAddress -notlike "169.254.*" -and
     $_.IPAddress -notlike "192.168.56.*" -and
-    $_.InterfaceAlias -notlike "*Tailscale*" -and
     $_.InterfaceAlias -notlike "*VirtualBox*"
   } |
   Select-Object -First 1 -ExpandProperty IPAddress
