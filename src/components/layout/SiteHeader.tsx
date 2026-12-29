@@ -3,16 +3,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronDown, Menu, Search } from "lucide-react";
+import { Bell, ChevronDown, HelpCircle, Menu, Search } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSearch } from "@/components/providers/SearchProvider";
 import { hasConsoleAccess, ROLE_LABELS } from "@/lib/roles";
 import { usePresence } from "@/lib/usePresence";
 import { QuickNavDrawer } from "./QuickNavDrawer";
 
-const WORK_PREFIXES = ["/work/reimbursement", "/work/leave", "/work/handover", "/work/cv", "/onboarding", "/internship", "/handbook", "/meetings"];
-const LIBRARY_PREFIXES = ["/library", "/work/snag", "/work/site-report", "/work/project-report", "/work/mom", "/formats", "/transmittals", "/drawings", "/signature"];
-const SUBMISSIONS_PREFIXES = ["/submissions"];
+const WORK_PREFIXES = ["/work/reimbursement", "/work/leave", "/work/deboarding", "/work/cv", "/onboarding", "/internship", "/handbook", "/meetings"];
+const LIBRARY_PREFIXES = ["/library", "/work/snag", "/work/site-report", "/work/project-report", "/work/mom", "/formats", "/transmittals", "/drawings", "/signature", "/docs"];
+const SUBMISSIONS_PREFIXES = ["/inbox"];
 
 interface NotificationItem {
   id: string;
@@ -99,6 +99,19 @@ function HeaderNav({ items, pathname, ariaLabel }: { items: HeaderNavItem[]; pat
               itemRefs.current[item.href] = el;
             }}
             href={item.href}
+            data-tour={
+              item.href === "/"
+                ? "nav-home"
+                : item.href === "/work"
+                ? "nav-work"
+                : item.href.startsWith("/library")
+                ? "nav-library"
+                : item.href === "/inbox"
+                ? "nav-inbox"
+                : item.href === "/admin"
+                ? "nav-console"
+                : undefined
+            }
             className={`nav-tab ${item.admin ? "nav-tab-admin" : ""} ${active ? "active" : ""}`}
             onMouseEnter={(e) => {
               const el = e.currentTarget;
@@ -113,7 +126,7 @@ function HeaderNav({ items, pathname, ariaLabel }: { items: HeaderNavItem[]; pat
   );
 }
 
-let notifCache: { email: string; ts: number; items: NotificationItem[] } | null = null;
+let notifCache: { userId: number; ts: number; items: NotificationItem[] } | null = null;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -123,18 +136,21 @@ export function SiteHeader() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const notifPresence = usePresence(notifOpen, 160);
+  const helpPresence = usePresence(helpOpen, 160);
   const menuPresence = usePresence(menuOpen, 160);
   const [notifs, setNotifs] = useState<NotificationItem[]>(() =>
-    user && notifCache?.email === user.email ? notifCache.items : []
+    user && notifCache?.userId === user.id ? notifCache.items : []
   );
   const [seenIds, setSeenIds] = useState<string[]>([]);
 
   const notifRef = useRef<HTMLDivElement | null>(null);
+  const helpRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const seenKey = user ? `sangath_seen_notifs_${user.email}` : "";
+  const seenKey = user ? `sangath_seen_notifs_${user.id}` : "";
 
   useEffect(() => {
     if (!seenKey) {
@@ -143,7 +159,10 @@ export function SiteHeader() {
     }
     try {
       const saved = localStorage.getItem(seenKey);
-      if (saved) setSeenIds(JSON.parse(saved) as string[]);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setSeenIds(parsed.filter((x): x is string => typeof x === "string"));
+      }
     } catch {}
   }, [seenKey]);
 
@@ -156,7 +175,7 @@ export function SiteHeader() {
     let active = true;
     const fetchNotifs = (force = false) => {
       const now = Date.now();
-      if (!force && notifCache && notifCache.email === user.email && now - notifCache.ts < 20000) {
+      if (!force && notifCache && notifCache.userId === user.id && now - notifCache.ts < 20000) {
         setNotifs(notifCache.items);
         return;
       }
@@ -165,7 +184,7 @@ export function SiteHeader() {
         .then((d: { items?: NotificationItem[] } | null) => {
           if (active && d) {
             const items = d.items || [];
-            notifCache = { email: user.email, ts: Date.now(), items };
+            notifCache = { userId: user.id, ts: Date.now(), items };
             setNotifs(items);
           }
         })
@@ -194,10 +213,8 @@ export function SiteHeader() {
   };
 
   const closeNotifs = () => {
-    setNotifOpen((wasOpen) => {
-      if (wasOpen) markAllSeen();
-      return false;
-    });
+    if (notifOpen) markAllSeen();
+    setNotifOpen(false);
   };
 
   const dismissOne = (id: string) => {
@@ -210,14 +227,16 @@ export function SiteHeader() {
   };
 
   useEffect(() => {
-    if (!notifOpen && !menuOpen) return;
+    if (!notifOpen && !helpOpen && !menuOpen) return;
     const onDoc = (e: MouseEvent) => {
       if (notifOpen && !notifRef.current?.contains(e.target as Node)) closeNotifs();
+      if (helpOpen && !helpRef.current?.contains(e.target as Node)) setHelpOpen(false);
       if (menuOpen && !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (notifOpen) closeNotifs();
+        setHelpOpen(false);
         setMenuOpen(false);
       }
     };
@@ -228,13 +247,13 @@ export function SiteHeader() {
       document.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifOpen, menuOpen, seenKey, visibleNotifs, seenIds]);
+  }, [notifOpen, helpOpen, menuOpen, seenKey, visibleNotifs, seenIds]);
 
   const shortName = user ? user.name.split(" ")[0] : "";
 
   const rightCluster = (
     <div className="header-actions">
-      <button type="button" className="search-trigger" onClick={openSearch} aria-label="Search portal">
+      <button type="button" data-tour="search" className="search-trigger" onClick={openSearch} aria-label="Search portal">
         <Search size={14} strokeWidth={1.65} />
         <span>Search</span>
         <span className="muted">⌘K</span>
@@ -251,15 +270,63 @@ export function SiteHeader() {
 
       {user ? (
         <>
+          <div ref={helpRef} className="popover-wrap">
+            <button
+              type="button"
+              data-tour="help"
+              className="btn btn-ghost btn-icon"
+              onClick={() => {
+                setHelpOpen((v) => !v);
+                if (notifOpen) closeNotifs();
+                setMenuOpen(false);
+              }}
+              aria-label="Help and feedback"
+              aria-expanded={helpOpen}
+            >
+              <HelpCircle size={16} strokeWidth={1.65} />
+            </button>
+            {helpPresence.mounted && (
+              <div className={`header-popover ${helpPresence.closing ? "closing" : ""}`} style={{ width: 200 }}>
+                <div className="popover-head">
+                  <span className="section-label">Help</span>
+                </div>
+                <button
+                  type="button"
+                  className="popover-item"
+                  onClick={() => {
+                    setHelpOpen(false);
+                    window.dispatchEvent(new CustomEvent("sangath:start-tour"));
+                  }}
+                >
+                  <div className="text-sm" style={{ fontWeight: 500 }}>Take a tour</div>
+                  <div className="muted text-xs">Show where everything is</div>
+                </button>
+                <button
+                  type="button"
+                  className="popover-item"
+                  onClick={() => {
+                    setHelpOpen(false);
+                    window.dispatchEvent(new CustomEvent("sangath:open-report-problem"));
+                  }}
+                >
+                  <div className="text-sm" style={{ fontWeight: 500 }}>Report a problem</div>
+                  <div className="muted text-xs">Send a note or screenshot</div>
+                </button>
+              </div>
+            )}
+          </div>
+
           <div ref={notifRef} className="popover-wrap">
             <button
               type="button"
+              data-tour="notifications"
               className="btn btn-ghost btn-icon"
               onClick={() => {
                 setNotifOpen((wasOpen) => {
                   if (wasOpen) markAllSeen();
                   return !wasOpen;
                 });
+                setHelpOpen(false);
                 setMenuOpen(false);
               }}
               aria-label="Notifications"
@@ -328,6 +395,7 @@ export function SiteHeader() {
               className="btn btn-hairline btn-sm"
               onClick={() => {
                 setMenuOpen((v) => !v);
+                setHelpOpen(false);
                 if (notifOpen) closeNotifs();
               }}
               aria-expanded={menuOpen}
@@ -346,7 +414,7 @@ export function SiteHeader() {
               <div className={`header-popover align-left ${menuPresence.closing ? "closing" : ""}`} style={{ width: 220 }}>
                 <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--hairline)" }}>
                   <div className="text-sm" style={{ fontWeight: 500 }}>{user.name}</div>
-                  <div className="tabular muted text-xs ellipsis" data-tip={user.email}>{user.email}</div>
+                  <div className="tabular muted text-xs ellipsis">{ROLE_LABELS[role]}</div>
                 </div>
                 <button
                   type="button"
@@ -381,9 +449,18 @@ export function SiteHeader() {
           </div>
         </>
       ) : (
-        <button type="button" className="btn btn-ink btn-sm auth-btn" onClick={openSignIn}>
-          Sign In
-        </button>
+        <div className="row" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => void logout()}
+          >
+            Exit
+          </button>
+          <button type="button" className="btn btn-ink btn-sm auth-btn" onClick={openSignIn}>
+            Sign In
+          </button>
+        </div>
       )}
     </div>
   );
@@ -394,14 +471,14 @@ export function SiteHeader() {
           { href: "/", label: "Home" },
           { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/submissions", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/inbox", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
           { href: "/admin", label: "Console", admin: true },
         ]
       : [
           { href: "/", label: "Home" },
           { href: "/work", label: "Work", prefixes: WORK_PREFIXES },
           { href: "/library/architecture", label: "Library", prefixes: LIBRARY_PREFIXES },
-          { href: "/submissions", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
+          { href: "/inbox", label: "Inbox", prefixes: SUBMISSIONS_PREFIXES },
         ];
 
   const showRoleBadge = role !== "guest" && role !== "employee";

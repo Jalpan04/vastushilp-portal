@@ -39,20 +39,20 @@ const PORTAL_GROUPS: QuickGroup[] = [
     items: [
       { href: "/work/reimbursement", label: "Reimbursements", keywords: "travel food material expense claim reimbursement" },
       { href: "/work/leave", label: "Leave Request", keywords: "leave holiday sick casual absence" },
+      { href: "/work/cv", label: "CV", keywords: "curriculum vitae resume profile export", staffOnly: true },
+      { href: "/onboarding", label: "Onboarding", keywords: "day 1 printer lan setup checklist" },
       {
-        href: "/work/handover",
-        label: "Employee Deboarding",
+        href: "/work/deboarding",
+        label: "Deboarding",
         keywords: "deboarding handover exit transfer keys server files experience letter",
         staffOnly: true,
         children: [
-          { href: "/work/handover/checklist", label: "Handover Checklist", keywords: "checklist files project status", staffOnly: true },
-          { href: "/work/handover/experience-letter", label: "Experience Letter", keywords: "experience certificate word", staffOnly: true },
+          { href: "/work/deboarding/checklist", label: "Handover Checklist", keywords: "checklist files project status", staffOnly: true },
+          { href: "/work/deboarding/experience-letter", label: "Experience Letter", keywords: "experience certificate word", staffOnly: true },
         ],
       },
-      { href: "/work/cv", label: "CV", keywords: "curriculum vitae resume profile export", staffOnly: true },
-      { href: "/onboarding", label: "Onboarding", keywords: "day 1 printer lan setup checklist" },
       { href: "/meetings", label: "Meetings", keywords: "schedule meeting room calendar block" },
-      { href: "/submissions", label: "Inbox", keywords: "inbox submissions status revision history claims", staffOnly: true },
+      { href: "/inbox", label: "Inbox", keywords: "inbox submissions status revision history claims", staffOnly: true },
     ],
   },
   {

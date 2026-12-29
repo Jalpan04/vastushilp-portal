@@ -6,7 +6,6 @@ export function LivingScrollbar() {
   const [thumb, setThumb] = useState({ visible: false, top: 0, height: 48, stretch: 0 });
   const [dragging, setDragging] = useState(false);
   const dragStartRef = useRef<{ y: number; scrollY: number } | null>(null);
-  const snapTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let raf = 0;
@@ -43,7 +42,6 @@ export function LivingScrollbar() {
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       observer.disconnect();

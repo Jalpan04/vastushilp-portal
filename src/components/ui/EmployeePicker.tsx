@@ -41,7 +41,7 @@ export function EmployeePicker({
   value,
   onChange,
   excludeId,
-  placeholder = "Search colleague by name or email...",
+  placeholder = "Search colleague by name...",
   allowCustom = false,
   onAddCustom,
 }: {
@@ -97,17 +97,21 @@ export function EmployeePicker({
       if (!rootRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     window.addEventListener("scroll", syncPos, true);
     window.addEventListener("resize", syncPos);
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("scroll", syncPos, true);
       window.removeEventListener("resize", syncPos);
       document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open, value]);
 
@@ -117,7 +121,6 @@ export function EmployeePicker({
     if (!q) return true;
     return (
       u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
       (u.designation || "").toLowerCase().includes(q)
     );
   });
@@ -133,7 +136,9 @@ export function EmployeePicker({
         >
           <div style={{ minWidth: 0 }}>
             <div className="text-sm" style={{ fontWeight: 500 }}>{value.name}</div>
-            <div className="tabular muted text-xs ellipsis" data-tip={value.email}>{value.email}</div>
+            {value.designation && (
+              <div className="muted text-xs ellipsis">{value.designation}</div>
+            )}
           </div>
           <button
             type="button"
@@ -229,7 +234,7 @@ export function EmployeePicker({
                   }}
                 >
                   <span style={{ fontWeight: 500 }}>{u.name}</span>
-                  <span className="tabular muted text-xs">{u.designation || u.email}</span>
+                  {u.designation && <span className="tabular muted text-xs">{u.designation}</span>}
                 </button>
               ))
             )}
@@ -237,5 +242,157 @@ export function EmployeePicker({
           document.body
         )}
     </div>
+  );
+}
+
+/**
+ * Text input with portaled staff-directory autocomplete.
+ * Works cleanly inside narrow table cells and allows either picking an internal colleague or typing a name.
+ */
+export function StaffNameInput({
+  value,
+  onChange,
+  placeholder = "Search colleague...",
+  required = false,
+  className = "input-box",
+  style,
+}: {
+  value: string;
+  onChange: (name: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const [users, setUsers] = useState<DirectoryUser[]>(() => directoryCache || []);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean }>({
+    top: 0,
+    left: 0,
+    width: 200,
+    up: false,
+  });
+  const { mounted, closing } = usePresence(open, 130);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadDirectory().then((list) => {
+      if (active) setUsers(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const syncPos = () => {
+      const rect = inputRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const up = spaceBelow < 210 && rect.top > 210;
+      const width = Math.max(rect.width, 200);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+      setPos({
+        top: up ? rect.top - 4 : rect.bottom + 4,
+        left,
+        width,
+        up,
+      });
+    };
+    syncPos();
+
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!inputRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener("scroll", syncPos, true);
+    window.addEventListener("resize", syncPos);
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("scroll", syncPos, true);
+      window.removeEventListener("resize", syncPos);
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  const q = value.trim().toLowerCase();
+  const filtered = users.filter((u) => {
+    if (!q) return true;
+    return (
+      u.name.toLowerCase().includes(q) ||
+      (u.designation || "").toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="text"
+        required={required}
+        className={className}
+        style={style}
+        value={value}
+        placeholder={placeholder}
+        autoComplete="off"
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+      />
+      {mounted &&
+        filtered.length > 0 &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className={`select-menu ${closing ? "closing" : ""}`}
+            role="listbox"
+            style={{
+              position: "fixed",
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+              right: "auto",
+              maxHeight: 200,
+              overflowY: "auto",
+              zIndex: 560,
+              transform: pos.up ? "translateY(-100%)" : undefined,
+              transformOrigin: pos.up ? "bottom left" : "top left",
+            }}
+          >
+            {filtered.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                role="option"
+                aria-selected={u.name.toLowerCase() === q}
+                className="select-option"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(u.name);
+                  setOpen(false);
+                }}
+              >
+                <span style={{ fontWeight: 500 }}>{u.name}</span>
+                {u.designation && <span className="muted text-xs">{u.designation}</span>}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

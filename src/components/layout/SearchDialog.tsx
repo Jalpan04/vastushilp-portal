@@ -6,12 +6,14 @@ import { useSearch } from "@/components/providers/SearchProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { hasConsoleAccess } from "@/lib/roles";
 import { usePresence } from "@/lib/usePresence";
+import { DocumentViewer, type DocumentViewerTarget } from "@/components/ui/DocumentViewer";
 
 interface SearchHit {
   type: string;
   title: string;
   meta: string;
   href: string;
+  preview?: DocumentViewerTarget;
 }
 
 interface PageEntry extends SearchHit {
@@ -25,13 +27,13 @@ const ALL_PORTAL_PAGES: PageEntry[] = [
   { type: "Page", title: "Food Reimbursement", meta: "Work", href: "/work/reimbursement/food", keywords: "meal lunch dinner bill" },
   { type: "Page", title: "Material Reimbursement", meta: "Work", href: "/work/reimbursement/material", keywords: "stationery model supplies" },
   { type: "Page", title: "Leave Request", meta: "Work", href: "/work/leave", keywords: "holiday sick casual absence" },
-  { type: "Page", title: "Employee Deboarding", meta: "Work", href: "/work/handover", keywords: "exit handover deboarding checklist experience letter" },
-  { type: "Page", title: "Handover Checklist", meta: "Work / Employee Deboarding", href: "/work/handover/checklist", keywords: "exit transfer keys server files bim archicad project status" },
-  { type: "Page", title: "Experience Letter", meta: "Work / Employee Deboarding", href: "/work/handover/experience-letter", keywords: "experience certificate work letter relieving" },
   { type: "Page", title: "CV", meta: "Work", href: "/work/cv", keywords: "curriculum vitae resume profile export" },
   { type: "Page", title: "Onboarding", meta: "Work", href: "/onboarding", keywords: "day 1 printer lan setup checklist" },
+  { type: "Page", title: "Deboarding", meta: "Work", href: "/work/deboarding", keywords: "exit handover deboarding checklist experience letter" },
+  { type: "Page", title: "Handover Checklist", meta: "Work / Deboarding", href: "/work/deboarding/checklist", keywords: "exit transfer keys server files bim archicad project status" },
+  { type: "Page", title: "Experience Letter", meta: "Work / Deboarding", href: "/work/deboarding/experience-letter", keywords: "experience certificate work letter relieving" },
   { type: "Page", title: "Meetings", meta: "Work", href: "/meetings", keywords: "schedule room calendar block" },
-  { type: "Page", title: "Inbox", meta: "Work", href: "/submissions", keywords: "inbox submissions status revision history claims" },
+  { type: "Page", title: "Inbox", meta: "Work", href: "/inbox", keywords: "inbox submissions status revision history claims" },
   { type: "Page", title: "Architecture", meta: "Library", href: "/library/architecture" },
   { type: "Page", title: "Archicad Standards", meta: "Library / Architecture", href: "/library/architecture/archicad-standards", keywords: "work environment profile 24" },
   { type: "Page", title: "Archicad Shortcuts", meta: "Library / Architecture", href: "/library/architecture/archicad-standards/shortcuts", keywords: "keyboard cheat sheet xml preset" },
@@ -43,7 +45,7 @@ const ALL_PORTAL_PAGES: PageEntry[] = [
   { type: "Page", title: "Vendor List", meta: "Library / Engineering", href: "/library/engineering/vendor-list", keywords: "vendors directory" },
   { type: "Page", title: "Terms of Contract", meta: "Library / Engineering", href: "/library/engineering/terms-of-contract" },
   { type: "Page", title: "Graphics & Communication", meta: "Library", href: "/library/graphics" },
-  { type: "Page", title: "Graphics Standards", meta: "Library / Graphics", href: "/library/graphics/standards", keywords: "project report keynote instagram email company profile" },
+  { type: "Page", title: "Email Response Letters", meta: "Library / Graphics", href: "/library/graphics/email-response", keywords: "project report keynote instagram email company profile" },
   { type: "Page", title: "Instagram Templates", meta: "Library / Graphics", href: "/library/graphics/social-media", keywords: "social media" },
   { type: "Page", title: "Software & AI", meta: "Library", href: "/library/software-ai", keywords: "github file folder setup nbc chatbot archicad inspection plugin" },
   { type: "Page", title: "Prompt Bank", meta: "Library / Software & AI", href: "/library/software-ai/prompt-bank", keywords: "rendering drawing qa ai prompts copy" },
@@ -60,7 +62,7 @@ const ALL_PORTAL_PAGES: PageEntry[] = [
 ];
 
 const DEFAULT_SHORTCUTS: SearchHit[] = ALL_PORTAL_PAGES.filter((p) =>
-  ["/", "/work/reimbursement", "/work/leave", "/work/handover", "/work/cv", "/onboarding", "/meetings", "/library/architecture", "/library/engineering", "/library/graphics", "/library/software-ai", "/library/tenders", "/library/misc"].includes(p.href)
+  ["/", "/work/reimbursement", "/work/leave", "/work/deboarding", "/work/cv", "/onboarding", "/meetings", "/library/architecture", "/library/engineering", "/library/graphics", "/library/software-ai", "/library/tenders", "/library/misc"].includes(p.href)
 );
 
 export function SearchDialog() {
@@ -71,6 +73,7 @@ export function SearchDialog() {
   const [results, setResults] = useState<SearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [viewerTarget, setViewerTarget] = useState<DocumentViewerTarget | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -100,12 +103,15 @@ export function SearchDialog() {
         (p.keywords || "").toLowerCase().includes(ql)
     ).slice(0, 6);
 
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (res.ok) {
           const data = (await res.json()) as { results: SearchHit[] };
+          if (controller.signal.aborted) return;
           const seen = new Set(pageHits.map((h) => h.href));
           const merged = [...pageHits, ...(data.results || []).filter((r) => !seen.has(r.href))];
           setResults(merged);
@@ -115,15 +121,16 @@ export function SearchDialog() {
           setActiveIndex(0);
         }
       } catch {
-        setResults(pageHits);
+        if (!controller.signal.aborted) setResults(pageHits);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 120);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, searchOpen]);
-
-  if (!mounted) return null;
 
   const list = query.trim()
     ? results
@@ -132,9 +139,24 @@ export function SearchDialog() {
         ...(hasConsoleAccess(role) ? [{ type: "Console", title: "Console", meta: "/admin", href: "/admin" }] : []),
       ];
 
-  const go = (href: string) => {
+  const selectHit = (hit: SearchHit) => {
     closeSearch();
-    router.push(href);
+    if (hit.preview) {
+      setViewerTarget(hit.preview);
+      return;
+    }
+    const targetUrl = new URL(hit.href, window.location.origin);
+    // Attach title text fallback for pages that render static cards/headings without data-hl-id
+    if (!targetUrl.searchParams.has("hl") && !targetUrl.hash && hit.type !== "Console" && hit.type !== "Page") {
+      targetUrl.searchParams.set("hl", hit.title);
+    }
+    const finalHref = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
+    if (targetUrl.pathname === window.location.pathname) {
+      window.history.pushState(null, "", finalHref);
+      window.dispatchEvent(new Event("sangath:highlight"));
+      return;
+    }
+    router.push(finalHref);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -157,58 +179,63 @@ export function SearchDialog() {
       const target = list[activeIndex];
       if (target) {
         e.preventDefault();
-        go(target.href);
+        selectHit(target);
       }
     }
   };
 
   return (
-    <div
-      className={`search-overlay no-print ${closing ? "closing" : ""}`}
-      onClick={closeSearch}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search portal"
-    >
-      <div className={`search-dialog ${closing ? "closing" : ""}`} onClick={(e) => e.stopPropagation()}>
-        <input
-          ref={inputRef}
-          className="search-input"
-          placeholder="Search notices, standards, drawings, forms..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <div ref={listRef} className="search-results" role="listbox">
-          {loading && <div className="tabular muted text-xs" style={{ padding: "12px 16px" }}>Searching...</div>}
-          {!loading && list.length === 0 && (
-            <div className="tabular muted text-xs" style={{ padding: "16px" }}>
-              No matches for &ldquo;{query}&rdquo;.
+    <>
+      {mounted && (
+        <div
+          className={`search-overlay no-print ${closing ? "closing" : ""}`}
+          onClick={closeSearch}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search portal"
+        >
+          <div className={`search-dialog ${closing ? "closing" : ""}`} onClick={(e) => e.stopPropagation()}>
+            <input
+              ref={inputRef}
+              className="search-input"
+              placeholder="Search notices, standards, drawings, forms..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+            <div ref={listRef} className="search-results" role="listbox">
+              {loading && <div className="tabular muted text-xs" style={{ padding: "12px 16px" }}>Searching...</div>}
+              {!loading && list.length === 0 && (
+                <div className="tabular muted text-xs" style={{ padding: "16px" }}>
+                  No matches for &ldquo;{query}&rdquo;.
+                </div>
+              )}
+              {!loading &&
+                list.map((hit, i) => (
+                  <button
+                    key={`${hit.type}-${hit.href}-${i}`}
+                    type="button"
+                    role="option"
+                    aria-selected={i === activeIndex}
+                    className={`search-result-item ${i === activeIndex ? "active" : ""}`}
+                    onMouseEnter={() => setActiveIndex(i)}
+                    onClick={() => selectHit(hit)}
+                  >
+                    <span className="ellipsis" data-tip={hit.title}>{hit.title}</span>
+                    <span className="tabular text-xs" style={{ opacity: 0.65, flexShrink: 0 }}>
+                      {hit.preview ? `Open ${hit.type}` : hit.type}
+                    </span>
+                  </button>
+                ))}
             </div>
-          )}
-          {!loading &&
-            list.map((hit, i) => (
-              <button
-                key={`${hit.type}-${hit.href}-${i}`}
-                type="button"
-                role="option"
-                aria-selected={i === activeIndex}
-                className={`search-result-item ${i === activeIndex ? "active" : ""}`}
-                onMouseEnter={() => setActiveIndex(i)}
-                onClick={() => go(hit.href)}
-              >
-                <span className="ellipsis" data-tip={hit.title}>{hit.title}</span>
-                <span className="tabular text-xs" style={{ opacity: 0.65, flexShrink: 0 }}>
-                  {hit.type}
-                </span>
-              </button>
-            ))}
+            <div className="search-footer row-between tabular muted">
+              <span>↑↓ Navigate · ↵ Open</span>
+              <span>ESC to close</span>
+            </div>
+          </div>
         </div>
-        <div className="search-footer row-between tabular muted">
-          <span>↑↓ Navigate · ↵ Open</span>
-          <span>ESC to close</span>
-        </div>
-      </div>
-    </div>
+      )}
+      <DocumentViewer target={viewerTarget} onClose={() => setViewerTarget(null)} />
+    </>
   );
 }

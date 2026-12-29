@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
-    "start": "next start -H 0.0.0.0",
+    "start": "node scripts/start-server.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "better-sqlite3": "^11.9.1",
+    "driver.js": "^1.14.0",
     "jszip": "^3.10.2",
     "lucide-react": "^0.511.0",
     "mammoth": "^1.13.1",

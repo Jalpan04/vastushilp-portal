@@ -1503,7 +1503,7 @@
   box-sizing: border-box;
   padding: 0 6px;
   border: 1px solid #bdb4b4;
-  border-radius: 3px;
+  border-radius: 0;
   background: #ffffff;
   color: var(--ink);
   display: inline-flex;
@@ -1835,7 +1835,7 @@
 }
 
 .drawer-panel.open .drawer-body > * {
-  animation: page-in 320ms var(--ease-expo) both;
+  animation: pageEnter 320ms var(--ease-expo) both;
 }
 
 .drawer-panel.open .drawer-body > *:nth-child(2) { animation-delay: 40ms; }
@@ -2430,7 +2430,7 @@
   padding: 8px;
   background: var(--bg);
   border: 1px solid var(--ink);
-  animation: popIn 140ms var(--ease-expo) both;
+  animation: popoverIn 140ms var(--ease-expo) both;
 }
 
 @keyframes modalBackdropIn {
@@ -2536,7 +2536,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  animation: page-in 220ms var(--ease-expo);
+  animation: pageEnter 220ms var(--ease-expo);
 }
 
 .img-viewer-frame {
@@ -3431,11 +3431,11 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: fadeIn 180ms ease both;
+  animation: modalBackdropIn 180ms ease both;
 }
 
 .doc-viewer-backdrop.closing {
-  animation: fadeOut 180ms ease-in forwards;
+  animation: modalBackdropOut 180ms ease-in forwards;
 }
 
 .doc-viewer-frame {
@@ -3446,11 +3446,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: dialogIn 240ms var(--ease-expo) both;
+  animation: modalDialogIn 240ms var(--ease-expo) both;
 }
 
 .doc-viewer-frame.closing {
-  animation: dialogOut 180ms ease-in forwards;
+  animation: modalDialogOut 180ms ease-in forwards;
 }
 
 .doc-viewer-bar {
@@ -3773,11 +3773,11 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: fadeIn 180ms ease both;
+  animation: modalBackdropIn 180ms ease both;
 }
 
 .bdp-backdrop.closing {
-  animation: fadeOut 180ms ease-in forwards;
+  animation: modalBackdropOut 180ms ease-in forwards;
 }
 
 .bdp-dialog {
@@ -3786,11 +3786,11 @@
   border: 1px solid var(--ink);
   display: flex;
   flex-direction: column;
-  animation: dialogIn 240ms var(--ease-expo) both;
+  animation: modalDialogIn 240ms var(--ease-expo) both;
 }
 
 .bdp-dialog.closing {
-  animation: dialogOut 180ms ease-in forwards;
+  animation: modalDialogOut 180ms ease-in forwards;
 }
 
 .bdp-header {
@@ -4092,4 +4092,383 @@
   .console-main {
     padding: 16px;
   }
+}
+
+/* Welcome / Start Gate */
+.welcome-main {
+  min-height: 100svh;
+  background: var(--surface);
+}
+
+.welcome-screen {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.welcome-sheet {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 40px 36px 32px;
+  animation: pageEnter 320ms var(--ease-expo) both;
+}
+
+.welcome-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.welcome-emblem {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  display: block;
+}
+
+.welcome-firm {
+  font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.welcome-title {
+  font-family: var(--font-poppins), "Poppins", sans-serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0;
+}
+
+.welcome-divider {
+  height: 1px;
+  background: var(--hairline);
+  margin: 32px 0;
+}
+
+.welcome-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.welcome-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.welcome-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid #8c8c8c;
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.welcome-input::placeholder {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.welcome-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.welcome-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.welcome-input-pw {
+  padding-right: 40px;
+}
+
+.welcome-pw-toggle {
+  position: absolute;
+  right: 4px;
+  width: 36px;
+  height: 36px;
+}
+
+.welcome-btn-primary,
+.welcome-btn-secondary {
+  width: 100%;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 100ms ease;
+}
+
+.welcome-btn-primary {
+  margin-top: 8px;
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+}
+
+.welcome-btn-primary:hover:not(:disabled) {
+  background: #2b2b2b;
+  border-color: #2b2b2b;
+}
+
+.welcome-btn-primary:focus-visible,
+.welcome-btn-secondary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.welcome-btn-secondary {
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid #8c8c8c;
+}
+
+.welcome-btn-secondary:hover:not(:disabled) {
+  background: #f2f2f2;
+}
+
+.welcome-btn-primary:active:not(:disabled),
+.welcome-btn-secondary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.welcome-btn-primary:disabled,
+.welcome-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.welcome-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--ink-muted);
+  font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.welcome-or::before,
+.welcome-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.welcome-foot {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 480px) {
+  .welcome-sheet {
+    padding: 32px 24px 26px;
+  }
+}
+
+/* Search deep-link fading red border highlight */
+@keyframes searchHitFlash {
+  0% {
+    background-color: rgba(168, 66, 77, 0.08);
+  }
+  65% {
+    background-color: rgba(168, 66, 77, 0.04);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.search-hit-flash {
+  animation: searchHitFlash 2400ms ease-out forwards;
+  position: relative;
+  z-index: 2;
+  scroll-margin-top: 84px;
+}
+
+/* Danger outline button (e.g. Revoke): white rest, solid danger red fill on hover/active */
+.btn-danger-outline {
+  background: var(--bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.btn-danger-outline:hover:not(:disabled),
+.btn-danger-outline:active:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+/* Accent outline button (e.g. active Pin toggle): surface rest, solid accent fill on hover/active */
+.btn-accent-outline {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.btn-accent-outline:hover:not(:disabled),
+.btn-accent-outline:active:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Microsoft Word download button */
+.btn-word {
+  background: #185abd;
+  color: #ffffff;
+  border: 1px solid #185abd;
+}
+
+.btn-word:hover:not(:disabled),
+.btn-word:active:not(:disabled) {
+  background: #124899;
+  border-color: #124899;
+  color: #ffffff;
+}
+
+/* driver.js guided tour theme (Swiss monochrome + studio red) */
+body.vss-driver-transitioning .driver-popover.vss-driver-popover {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+.driver-popover.vss-driver-popover {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  padding: 18px;
+  max-width: 340px;
+  font-family: inherit;
+  transition: opacity 140ms ease;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  padding-right: 28px;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-description {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  margin-top: 6px;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-progress-text {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-close-btn {
+  width: 32px;
+  height: 32px;
+  top: 10px;
+  right: 10px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-close-btn:hover {
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.driver-popover.vss-driver-popover .driver-popover-footer button {
+  border-radius: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-shadow: none;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-prev-btn {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+
+.driver-popover.vss-driver-popover .driver-popover-prev-btn:hover {
+  background: var(--surface);
+  border-color: var(--ink);
+}
+
+.driver-popover.vss-driver-popover .driver-popover-next-btn {
+  background: var(--ink);
+  color: #ffffff;
+  border: 1px solid var(--ink);
+}
+
+.driver-popover.vss-driver-popover .driver-popover-next-btn:hover {
+  background: #2b2b2b;
+  border-color: #2b2b2b;
+}
+
+.driver-popover.vss-driver-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--ink);
+}
+.driver-popover.vss-driver-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--ink);
+}
+.driver-popover.vss-driver-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--ink);
+}
+.driver-popover.vss-driver-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--ink);
 }

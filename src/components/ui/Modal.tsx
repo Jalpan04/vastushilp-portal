@@ -26,6 +26,8 @@ export function Modal({ open, onClose, title, subtitle, size = "md", footer, chi
   useEffect(() => {
     if (!open) return;
     openerRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const focusTimer = window.setTimeout(() => {
       const first = dialogRef.current?.querySelector<HTMLElement>(
@@ -36,7 +38,9 @@ export function Modal({ open, onClose, title, subtitle, size = "md", footer, chi
     }, 15);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        e.stopPropagation();
         onCloseRef.current();
         return;
       }
@@ -45,7 +49,7 @@ export function Modal({ open, onClose, title, subtitle, size = "md", footer, chi
           dialogRef.current.querySelectorAll<HTMLElement>(
             "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
           )
-        );
+        ).filter((el) => el.offsetParent !== null);
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
@@ -63,6 +67,7 @@ export function Modal({ open, onClose, title, subtitle, size = "md", footer, chi
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
       openerRef.current?.focus?.();
     };
   }, [open]);

@@ -7,13 +7,31 @@ import { SiteFooter } from "./SiteFooter";
 import { SignInModal } from "./SignInModal";
 import { ProfileModal } from "./ProfileModal";
 import { SearchDialog } from "./SearchDialog";
+import { SearchHighlighter } from "./SearchHighlighter";
 import { DevNoteOverlay } from "./DevNoteOverlay";
+import { PortalTour } from "./PortalTour";
+import { HelpReportModal } from "./HelpReportModal";
 import { LivingScrollbar } from "@/components/ui/LivingScrollbar";
 import { MicroTooltip } from "@/components/ui/MicroTooltip";
+import { useAuth } from "@/components/providers/AuthProvider";
+
+const LIBRARY_ROOTS = new Set([
+  "/library/architecture",
+  "/library/engineering",
+  "/library/graphics",
+  "/library/software-ai",
+  "/library/tenders",
+  "/library/misc",
+]);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, hasIntern, authReady } = useAuth();
   const [offline, setOffline] = useState(false);
+
+  const isWelcome = pathname === "/welcome";
+  const isAuthorized = Boolean(user) || hasIntern;
+  const mainKey = LIBRARY_ROOTS.has(pathname) ? "/library-root" : pathname;
 
   useEffect(() => {
     setOffline(!navigator.onLine);
@@ -27,6 +45,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Second-layer gate: if session cookie was forged/expired and intern cookie is absent, return to /welcome
+  useEffect(() => {
+    if (!isWelcome && authReady && !isAuthorized) {
+      window.location.replace("/welcome");
+    }
+  }, [isWelcome, authReady, isAuthorized]);
+
+  if (isWelcome) {
+    return (
+      <>
+        <main className="welcome-main">{children}</main>
+        <MicroTooltip />
+      </>
+    );
+  }
+
+  if (authReady && !isAuthorized) {
+    return null;
+  }
+
   return (
     <>
       <div className="app-shell">
@@ -39,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         )}
-        <main key={pathname} className="page-transition">
+        <main key={mainKey} className="page-transition">
           {children}
         </main>
         <SiteFooter />
@@ -48,6 +86,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SignInModal />
       <ProfileModal />
       <SearchDialog />
+      <SearchHighlighter />
+      <PortalTour />
+      <HelpReportModal />
       <MicroTooltip />
       <DevNoteOverlay />
     </>

@@ -124,15 +124,14 @@ function ContinuousVirtualPage({
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h}px`;
 
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (!ctx) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, viewport.width, viewport.height);
-
-        renderTask = page.render({ canvasContext: ctx, viewport, canvas });
+        renderTask = page.render({
+          canvas,
+          viewport,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+        });
         await renderTask.promise;
         if (!cancelled) setRendering(false);
+        page.cleanup();
       } catch (err) {
         if (!cancelled && (err as { name?: string })?.name !== "RenderingCancelledException") {
           setRendering(false);
@@ -360,11 +359,8 @@ export function PdfCanvasViewer({
           bestPage = Number(node.dataset.page || 1);
         }
       });
-      setPage((prev) => {
-        if (prev === bestPage) return prev;
-        setPageInput(String(bestPage));
-        return bestPage;
-      });
+      setPage(bestPage);
+      setPageInput(String(bestPage));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(syncActivePage);
@@ -382,9 +378,15 @@ export function PdfCanvasViewer({
       const clamped = Math.max(1, Math.min(numPages, next));
       setPage(clamped);
       setPageInput(String(clamped));
-      const el = stageRef.current?.querySelector(`[data-page="${clamped}"]`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const stage = stageRef.current;
+      const el = stage?.querySelector(`[data-page="${clamped}"]`) as HTMLElement | null;
+      if (stage && el) {
+        const stageRect = stage.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        stage.scrollTo({
+          top: stage.scrollTop + (elRect.top - stageRect.top) - 8,
+          behavior: "smooth",
+        });
       }
     },
     [numPages],
@@ -403,8 +405,10 @@ export function PdfCanvasViewer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       if (e.key === "ArrowRight" || e.key === "PageDown") {
         e.preventDefault();
         goToPage(page + 1);

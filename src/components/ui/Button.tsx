@@ -90,8 +90,22 @@ export function HoldToConfirmButton({
     setProgress(0);
   };
 
+  React.useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (disabled && rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+      setProgress(0);
+    }
+  }, [disabled]);
+
   const start = () => {
-    if (disabled) return;
+    if (disabled || rafRef.current !== null) return;
     startRef.current = performance.now();
     const tick = (now: number) => {
       const p = Math.min(1, (now - startRef.current) / durationMs);
@@ -111,7 +125,10 @@ export function HoldToConfirmButton({
       type="button"
       className="btn-hold-danger"
       disabled={disabled}
-      onPointerDown={start}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        start();
+      }}
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}

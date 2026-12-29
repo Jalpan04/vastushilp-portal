@@ -10,11 +10,13 @@ export function BackLink({ fallbackHref }: { fallbackHref: string }) {
   const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     const state = window.history.state as { idx?: number } | null;
-    const hasInAppHistory = typeof state?.idx === "number" ? state.idx > 0 : window.history.length > 1;
-    const sameOriginReferrer =
-      !document.referrer || document.referrer.startsWith(window.location.origin);
+    const hasSameOriginReferrer = Boolean(
+      document.referrer && document.referrer.startsWith(window.location.origin)
+    );
+    const hasInAppHistory =
+      typeof state?.idx === "number" ? state.idx > 0 : hasSameOriginReferrer && window.history.length > 1;
 
-    if (hasInAppHistory && sameOriginReferrer) {
+    if (hasInAppHistory && hasSameOriginReferrer) {
       router.back();
     } else {
       router.push(fallbackHref);
@@ -26,10 +28,10 @@ export function BackLink({ fallbackHref }: { fallbackHref: string }) {
       <a
         href={fallbackHref}
         onClick={handleBack}
-        className="link-underline muted text-xs row"
-        style={{ gap: 5, display: "inline-flex" }}
+        className="link-underline text-xs row"
+        style={{ gap: 5, display: "inline-flex", color: "var(--ink)", fontWeight: 500 }}
       >
-        <ArrowLeft size={13} strokeWidth={1.65} /> Back
+        <ArrowLeft size={13} strokeWidth={1.8} /> Back
       </a>
     </div>
   );

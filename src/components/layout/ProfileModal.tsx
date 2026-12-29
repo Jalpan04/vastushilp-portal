@@ -72,7 +72,6 @@ export function ProfileModal() {
       <form onSubmit={(e) => void handleSave(e)} className="stack-md">
         <div className="row-between">
           <span className="badge">{ROLE_LABELS[user.role]}</span>
-          {user.email && <span className="tabular muted text-xs">{user.email}</span>}
         </div>
 
         <label className="field">

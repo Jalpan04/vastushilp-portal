@@ -43,7 +43,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (toasts.length === 0 || paused) return;
+    if (toasts.length === 0) {
+      setPaused(false);
+      return;
+    }
+    if (paused) return;
     const timer = window.setInterval(() => {
       const now = Date.now();
       setToasts((prev) => prev.filter((t) => t.expiresAt > now));

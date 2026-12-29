@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Copy, Trash2, X } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { HoldToConfirmButton } from "@/components/ui/Button";
 import { copyTextToClipboard } from "@/lib/format";
 
 interface DevNote {
@@ -71,6 +73,8 @@ function isOwnUi(target: EventTarget | null): boolean {
 
 export function DevNoteOverlay() {
   const pathname = usePathname();
+  const { role } = useAuth();
+  const canUseDevMode = role === "dev" || role === "admin";
   const [active, setActive] = useState(false);
   const [hoverRect, setHoverRect] = useState<HoverRect | null>(null);
   const [notes, setNotes] = useState<DevNote[]>([]);
@@ -139,14 +143,21 @@ export function DevNoteOverlay() {
 
   // Silently auto-migrate any legacy localStorage notes to SQLite on mount
   useEffect(() => {
+    if (!canUseDevMode) {
+      setActive(false);
+      setHoverRect(null);
+      setDraft(null);
+      setListOpen(false);
+      return;
+    }
     void migrateLegacyNotes();
-  }, [migrateLegacyNotes]);
+  }, [canUseDevMode, migrateLegacyNotes]);
 
   useEffect(() => {
-    if (active) {
+    if (active && canUseDevMode) {
       void loadServerNotes();
     }
-  }, [active, loadServerNotes]);
+  }, [active, canUseDevMode, loadServerNotes]);
 
   const deleteNote = useCallback(async (id: number | string) => {
     setNotes((prev) => prev.filter((x) => x.id !== id));
@@ -164,19 +175,20 @@ export function DevNoteOverlay() {
     } catch {}
   }, []);
 
-  // Global Ctrl+D toggle
+  // Global Ctrl+D toggle (dev and admin only)
   useEffect(() => {
+    if (!canUseDevMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
         e.preventDefault();
-        setActive((prev) => {
-          if (prev) {
-            setHoverRect(null);
-            setDraft(null);
-            setListOpen(false);
-          }
-          return !prev;
-        });
+        if (active) {
+          setHoverRect(null);
+          setDraft(null);
+          setListOpen(false);
+          setActive(false);
+        } else {
+          setActive(true);
+        }
         return;
       }
       if (e.key === "Escape" && active) {
@@ -192,7 +204,7 @@ export function DevNoteOverlay() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, draft, listOpen]);
+  }, [active, canUseDevMode, draft, listOpen]);
 
   // Hover outline + right-click capture when active
   useEffect(() => {
@@ -311,7 +323,7 @@ export function DevNoteOverlay() {
     }
   };
 
-  if (!active) return null;
+  if (!canUseDevMode || !active) return null;
 
   return (
     <>
@@ -422,14 +434,12 @@ export function DevNoteOverlay() {
           <div className="popover-head">
             <span className="section-label">Saved Notes ({notes.length})</span>
             {notes.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ color: "var(--danger)" }}
-                onClick={() => void clearAllNotes()}
-              >
-                Clear All
-              </button>
+              <HoldToConfirmButton
+                label="Clear All"
+                confirmLabel="Hold..."
+                durationMs={900}
+                onConfirm={() => void clearAllNotes()}
+              />
             )}
           </div>
           {notes.length === 0 ? (

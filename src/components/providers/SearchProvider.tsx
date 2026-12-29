@@ -36,14 +36,14 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
         setSearchOpen((v) => !v);
         return;
       }
-      if (e.key === "/" && !isTyping && !searchOpen && !signInOpen) {
+      if (e.key === "/" && !isTyping && !searchOpen && !signInOpen && !document.querySelector(".modal-backdrop, .doc-viewer-backdrop, .img-viewer-backdrop")) {
         e.preventDefault();
         setSearchOpen(true);
         return;
       }
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         if (searchOpen) setSearchOpen(false);
-        if (signInOpen) closeSignIn();
+        else if (signInOpen) closeSignIn();
       }
     };
     window.addEventListener("keydown", onKeyDown);

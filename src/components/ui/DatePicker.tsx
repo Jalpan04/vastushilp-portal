@@ -65,15 +65,22 @@ export function LeaveDayPicker({
       setPopoverIso(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPopoverIso(null);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setPopoverIso(null);
+      }
     };
-    const onScroll = () => setPopoverIso(null);
+    const onScroll = (e: Event) => {
+      if (popoverRef.current?.contains(e.target as Node)) return;
+      setPopoverIso(null);
+    };
     window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     return () => {
       window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("scroll", onScroll, { capture: true });
     };
   }, [popoverIso]);
@@ -544,17 +551,21 @@ export function DatePicker({
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     window.addEventListener("scroll", syncPos, true);
     window.addEventListener("resize", syncPos);
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("scroll", syncPos, true);
       window.removeEventListener("resize", syncPos);
       document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 

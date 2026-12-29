@@ -11,7 +11,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 
 export function SignInModal() {
   const router = useRouter();
-  const { signInOpen, closeSignIn, googleEnabled, refreshAuth } = useAuth();
+  const { signInOpen, closeSignIn, refreshAuth } = useAuth();
   const { toast } = useToast();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -51,17 +51,6 @@ export function SignInModal() {
 
   return (
     <Modal open={signInOpen} onClose={closeSignIn} title="Studio Sign In">
-      {googleEnabled && (
-        <div style={{ marginBottom: 16 }}>
-          <a href="/api/auth/google" className="btn btn-hairline" style={{ width: "100%" }}>
-            Continue with Google Workspace
-          </a>
-          <div className="tabular muted text-xs" style={{ textAlign: "center", margin: "12px 0" }}>
-            OR STUDIO NAME
-          </div>
-        </div>
-      )}
-
       <form onSubmit={(e) => void handleSubmit(e)} className="stack-md">
         <label className="field">
           <span className="field-label">Name</span>

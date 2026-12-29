@@ -25,7 +25,7 @@ const DURATIONS = [
 
 function toMins(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
-  return (h || 9) * 60 + (m || 0);
+  return (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
 function fromMins(total: number): string {

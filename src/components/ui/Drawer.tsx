@@ -44,7 +44,11 @@ export function Drawer({ open, onClose, title, subtitle, headerContent, footer, 
     }, 20);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -68,6 +72,7 @@ export function Drawer({ open, onClose, title, subtitle, headerContent, footer, 
         aria-modal="true"
         aria-label={title || "Panel"}
         aria-hidden={!open}
+        inert={!open}
       >
         <div className="drawer-header">
           {headerContent ? (
