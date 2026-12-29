@@ -32,10 +32,17 @@ interface PendingSignRow extends Submission {
   author_name: string;
 }
 
+interface SignedHistoryRow extends Submission {
+  author_name: string;
+  my_decision: string;
+  my_signed_at: string;
+}
+
 export default function MySubmissionsPage() {
   const { user, openSignIn } = useAuth();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [pendingSigns, setPendingSigns] = useState<PendingSignRow[]>([]);
+  const [signedHistory, setSignedHistory] = useState<SignedHistoryRow[]>([]);
   const [filterType, setFilterType] = useState("");
   const [filterQ, setFilterQ] = useState("");
   const [sortBy, setSortBy] = useState<"ref_no" | "submitted_at">("submitted_at");
@@ -50,20 +57,31 @@ export default function MySubmissionsPage() {
 
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
     const qs = new URLSearchParams();
     if (filterType) qs.set("type", filterType);
-    fetch(`/api/forms?${qs.toString()}`, { cache: "no-store" })
+    fetch(`/api/forms?${qs.toString()}`, { cache: "no-store", signal: controller.signal })
       .then((r) => (r.ok ? r.json() : { submissions: [] }))
       .then((d: { submissions: Submission[] }) =>
         setSubmissions((d.submissions || []).filter((s) => s.form_type !== "mom"))
       )
       .catch(() => {});
+    return () => controller.abort();
+  }, [user, filterType, reloadTick]);
 
-    fetch("/api/forms?pending_sign=1", { cache: "no-store" })
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    fetch("/api/forms?pending_sign=1", { cache: "no-store", signal: controller.signal })
       .then((r) => (r.ok ? r.json() : { submissions: [] }))
       .then((d: { submissions: PendingSignRow[] }) => setPendingSigns(d.submissions || []))
       .catch(() => {});
-  }, [user, filterType, reloadTick]);
+    fetch("/api/forms?signed_by_me=1", { cache: "no-store", signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : { submissions: [] }))
+      .then((d: { submissions: SignedHistoryRow[] }) => setSignedHistory(d.submissions || []))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user, reloadTick]);
 
   const toggleSort = (col: typeof sortBy) => {
     if (sortBy === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -113,7 +131,7 @@ export default function MySubmissionsPage() {
             <h2>Employee Access Required</h2>
           </div>
           <p className="secondary text-sm" style={{ marginBottom: 16 }}>
-            Sign in with your studio email to track your claims, leave requests, and reports.
+            Sign in with your studio account to track your claims, leave requests, and reports.
           </p>
           <FloodButton size="sm" onClick={openSignIn}>Sign In</FloodButton>
         </div>
@@ -123,7 +141,7 @@ export default function MySubmissionsPage() {
 
   return (
     <div className="container page-section">
-      <div className="page-header">
+      <div className="page-header" data-tour="inbox-main">
         <h1 className="page-title">Inbox</h1>
       </div>
 
@@ -131,10 +149,10 @@ export default function MySubmissionsPage() {
         <section style={{ marginBottom: 32 }}>
           <div className="section-head">
             <h2 className="section-label" style={{ color: "var(--accent)" }}>
-              Awaiting Your Signature ({pendingSigns.length})
+              Awaiting Your Signature
             </h2>
           </div>
-          <div key={filterType} className="table-wrap tab-panel-enter">
+          <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
@@ -273,6 +291,60 @@ export default function MySubmissionsPage() {
         </table>
       </div>
       )}
+
+      {signedHistory.length > 0 && (
+        <section style={{ marginTop: 36 }}>
+          <div className="section-head">
+            <h2 className="section-label">Approvals Log</h2>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Ref No.</th>
+                  <th>Applicant</th>
+                  <th>Request</th>
+                  <th>Your Decision</th>
+                  <th>Status</th>
+                  <th>Signed</th>
+                  <th className="num" aria-label="Action" />
+                </tr>
+              </thead>
+              <tbody>
+                {signedHistory.map((item) => (
+                  <tr key={item.id} onClick={() => setInspectId(item.id)} style={{ cursor: "pointer" }}>
+                    <td style={{ whiteSpace: "nowrap" }}>{item.ref_no}</td>
+                    <td className="cell-sans" style={{ fontWeight: 500 }}>{item.author_name}</td>
+                    <td className="cell-sans">{item.title}</td>
+                    <td>
+                      <span className={badge(item.my_decision === "approved" ? "approved" : "needs_revision")}>
+                        {item.my_decision === "approved" ? "Approved" : "Declined"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={badge(item.status)}>{item.status.replace("_", " ")}</span>
+                    </td>
+                    <td className="muted tabular">{formatDate(item.my_signed_at)}</td>
+                    <td className="num">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInspectId(item.id);
+                        }}
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <SubmissionInspectModal
         submissionId={inspectId}
         onClose={() => setInspectId(null)}

@@ -6,29 +6,29 @@ import { BackLink } from "@/components/ui/BackLink";
 import { PortalCard } from "@/components/ui/PortalCard";
 
 const DEBOARDING_CARDS = [
-  { href: "/work/handover/checklist", title: "Handover Checklist" },
-  { href: "/work/handover/experience-letter", title: "Experience Letter" },
+  { href: "/work/deboarding/checklist", title: "Handover Checklist" },
+  { href: "/work/deboarding/experience-letter", title: "Experience Letter" },
 ];
 
 export default function EmployeeDeboardingHubPage() {
   const router = useRouter();
 
-  // Preserve ?edit=<id> links from Submissions / Admin by routing to the matching deboarding form
+  // Preserve ?edit=<id> links from Inbox / Console by routing to the matching deboarding form
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("edit");
     if (!id) return;
-    fetch(`/api/forms/${id}`, { cache: "no-store" })
+    fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { submission?: { payload?: { deboardingKind?: string } } } | null) => {
         const kind = d?.submission?.payload?.deboardingKind;
         if (kind === "experience_letter") {
-          router.replace(`/work/handover/experience-letter?edit=${encodeURIComponent(id)}`);
+          router.replace(`/work/deboarding/experience-letter?edit=${encodeURIComponent(id)}`);
         } else {
-          router.replace(`/work/handover/checklist?edit=${encodeURIComponent(id)}`);
+          router.replace(`/work/deboarding/checklist?edit=${encodeURIComponent(id)}`);
         }
       })
       .catch(() => {
-        router.replace(`/work/handover/checklist?edit=${encodeURIComponent(id)}`);
+        router.replace(`/work/deboarding/checklist?edit=${encodeURIComponent(id)}`);
       });
   }, [router]);
 
@@ -36,7 +36,7 @@ export default function EmployeeDeboardingHubPage() {
     <div className="container page-section">
       <BackLink fallbackHref="/work" />
       <div className="page-header">
-        <h1 className="page-title">Employee Deboarding</h1>
+        <h1 className="page-title">Deboarding</h1>
       </div>
 
       <div className="grid-3">

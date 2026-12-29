@@ -56,7 +56,7 @@ export default function DocumentationStandardsPage() {
                 {card.title}
               </h2>
               <div className="row-between">
-                <span className="badge badge-muted">Placeholder</span>
+                <span className="badge badge">Placeholder</span>
               </div>
             </div>
           ) : card.downloadName ? (

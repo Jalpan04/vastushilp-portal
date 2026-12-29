@@ -13,15 +13,15 @@ export default function OnboardingPage() {
     <div className="container page-section">
       <BackLink fallbackHref="/work" />
       <div className="page-header">
-        <h1 className="page-title">Day-1 Checklist</h1>
+        <h1 className="page-title">Onboarding</h1>
       </div>
       <SectionNav links={ONBOARDING_LINKS} />
 
       <div style={{ marginBottom: 24 }}>
         <Tabs
           items={[
-            { id: "intern", label: "Intern Track" },
-            { id: "staff", label: "Staff Track" },
+            { id: "intern", label: "Intern" },
+            { id: "staff", label: "Employee" },
           ]}
           activeId={track}
           onChange={setTrack}

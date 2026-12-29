@@ -14,7 +14,7 @@ export default function TermsOfContractPage() {
 
       <div className="empty-state">
         <HairlineFigure variant="sheets" size={124} />
-        <div>Placeholder — upload Terms of Contract files in Admin Console when ready.</div>
+        <div>Placeholder — upload Terms of Contract files in Console when ready.</div>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { FormWorkspace } from "@/components/features/FormWorkspace";
 import { FloodButton } from "@/components/ui/Button";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { StaffNameInput } from "@/components/ui/EmployeePicker";
 import { Select } from "@/components/ui/Inputs";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -137,7 +138,7 @@ export default function HandoverChecklistPage() {
     }
 
     setEditId(id);
-    fetch(`/api/forms/${id}`, { cache: "no-store" })
+    fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { submission?: { revision_note: string; payload?: Record<string, unknown> } } | null) => {
         if (!d?.submission) return;
@@ -263,7 +264,7 @@ export default function HandoverChecklistPage() {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
       setRefresh((n) => n + 1);
-      if (window.location.search) window.history.replaceState(null, "", "/work/handover/checklist");
+      if (window.location.search) window.history.replaceState(null, "", "/work/deboarding/checklist");
       playConfirmationTone();
       toast(editId ? `Resubmitted ${ref || ""}`.trim() : `Submitted ${ref || ""}`.trim());
     } finally {
@@ -294,7 +295,7 @@ export default function HandoverChecklistPage() {
     <FormWorkspace
       formType="handover"
       title="Handover Checklist"
-      backHref="/work/handover"
+      backHref="/work/deboarding"
       refNo={submittedRef}
       customPrint
       onDownloadWord={() => void handleDownloadWord()}
@@ -364,19 +365,17 @@ export default function HandoverChecklistPage() {
             </label>
             <label className="field">
               <span className="field-label">Studio Lead Name</span>
-              <input
-                className="input-box"
+              <StaffNameInput
                 value={details.studioLead}
-                onChange={(e) => updateDetail("studioLead", e.target.value)}
+                onChange={(val) => updateDetail("studioLead", val)}
                 placeholder="Studio / team lead"
               />
             </label>
             <label className="field">
               <span className="field-label">Handover To (Successor)</span>
-              <input
-                className="input-box"
+              <StaffNameInput
                 value={details.successor}
-                onChange={(e) => updateDetail("successor", e.target.value)}
+                onChange={(val) => updateDetail("successor", val)}
                 placeholder="Colleague taking over"
               />
             </label>
@@ -478,11 +477,10 @@ export default function HandoverChecklistPage() {
                                 </div>
                               </td>
                               <td style={{ verticalAlign: "top" }}>
-                                <input
-                                  className="input-box"
+                                <StaffNameInput
                                   style={{ height: 34, fontSize: "0.8rem" }}
                                   value={row.recipient}
-                                  onChange={(e) => updateEntry(item.id, { recipient: e.target.value })}
+                                  onChange={(val) => updateEntry(item.id, { recipient: val })}
                                   placeholder="Name"
                                 />
                               </td>
@@ -501,11 +499,10 @@ export default function HandoverChecklistPage() {
                                 />
                               </td>
                               <td style={{ verticalAlign: "top" }}>
-                                <input
-                                  className="input-box"
+                                <StaffNameInput
                                   style={{ height: 34, fontSize: "0.8rem" }}
                                   value={row.verifiedBy}
-                                  onChange={(e) => updateEntry(item.id, { verifiedBy: e.target.value })}
+                                  onChange={(val) => updateEntry(item.id, { verifiedBy: val })}
                                   placeholder="Manager"
                                 />
                               </td>
@@ -542,11 +539,10 @@ export default function HandoverChecklistPage() {
                       <tr key={row.role}>
                         <td className="cell-sans" style={{ fontWeight: 500 }}>{row.role}</td>
                         <td>
-                          <input
-                            className="input-box"
+                          <StaffNameInput
                             style={{ height: 34, fontSize: "0.82rem" }}
                             value={row.name}
-                            onChange={(e) => updateSignoff(idx, { name: e.target.value })}
+                            onChange={(val) => updateSignoff(idx, { name: val })}
                             placeholder="Full name"
                           />
                         </td>
@@ -644,11 +640,10 @@ export default function HandoverChecklistPage() {
                         />
                       </td>
                       <td>
-                        <input
-                          className="input-box"
+                        <StaffNameInput
                           style={{ height: 34, fontSize: "0.8rem" }}
                           value={row.recipient}
-                          onChange={(e) => updateFileRow(row.id, { recipient: e.target.value })}
+                          onChange={(val) => updateFileRow(row.id, { recipient: val })}
                           placeholder="Name"
                         />
                       </td>
@@ -661,11 +656,10 @@ export default function HandoverChecklistPage() {
                         />
                       </td>
                       <td>
-                        <input
-                          className="input-box"
+                        <StaffNameInput
                           style={{ height: 34, fontSize: "0.8rem" }}
                           value={row.verifiedBy}
-                          onChange={(e) => updateFileRow(row.id, { verifiedBy: e.target.value })}
+                          onChange={(val) => updateFileRow(row.id, { verifiedBy: val })}
                           placeholder="Manager"
                         />
                       </td>
@@ -777,11 +771,10 @@ export default function HandoverChecklistPage() {
                         />
                       </td>
                       <td>
-                        <input
-                          className="input-box"
+                        <StaffNameInput
                           style={{ height: 34, fontSize: "0.8rem" }}
                           value={row.takenOverBy}
-                          onChange={(e) => updateProjectRow(row.id, { takenOverBy: e.target.value })}
+                          onChange={(val) => updateProjectRow(row.id, { takenOverBy: val })}
                           placeholder="Successor"
                         />
                       </td>

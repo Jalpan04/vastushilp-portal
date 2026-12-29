@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { FormWorkspace } from "@/components/features/FormWorkspace";
 import { FloodButton } from "@/components/ui/Button";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { StaffNameInput } from "@/components/ui/EmployeePicker";
 import { MonthPicker } from "@/components/ui/MonthPicker";
 import { AutoGrowTextarea, Select } from "@/components/ui/Inputs";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -96,7 +97,7 @@ export default function ExperienceLetterPage() {
     }
 
     setEditId(id);
-    fetch(`/api/forms/${id}`, { cache: "no-store" })
+    fetch(`/api/forms/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { submission?: { revision_note: string; payload?: Record<string, unknown> } } | null) => {
         if (!d?.submission) return;
@@ -254,7 +255,7 @@ export default function ExperienceLetterPage() {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
       setRefresh((n) => n + 1);
-      if (window.location.search) window.history.replaceState(null, "", "/work/handover/experience-letter");
+      if (window.location.search) window.history.replaceState(null, "", "/work/deboarding/experience-letter");
       playConfirmationTone();
       toast(editId ? `Resubmitted ${ref || ""}`.trim() : `Submitted ${ref || ""}`.trim());
     } finally {
@@ -290,7 +291,7 @@ export default function ExperienceLetterPage() {
     <FormWorkspace
       formType="handover"
       title="Experience Letter"
-      backHref="/work/handover"
+      backHref="/work/deboarding"
       refNo={submittedRef}
       customPrint
       onDownloadWord={() => void handleDownloadWord()}
@@ -302,7 +303,7 @@ export default function ExperienceLetterPage() {
       {/* Screen Workspace (no preview) */}
       <form onSubmit={(e) => void handleSubmit(e)} className="no-print stack-lg">
         <div className="banner">
-          <span>Download the Word document after filling this form and email it to the studio for review and signature.</span>
+          <span>Download the Word document after filling this form and email it to the Studio Lead for review and signature.</span>
         </div>
 
         {revisionNote && (
@@ -476,10 +477,9 @@ export default function ExperienceLetterPage() {
         <div className="grid-2">
           <label className="field">
             <span className="field-label">Signatory Name</span>
-            <input
-              className="input-box"
+            <StaffNameInput
               value={signatoryName}
-              onChange={(e) => setSignatoryName(e.target.value)}
+              onChange={setSignatoryName}
               placeholder="Rajeev Kathpalia"
             />
           </label>

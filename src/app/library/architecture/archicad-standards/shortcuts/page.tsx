@@ -181,16 +181,23 @@ function KeyCaps({
 export default function ArchicadShortcutsPage() {
   const [selectedId, setSelectedId] = useState<string>("Drawing & Modeling/Wall");
   const [pressState, setPressState] = useState<{ id: string; tick: number } | null>(null);
+  const tickRef = React.useRef(0);
+  const timerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const triggerPress = (id: string, name: string, keys: string) => {
     setSelectedId(id);
-    setPressState((prev) => {
-      const nextTick = (prev?.tick ?? 0) + 1;
-      window.setTimeout(() => {
-        setPressState((cur) => (cur && cur.id === id && cur.tick === nextTick ? null : cur));
-      }, 520);
-      return { id, tick: nextTick };
-    });
+    const nextTick = ++tickRef.current;
+    setPressState({ id, tick: nextTick });
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setPressState((cur) => (cur && cur.id === id && cur.tick === nextTick ? null : cur));
+    }, 520);
     void copyTextToClipboard(`${name}: ${keys}`);
   };
 

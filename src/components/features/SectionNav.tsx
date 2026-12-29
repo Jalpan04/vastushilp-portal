@@ -61,6 +61,7 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
     <nav
       className="sub-nav no-print"
       aria-label="Section"
+      data-tour="section-nav"
       onMouseLeave={() => setHoverPill((prev) => ({ ...prev, opacity: 0 }))}
     >
       <span
