@@ -7,13 +7,15 @@ import {
   canPostPublicCalendar,
   canReviewForms,
   hasConsoleAccess,
+  INTERN_COOKIE,
   ROLE_LABELS,
+  SESSION_COOKIE,
   STAFF_ROLES,
   type Role,
   type StaffRole,
 } from "./roles";
 
-export { canPostPublicCalendar, canReviewForms, hasConsoleAccess, ROLE_LABELS, STAFF_ROLES, type Role, type StaffRole };
+export { canPostPublicCalendar, canReviewForms, hasConsoleAccess, INTERN_COOKIE, ROLE_LABELS, SESSION_COOKIE, STAFF_ROLES, type Role, type StaffRole };
 
 export interface SessionUser {
   id: number;
@@ -31,14 +33,17 @@ export interface SessionContext {
   user: SessionUser | null;
 }
 
-export const SESSION_COOKIE = "sangath_session";
 const SESSION_TTL_DAYS = 30;
+const INTERN_TTL_DAYS = 7;
 
 export function createSession(userId: number): { token: string; expiresAt: string } {
   const db = getDb();
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashSessionToken(token);
   const expires = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000).toISOString();
+
+  const nowIso = new Date().toISOString();
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(nowIso);
 
   db.prepare(
     "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)"
@@ -54,8 +59,8 @@ export function destroySessionByToken(token: string | undefined): void {
   db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashSessionToken(token));
 }
 
-function isHttpsRequest(req?: Request): boolean {
-  if (!req) return process.env.NODE_ENV === "production";
+export function isHttpsRequest(req?: Request): boolean {
+  if (!req) return false;
   const proto = req.headers.get("x-forwarded-proto");
   if (proto) return proto.split(",")[0].trim() === "https";
   return req.url.startsWith("https://");
@@ -77,6 +82,30 @@ export function attachSessionCookie(res: NextResponse, token: string, expiresAt:
 export function clearSessionCookie(res: NextResponse, req?: Request): void {
   res.cookies.set({
     name: SESSION_COOKIE,
+    value: "",
+    httpOnly: true,
+    secure: isHttpsRequest(req),
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+export function attachInternCookie(res: NextResponse, req?: Request): void {
+  res.cookies.set({
+    name: INTERN_COOKIE,
+    value: "1",
+    httpOnly: true,
+    secure: isHttpsRequest(req),
+    sameSite: "lax",
+    path: "/",
+    maxAge: INTERN_TTL_DAYS * 86400,
+  });
+}
+
+export function clearInternCookie(res: NextResponse, req?: Request): void {
+  res.cookies.set({
+    name: INTERN_COOKIE,
     value: "",
     httpOnly: true,
     secure: isHttpsRequest(req),
@@ -119,6 +148,20 @@ export async function getSession(): Promise<SessionContext> {
       last_seen_at: row.last_seen_at,
     },
   };
+}
+
+export async function requireGate(): Promise<
+  { ok: true; session: SessionContext } | { ok: false; response: NextResponse }
+> {
+  const [session, cookieStore] = await Promise.all([getSession(), cookies()]);
+  const hasIntern = cookieStore.get(INTERN_COOKIE)?.value === "1";
+  if (!session.user && !hasIntern) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Access gate required." }, { status: 401 }),
+    };
+  }
+  return { ok: true, session };
 }
 
 export async function requireEmployee(): Promise<

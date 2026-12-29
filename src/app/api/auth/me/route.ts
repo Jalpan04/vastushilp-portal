@@ -1,13 +1,13 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, INTERN_COOKIE } from "@/lib/auth";
 
 export async function GET() {
-  const session = await getSession();
-  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  const [session, cookieStore] = await Promise.all([getSession(), cookies()]);
+  const hasIntern = cookieStore.get(INTERN_COOKIE)?.value === "1";
   return NextResponse.json({
     role: session.role,
     user: session.user,
-    googleEnabled,
-    studioDomain: process.env.STUDIO_EMAIL_DOMAIN || "vssangath.org",
+    hasIntern,
   });
 }

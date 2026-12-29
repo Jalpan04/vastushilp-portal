@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastProvider";
+import { invalidateDirectoryCache } from "@/components/ui/EmployeePicker";
 import type { Role, StaffRole } from "@/lib/roles";
 
 export type { Role, StaffRole };
@@ -20,12 +21,14 @@ export interface AuthUser {
 export interface InitialAuthState {
   role: Role;
   user: AuthUser | null;
+  hasIntern?: boolean;
   googleEnabled: boolean;
 }
 
 interface AuthContextValue {
   role: Role;
   user: AuthUser | null;
+  hasIntern: boolean;
   authReady: boolean;
   googleEnabled: boolean;
   signInOpen: boolean;
@@ -56,6 +59,7 @@ export function AuthProvider({
   const { toast } = useToast();
   const [role, setRole] = useState<Role>(initialAuth?.role ?? "guest");
   const [user, setUser] = useState<AuthUser | null>(initialAuth?.user ?? null);
+  const [hasIntern, setHasIntern] = useState(Boolean(initialAuth?.hasIntern));
   const [authReady, setAuthReady] = useState(Boolean(initialAuth));
   const [googleEnabled, setGoogleEnabled] = useState(Boolean(initialAuth?.googleEnabled));
   const [signInOpen, setSignInOpen] = useState(false);
@@ -89,10 +93,17 @@ export function AuthProvider({
 
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        toast("Could not sign out");
+        return;
+      }
       setRole("guest");
       setUser(null);
-      toast("Signed out — viewing as Guest");
+      setHasIntern(false);
+      setProfileOpen(false);
+      invalidateDirectoryCache();
+      window.location.assign("/welcome");
     } catch {
       toast("Could not sign out");
     }
@@ -103,6 +114,7 @@ export function AuthProvider({
       value={{
         role,
         user,
+        hasIntern,
         authReady,
         googleEnabled,
         signInOpen,

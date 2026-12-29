@@ -1,6 +1,9 @@
 export type StaffRole = "studio_lead" | "admin" | "accounts" | "employee" | "dev";
 export type Role = "guest" | StaffRole;
 
+export const SESSION_COOKIE = "sangath_session";
+export const INTERN_COOKIE = "sangath_intern";
+
 export const STAFF_ROLES: StaffRole[] = ["studio_lead", "admin", "accounts", "employee", "dev"];
 
 export const ROLE_LABELS: Record<Role, string> = {

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["better-sqlite3"],
   images: {
     unoptimized: true,
@@ -8,11 +9,31 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Legacy Work & Submissions routes
       { source: "/forms", destination: "/work", permanent: true },
-      { source: "/forms/submissions", destination: "/submissions", permanent: true },
+      { source: "/forms/submissions", destination: "/inbox", permanent: true },
+      { source: "/submissions", destination: "/inbox", permanent: true },
+      { source: "/work/handover", destination: "/work/deboarding", permanent: true },
+      { source: "/work/handover/:path*", destination: "/work/deboarding/:path*", permanent: true },
       { source: "/forms/travel", destination: "/work/reimbursement", permanent: true },
       { source: "/forms/travel/:type", destination: "/work/reimbursement/:type", permanent: true },
       { source: "/forms/:path*", destination: "/work/:path*", permanent: true },

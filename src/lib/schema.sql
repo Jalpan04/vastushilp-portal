@@ -230,6 +230,9 @@ CREATE TABLE IF NOT EXISTS employee_cvs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER UNIQUE NOT NULL,
   data_json TEXT NOT NULL,
+  docx_storage_key TEXT NOT NULL DEFAULT '',
+  docx_filename TEXT NOT NULL DEFAULT '',
+  docx_size_bytes INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -246,3 +249,17 @@ CREATE TABLE IF NOT EXISTS dev_notes (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_dev_notes_created ON dev_notes(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS problem_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  author_name TEXT NOT NULL DEFAULT '',
+  route TEXT NOT NULL DEFAULT '/',
+  description TEXT NOT NULL,
+  screenshot_key TEXT NOT NULL DEFAULT '',
+  screenshot_name TEXT NOT NULL DEFAULT '',
+  screenshot_mime TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open', 'resolved')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_problem_reports_status ON problem_reports(status, id DESC);

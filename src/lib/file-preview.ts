@@ -68,6 +68,20 @@ async function previewZip(buf: Buffer): Promise<{ entries: PreviewArchiveEntry[]
   return { entries, totalFiles: all.length };
 }
 
+function readHeadUtf8(absPath: string, maxBytes = 200_000): string {
+  const fd = fs.openSync(absPath, "r");
+  try {
+    const stat = fs.fstatSync(fd);
+    const len = Math.min(stat.size, maxBytes);
+    if (len <= 0) return "";
+    const buf = Buffer.allocUnsafe(len);
+    const read = fs.readSync(fd, buf, 0, len, 0);
+    return buf.subarray(0, read).toString("utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 export async function extractFilePreview(absPath: string, filename: string): Promise<FilePreviewPayload> {
   const stat = fs.statSync(absPath);
   const ext = getExt(filename);
@@ -77,7 +91,7 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
   if (IMAGE_EXTS.has(ext)) return { ...base, kind: "image" };
 
   if (ext === "csv" || ext === "tsv") {
-    const text = fs.readFileSync(absPath, "utf8").slice(0, 200_000);
+    const text = readHeadUtf8(absPath, 200_000);
     const delim = ext === "tsv" ? "\t" : ",";
     const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 200);
     const parsed = lines.map((l) => parseCsvLine(l, delim));
@@ -85,13 +99,20 @@ export async function extractFilePreview(absPath: string, filename: string): Pro
   }
 
   if (ext === "zip") {
+    if (stat.size > 50 * 1024 * 1024) {
+      return {
+        ...base,
+        kind: "unsupported",
+        note: "Archive is too large to preview in browser. Download to inspect its contents.",
+      };
+    }
     const buf = fs.readFileSync(absPath);
     const { entries, totalFiles } = await previewZip(buf);
     return { ...base, kind: "archive", entries, totalFiles };
   }
 
   if (TEXT_EXTS.has(ext)) {
-    const text = fs.readFileSync(absPath, "utf8").slice(0, 200_000);
+    const text = readHeadUtf8(absPath, 200_000);
     return { ...base, kind: "text", text };
   }
 

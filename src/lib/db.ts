@@ -30,8 +30,22 @@ export function getDb(): Database.Database {
   seedIfEmpty(db);
   migrateUsersForFiveRolesAndNameLogin(db);
   migrateStudioEventsVisibility(db);
+  migrateEmployeeCvsDocx(db);
   dbInstance = db;
   return db;
+}
+
+function migrateEmployeeCvsDocx(db: Database.Database): void {
+  const cols = db.prepare("PRAGMA table_info(employee_cvs)").all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === "docx_storage_key")) {
+    db.exec("ALTER TABLE employee_cvs ADD COLUMN docx_storage_key TEXT NOT NULL DEFAULT '';");
+  }
+  if (!cols.some((c) => c.name === "docx_filename")) {
+    db.exec("ALTER TABLE employee_cvs ADD COLUMN docx_filename TEXT NOT NULL DEFAULT '';");
+  }
+  if (!cols.some((c) => c.name === "docx_size_bytes")) {
+    db.exec("ALTER TABLE employee_cvs ADD COLUMN docx_size_bytes INTEGER NOT NULL DEFAULT 0;");
+  }
 }
 
 function migrateStudioEventsVisibility(db: Database.Database): void {
@@ -137,7 +151,7 @@ function seedIfEmpty(db: Database.Database): void {
   if (userCount === 0) {
     const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@vssangath.org").toLowerCase();
     const adminPw = process.env.SEED_ADMIN_PASSWORD || "1234";
-    const adminName = process.env.SEED_ADMIN_NAME || "Studio Coordinator";
+    const adminName = process.env.SEED_ADMIN_NAME || "Admin";
 
     const empEmail = (process.env.SEED_EMPLOYEE_EMAIL || "architect@vssangath.org").toLowerCase();
     const empPw = process.env.SEED_EMPLOYEE_PASSWORD || "1234";
@@ -238,15 +252,15 @@ function seedIfEmpty(db: Database.Database): void {
     );
     insertPage.run(
       "onboarding-staff",
-      "Permanent Staff Onboarding",
-      `## Day-1 Studio Setup (Staff)\n\n1. Request your \`@vssangath.org\` email activation from Studio Operations.\n2. Sign in to the portal to unlock the Employee Handbook, Email Signature Generator, and Work forms.\n3. Review Archicad Standards and Documentation Standards under Library -> Architecture.\n4. Review the studio template and naming conventions before creating project folders.\n5. Follow server folder etiquette: never store active CAD files on your local Desktop.\n6. Reserve sheet codes inside the Drawing Register and log outgoing sets in Transmittals.`,
+      "Employee Onboarding",
+      `## Day-1 Studio Setup (Staff)\n\n1. Ask Studio Operations for your portal login (name + password).\n2. Sign in to the portal to unlock the Employee Handbook, Email Signature Generator, and Work forms.\n3. Review Archicad Standards and Documentation Standards under Library -> Architecture.\n4. Review the studio template and naming conventions before creating project folders.\n5. Follow server folder etiquette: never store active CAD files on your local Desktop.\n6. Reserve sheet codes inside the Drawing Register and log outgoing sets in Transmittals.`,
       "1.3",
       "guest",
       adminId
     );
     insertPage.run(
       "onboarding-intern",
-      "Intern Onboarding Track",
+      "Intern Onboarding",
       `## Day-1 Setup (Interns)\n\n1. No official email is needed to start—open this portal directly as a Guest.\n2. Download the **Internship Format** package for joining forms, weekly log templates, and portfolio guidelines.\n3. Read the **VSS Archicad Standards** summary for layer combinations, pen sets, and file naming.\n4. Check the Conference Room schedule (read-only) before studio reviews.\n5. Ask your project lead for the assigned project code before starting drawings or physical models.`,
       "1.2",
       "guest",
@@ -458,6 +472,9 @@ function seedIfEmpty(db: Database.Database): void {
       "guest"
     );
 
-    logActivity({ id: adminId, email: adminEmail }, "seed", "system", "init", "Initialized Sangath Studio Portal database");
+    db.prepare(
+      `INSERT INTO activity_log (actor_id, actor_email, action, entity_type, entity_id, summary)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(adminId, adminEmail, "seed", "system", "init", "Initialized Sangath Studio Portal database");
   }
 }

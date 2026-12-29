@@ -50,9 +50,12 @@ export class LocalDiskAdapter implements StorageAdapter {
   }
 
   getAbsolutePath(storageKey: string): string {
+    if (!storageKey || storageKey.trim() === "" || storageKey === "." || storageKey === "..") {
+      throw new Error("Invalid storage path");
+    }
     const base = path.resolve(getDataDir());
     const resolved = path.resolve(base, storageKey);
-    if (!resolved.startsWith(base + path.sep) && resolved !== base) {
+    if (!resolved.startsWith(base + path.sep)) {
       throw new Error("Invalid storage path");
     }
     return resolved;

@@ -34,6 +34,13 @@ export function createBookingAtomic(
   }
 
   const tx = db.transaction(() => {
+    const room = db
+      .prepare("SELECT id FROM rooms WHERE id = ? AND active = 1")
+      .get(input.room_id) as { id: number } | undefined;
+    if (!room) {
+      return { ok: false as const, code: "INVALID_RANGE" as const, message: "Selected meeting room is unavailable." };
+    }
+
     const conflicts = db
       .prepare(
         `SELECT id, title, organizer_name, start_at, end_at

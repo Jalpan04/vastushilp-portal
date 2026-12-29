@@ -1,23 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { attachSessionCookie, createSession, type StaffRole } from "@/lib/auth";
+import { attachSessionCookie, clearInternCookie, createSession, type StaffRole } from "@/lib/auth";
 import { getDb, logActivity } from "@/lib/db";
 import { verifyPassword } from "@/lib/crypto";
 import { loginSchema } from "@/lib/validation";
 
 const LOGIN_WINDOW_MS = 60_000;
-const LOGIN_MAX_ATTEMPTS = 10;
+const LOGIN_MAX_PER_USER_IP = 10;
+const LOGIN_MAX_PER_IP = 30;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function checkLoginLimit(key: string): boolean {
+function getClientIp(req: NextRequest): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim() || "local";
+  return req.headers.get("x-real-ip")?.trim() || "local";
+}
+
+function checkBucket(key: string, max: number): boolean {
   const now = Date.now();
+  if (loginAttempts.size > 1000) {
+    for (const [k, v] of loginAttempts) {
+      if (now > v.resetAt) loginAttempts.delete(k);
+    }
+  }
   const entry = loginAttempts.get(key);
   if (!entry || now > entry.resetAt) {
     loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
     return true;
   }
-  if (entry.count >= LOGIN_MAX_ATTEMPTS) return false;
+  if (entry.count >= max) return false;
   entry.count += 1;
   return true;
+}
+
+function checkLoginLimit(ip: string, identifier: string): boolean {
+  const ipOk = checkBucket(`ip:${ip}`, LOGIN_MAX_PER_IP);
+  const pairOk = checkBucket(`pair:${ip}:${identifier}`, LOGIN_MAX_PER_USER_IP);
+  return ipOk && pairOk;
 }
 
 export async function POST(req: NextRequest) {
@@ -38,8 +56,8 @@ export async function POST(req: NextRequest) {
   }
 
   const identifier = rawIdentifier.toLowerCase();
-  const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
-  if (!checkLoginLimit(`${ip}:${identifier}`)) {
+  const clientIp = getClientIp(req);
+  if (!checkLoginLimit(clientIp, identifier)) {
     return NextResponse.json(
       { error: "Too many login attempts. Try again in a minute." },
       { status: 429 }
@@ -50,9 +68,9 @@ export async function POST(req: NextRequest) {
     .prepare(
       `SELECT id, email, name, designation, phone, credentials, role, password_hash, active
        FROM users
-       WHERE LOWER(name) = ? OR (email IS NOT NULL AND LOWER(email) = ?)`
+       WHERE LOWER(name) = ?`
     )
-    .get(identifier, identifier) as
+    .get(identifier) as
     | {
         id: number;
         email: string | null;
@@ -85,5 +103,6 @@ export async function POST(req: NextRequest) {
     },
   });
   attachSessionCookie(res, token, expiresAt, req);
+  clearInternCookie(res, req);
   return res;
 }
