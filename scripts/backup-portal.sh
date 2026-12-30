@@ -4,6 +4,8 @@ set -euo pipefail
 # Daily backup for Sangath Studio Portal (SQLite + uploaded files).
 # Safe to run while the server is online and from cron on Linux or macOS.
 
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$APP_DIR"
@@ -12,6 +14,7 @@ DATA_ROOT="${DATA_ROOT:-$APP_DIR/data}"
 DB_PATH="${SQLITE_PATH:-$DATA_ROOT/portal.db}"
 UPLOADS_DIR="${DATA_DIR:-$DATA_ROOT/files}"
 BACKUP_ROOT="${BACKUP_ROOT:-$DATA_ROOT/backups}"
+LOG_DIR="$DATA_ROOT/logs"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 
 STAMP="$(date +%Y-%m-%d_%H%M%S)"
@@ -50,6 +53,18 @@ fi
 if [ -d "$UPLOADS_DIR" ]; then
   cp -a "$UPLOADS_DIR" "$DEST/files"
   echo "Backed up files to $DEST/files"
+fi
+
+# Rotate logs > 10 MB so portal logs never fill disk
+if [ -d "$LOG_DIR" ]; then
+  for logfile in "$LOG_DIR/portal.log" "$LOG_DIR/portal-error.log" "$LOG_DIR/backup.log"; do
+    if [ -f "$logfile" ]; then
+      SIZE_BYTES="$(wc -c < "$logfile" | tr -d ' ')"
+      if [ "$SIZE_BYTES" -gt 10485760 ]; then
+        tail -n 500 "$logfile" > "$logfile.tmp" && mv "$logfile.tmp" "$logfile"
+      fi
+    fi
+  done
 fi
 
 find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" -exec rm -rf {} +

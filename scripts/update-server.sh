@@ -2,10 +2,8 @@
 set -euo pipefail
 
 # One-command update for Sangath Studio Portal (macOS launchd or Linux systemd, no Docker).
-# 1. Backs up SQLite + uploaded files (integrity verified)
-# 2. Pulls latest changes from Git
-# 3. Installs dependencies & rebuilds
-# 4. Restarts the portal service and verifies /api/health
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -23,11 +21,31 @@ if [ -f "$APP_DIR/.env" ]; then
   [ -n "$HOST_FROM_ENV" ] && HOST="$HOST_FROM_ENV"
 fi
 
-echo "[1/5] Backing up database and files..."
-bash "$SCRIPT_DIR/backup-portal.sh"
+echo "[1/5] Skipping backup (disabled for now)..."
+# bash "$SCRIPT_DIR/backup-portal.sh"
 
-echo "[2/5] Pulling latest code..."
-git pull --ff-only
+UPDATE_ZIP="${1:-}"
+if [ -z "$UPDATE_ZIP" ] && [ -f "$APP_DIR/sangath-update.zip" ]; then
+  UPDATE_ZIP="$APP_DIR/sangath-update.zip"
+fi
+
+echo "[2/5] Updating code..."
+if [ -n "$UPDATE_ZIP" ] && [ -f "$UPDATE_ZIP" ]; then
+  echo "  Applying code-only update ZIP: $UPDATE_ZIP"
+  echo "  (Skipping data/, .env, and Graphics & Communication/)"
+  unzip -o "$UPDATE_ZIP" -x "data/*" ".env" ".env.*" "Graphics & Communication/*" -d "$APP_DIR"
+  chmod +x "$APP_DIR/Setup Mac.command" "$APP_DIR/Update Mac.command" "$APP_DIR"/scripts/*.sh 2>/dev/null || true
+  if [ "$UPDATE_ZIP" = "$APP_DIR/sangath-update.zip" ]; then
+    mv -f "$UPDATE_ZIP" "$APP_DIR/sangath-update.applied.zip"
+  fi
+elif [ -d "$APP_DIR/.git" ]; then
+  BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo master)"
+  git pull --ff-only origin "$BRANCH"
+  chmod +x "$APP_DIR/Setup Mac.command" "$APP_DIR/Update Mac.command" "$APP_DIR"/scripts/*.sh 2>/dev/null || true
+else
+  echo "  No .git folder and no sangath-update.zip found; rebuilding current files."
+  echo "  Tip: Run 'bash scripts/connect-git-mac.sh' once to enable GitHub updates."
+fi
 
 echo "[3/5] Installing dependencies and building..."
 pnpm install --frozen-lockfile
