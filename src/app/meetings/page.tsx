@@ -186,7 +186,7 @@ export default function RoomsPage() {
   return (
     <div className="container page-section">
       <BackLink fallbackHref="/work" />
-      <div className="page-header" data-tour="meetings-main">
+      <div className="page-header">
         <h1 className="page-title">Meetings</h1>
         {user ? (
           <AccentButton size="sm" onClick={() => openNew()}>
@@ -199,26 +199,28 @@ export default function RoomsPage() {
         )}
       </div>
 
-      <div className="row-between" style={{ marginBottom: 18 }}>
-        {rooms.length > 0 && (
-          <Tabs
-            items={rooms.map((r) => ({ id: String(r.id), label: r.name }))}
-            activeId={selectedRoomId}
-            onChange={setSelectedRoomId}
-          />
-        )}
-        <div className="row">
-          <button type="button" className="btn btn-hairline btn-sm" onClick={() => shiftWeek(-7)} aria-label="Previous week">
-            <ChevronLeft size={14} strokeWidth={1.65} />
-          </button>
-          <span className="tabular muted text-xs">{selectedDate}</span>
-          <button type="button" className="btn btn-hairline btn-sm" onClick={() => shiftWeek(7)} aria-label="Next week">
-            <ChevronRight size={14} strokeWidth={1.65} />
-          </button>
+      <div data-tour="meetings-main">
+        <div className="row-between" style={{ marginBottom: 18 }}>
+          {rooms.length > 0 && (
+            <Tabs
+              items={rooms.map((r) => ({ id: String(r.id), label: r.name }))}
+              activeId={selectedRoomId}
+              onChange={setSelectedRoomId}
+            />
+          )}
+          <div className="row">
+            <button type="button" className="btn btn-hairline btn-sm" onClick={() => shiftWeek(-7)} aria-label="Previous week">
+              <ChevronLeft size={14} strokeWidth={1.65} />
+            </button>
+            <span className="tabular muted text-xs">{selectedDate}</span>
+            <button type="button" className="btn btn-hairline btn-sm" onClick={() => shiftWeek(7)} aria-label="Next week">
+              <ChevronRight size={14} strokeWidth={1.65} />
+            </button>
+          </div>
         </div>
-      </div>
 
-      <WeekStrip weekStart={weekStart} selectedDate={selectedDate} onSelect={setSelectedDate} />
+        <WeekStrip weekStart={weekStart} selectedDate={selectedDate} onSelect={setSelectedDate} />
+      </div>
 
       {activeRoom && (
         <div className="row-between tabular muted text-xs" style={{ padding: "10px 0 18px" }}>

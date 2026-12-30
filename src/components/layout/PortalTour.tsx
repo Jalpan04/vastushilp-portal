@@ -52,7 +52,7 @@ function buildSteps(canAccessConsole: boolean): TourRouteStep[] {
       selector: '[data-tour="work-grid"]',
       title: "Work Hub",
       description:
-        "Open Reimbursements, Leave Request, CV (sends Word to Admin), Deboarding, Onboarding, and Meetings.",
+        "Open Reimbursements, Leave Request, CV (sends Word to Admin), Onboarding, Deboarding, and Meetings.",
       side: "bottom",
       align: "center",
     },
@@ -62,7 +62,7 @@ function buildSteps(canAccessConsole: boolean): TourRouteStep[] {
       title: "Room Bookings",
       description:
         "Choose a room, pick a date from the week strip, and add your time slot. Overlapping bookings are blocked automatically.",
-      side: "right",
+      side: "bottom",
       align: "start",
     },
     {
@@ -154,6 +154,24 @@ function waitForElement(selector: string, timeoutMs = 2500): Promise<HTMLElement
   });
 }
 
+function waitForPageSettle(maxMs = 380): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const check = () => {
+      const main = document.querySelector("main.page-transition");
+      const running = main
+        ? main.getAnimations().some((a) => a.playState === "running")
+        : false;
+      if (!running || performance.now() - start >= maxMs) {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        return;
+      }
+      window.setTimeout(check, 40);
+    };
+    requestAnimationFrame(() => window.setTimeout(check, 40));
+  });
+}
+
 export function PortalTour() {
   const { user, role, authReady } = useAuth();
   const pathname = usePathname();
@@ -163,6 +181,8 @@ export function PortalTour() {
   const pendingStepRef = useRef<number | null>(null);
   pendingStepRef.current = pendingStep;
   const driverRef = useRef<Driver | null>(null);
+  const tourActiveRef = useRef(false);
+  const restartingRef = useRef(false);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
   const cancelledLaunchRef = useRef(false);
@@ -184,35 +204,123 @@ export function PortalTour() {
     markDone();
   }, [markDone]);
 
-  const destroyDriver = useCallback(() => {
-    cancelledLaunchRef.current = true;
+  const destroyDriver = useCallback((preserveTourState = false) => {
+    if (!preserveTourState) {
+      cancelledLaunchRef.current = true;
+      tourActiveRef.current = false;
+      pendingStepRef.current = null;
+      setPendingStep(null);
+    }
     document.body.classList.remove("vss-driver-transitioning");
-    pendingStepRef.current = null;
-    setPendingStep(null);
     if (driverRef.current) {
-      driverRef.current.destroy();
+      restartingRef.current = preserveTourState;
+      const drv = driverRef.current;
       driverRef.current = null;
+      drv.destroy();
+      restartingRef.current = false;
     }
   }, []);
 
-  // Sync cross-route transitions strictly on pathname changes so the old popover never lags over the new page
+  const createDriverInstance = useCallback(
+    (onGoToStep: (idx: number) => void) => {
+      const driveSteps: DriveStep[] = steps.map((s, idx) => ({
+        element: s.selector,
+        popover: {
+          title: s.title,
+          description: s.description,
+          side: s.side,
+          align: s.align,
+          showButtons: ["previous", "next", "close"],
+          onNextClick: () => {
+            if (!driverRef.current) return;
+            if (idx >= steps.length - 1) {
+              destroyDriver(false);
+              markDone();
+              return;
+            }
+            onGoToStep(idx + 1);
+          },
+          onPrevClick: () => {
+            if (!driverRef.current || idx <= 0) return;
+            onGoToStep(idx - 1);
+          },
+        },
+      }));
+
+      return driver({
+        animate: true,
+        smoothScroll: true,
+        allowClose: true,
+        overlayColor: "#111111",
+        overlayOpacity: 0.48,
+        stagePadding: 8,
+        stageRadius: 0,
+        popoverOffset: 14,
+        showProgress: true,
+        progressText: "{{current}} of {{total}}",
+        nextBtnText: "Next",
+        prevBtnText: "Back",
+        doneBtnText: "Done",
+        popoverClass: "vss-driver-popover",
+        steps: driveSteps,
+        onDestroyed: () => {
+          document.body.classList.remove("vss-driver-transitioning");
+          driverRef.current = null;
+          if (restartingRef.current) return;
+          tourActiveRef.current = false;
+          pendingStepRef.current = null;
+          setPendingStep(null);
+          markDone();
+        },
+      });
+    },
+    [steps, destroyDriver, markDone]
+  );
+
+  const goToStepRef = useRef<(idx: number) => void>(() => {});
+  goToStepRef.current = (idx: number) => {
+    if (pendingStepRef.current !== null) return;
+    const target = steps[idx];
+    if (!target) {
+      destroyDriver(false);
+      markDone();
+      return;
+    }
+    if (pathnameRef.current !== target.route) {
+      // Tear down the old route's driver instance immediately so its detached element never flies from (0,0)
+      document.body.classList.add("vss-driver-transitioning");
+      pendingStepRef.current = idx;
+      setPendingStep(idx);
+      destroyDriver(true);
+      router.push(target.route);
+      return;
+    }
+    const drv = driverRef.current;
+    if (!drv) return;
+    document.body.classList.add("vss-driver-transitioning");
+    drv.moveTo(idx);
+    window.setTimeout(() => {
+      if (tourActiveRef.current && driverRef.current === drv) {
+        drv.refresh();
+        document.body.classList.remove("vss-driver-transitioning");
+      }
+    }, 220);
+  };
+
+  // Sync cross-route transitions strictly on pathname changes and start a fresh driver at the settled element
   useEffect(() => {
     if (pendingStep === null) return;
-    const drv = driverRef.current;
     const target = steps[pendingStep];
-    if (!drv || !target) {
-      document.body.classList.remove("vss-driver-transitioning");
-      pendingStepRef.current = null;
-      setPendingStep(null);
+    if (!target) {
+      destroyDriver(false);
+      markDone();
       return;
     }
     if (pathname !== target.route) {
-      // Safety fallback if navigation stalls or redirects elsewhere
       const stallTimer = window.setTimeout(() => {
         if (pendingStepRef.current === pendingStep) {
-          document.body.classList.remove("vss-driver-transitioning");
-          pendingStepRef.current = null;
-          setPendingStep(null);
+          // Route stalled or redirected: end tour cleanly instead of freezing behind an overlay
+          destroyDriver(false);
         }
       }, 3500);
       return () => window.clearTimeout(stallTimer);
@@ -220,147 +328,99 @@ export function PortalTour() {
 
     let cancelled = false;
     void (async () => {
-      const el = await waitForElement(target.selector);
-      // Let Next.js route transition and layout settle before measuring bounding rects
-      await new Promise((r) => window.setTimeout(r, 90));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      if (cancelled || !driverRef.current) return;
+      const el = await waitForElement(target.selector, 3000);
+      await waitForPageSettle();
+      if (cancelled || cancelledLaunchRef.current || !tourActiveRef.current) return;
       if (!el) {
-        // Skip missing element cleanly instead of stranding popover
-        document.body.classList.remove("vss-driver-transitioning");
+        // Skip past missing elements cleanly without leaving an orphaned state
         pendingStepRef.current = null;
         setPendingStep(null);
+        for (let nextIdx = pendingStep + 1; nextIdx < steps.length; nextIdx++) {
+          if (steps[nextIdx].route === pathname) {
+            if (document.querySelector(steps[nextIdx].selector)) {
+              const fresh = createDriverInstance((i) => goToStepRef.current(i));
+              driverRef.current = fresh;
+              document.body.classList.remove("vss-driver-transitioning");
+              fresh.drive(nextIdx);
+              return;
+            }
+          } else {
+            goToStepRef.current(nextIdx);
+            return;
+          }
+        }
+        destroyDriver(false);
+        markDone();
         return;
       }
-      drv.moveTo(pendingStep);
-      requestAnimationFrame(() => {
-        if (!cancelled) {
-          driverRef.current?.refresh();
-          document.body.classList.remove("vss-driver-transitioning");
-          pendingStepRef.current = null;
-          setPendingStep(null);
-        }
-      });
+      const fresh = createDriverInstance((nextIdx) => goToStepRef.current(nextIdx));
+      driverRef.current = fresh;
+      pendingStepRef.current = null;
+      setPendingStep(null);
+      document.body.classList.remove("vss-driver-transitioning");
+      fresh.drive(pendingStep);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pathname, pendingStep, steps]);
+  }, [pathname, pendingStep, steps, createDriverInstance, destroyDriver, markDone]);
 
   const launchDriverTour = useCallback(async () => {
     setWelcomeOpen(false);
-    destroyDriver();
+    destroyDriver(false);
     cancelledLaunchRef.current = false;
+    tourActiveRef.current = true;
 
-    const goToStep = (drv: Driver, idx: number) => {
-      if (pendingStepRef.current !== null) return;
-      const target = steps[idx];
-      if (!target) {
-        drv.destroy();
-        return;
-      }
-      if (pathnameRef.current !== target.route) {
-        // Hide the old popover immediately before pushing the new route
-        document.body.classList.add("vss-driver-transitioning");
-        pendingStepRef.current = idx;
-        setPendingStep(idx);
-        router.push(target.route);
-        return;
-      }
-      // Same-page transition: hide briefly while driver repositions to prevent ghosting
-      document.body.classList.add("vss-driver-transitioning");
-      drv.moveTo(idx);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          driverRef.current?.refresh();
-          document.body.classList.remove("vss-driver-transitioning");
-        });
-      });
-    };
-
-    const driveSteps: DriveStep[] = steps.map((s, idx) => ({
-      element: s.selector,
-      popover: {
-        title: s.title,
-        description: s.description,
-        side: s.side,
-        align: s.align,
-        showButtons: ["previous", "next", "close"],
-        onNextClick: () => {
-          const drv = driverRef.current;
-          if (!drv) return;
-          if (idx >= steps.length - 1) {
-            drv.destroy();
-            return;
-          }
-          goToStep(drv, idx + 1);
-        },
-        onPrevClick: () => {
-          const drv = driverRef.current;
-          if (!drv || idx <= 0) return;
-          goToStep(drv, idx - 1);
-        },
-      },
-    }));
-
-    const drv = driver({
-      animate: true,
-      smoothScroll: true,
-      allowClose: true,
-      overlayColor: "#111111",
-      overlayOpacity: 0.48,
-      stagePadding: 8,
-      stageRadius: 0,
-      popoverOffset: 14,
-      showProgress: true,
-      progressText: "{{current}} of {{total}}",
-      nextBtnText: "Next",
-      prevBtnText: "Back",
-      doneBtnText: "Done",
-      popoverClass: "vss-driver-popover",
-      steps: driveSteps,
-      onDestroyed: () => {
-        document.body.classList.remove("vss-driver-transitioning");
-        setPendingStep(null);
-        driverRef.current = null;
-        markDone();
-      },
-    });
-
-    driverRef.current = drv;
-
-    // Start at step 0 (Home -> Announcements)
     if (pathnameRef.current !== steps[0].route) {
       document.body.classList.add("vss-driver-transitioning");
+      pendingStepRef.current = 0;
+      setPendingStep(0);
       router.push(steps[0].route);
-      await waitForElement(steps[0].selector);
-      await new Promise((r) => window.setTimeout(r, 90));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      document.body.classList.remove("vss-driver-transitioning");
-    } else {
-      await waitForElement(steps[0].selector);
+      return;
     }
-    if (cancelledLaunchRef.current) return;
-    drv.drive(0);
-  }, [steps, router, destroyDriver, markDone]);
 
-  // Auto-open welcome card once on first login per user
+    const el = await waitForElement(steps[0].selector, 3000);
+    await waitForPageSettle();
+    if (cancelledLaunchRef.current || !tourActiveRef.current) return;
+    if (!el) {
+      if (steps.length > 1) {
+        goToStepRef.current(1);
+      } else {
+        destroyDriver(false);
+      }
+      return;
+    }
+    const drv = createDriverInstance((nextIdx) => goToStepRef.current(nextIdx));
+    driverRef.current = drv;
+    drv.drive(0);
+  }, [steps, router, destroyDriver, createDriverInstance]);
+
+  // Auto-open welcome card once on first login per user (never while tour is running)
   useEffect(() => {
     if (!authReady || !user || pathname === "/welcome") return;
+    if (tourActiveRef.current || driverRef.current || pendingStepRef.current !== null) return;
     try {
       if (localStorage.getItem(storageKey) === "1") return;
     } catch {
       return;
     }
-    const timer = window.setTimeout(() => setWelcomeOpen(true), 550);
+    const timer = window.setTimeout(() => {
+      if (tourActiveRef.current || driverRef.current || pendingStepRef.current !== null) return;
+      try {
+        if (localStorage.getItem(storageKey) === "1") return;
+      } catch {
+        return;
+      }
+      setWelcomeOpen(true);
+    }, 550);
     return () => window.clearTimeout(timer);
   }, [authReady, user, pathname, storageKey]);
 
   // Replay from Help (?) menu
   useEffect(() => {
     const onStart = () => {
-      destroyDriver();
+      destroyDriver(false);
       setWelcomeOpen(true);
     };
     window.addEventListener("sangath:start-tour", onStart);
@@ -369,7 +429,7 @@ export function PortalTour() {
 
   // Clean up on unmount
   useEffect(() => {
-    return () => destroyDriver();
+    return () => destroyDriver(false);
   }, [destroyDriver]);
 
   // Escape closes welcome modal

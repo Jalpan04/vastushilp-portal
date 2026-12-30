@@ -150,6 +150,13 @@ export function SiteHeader() {
   const helpRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    setNotifOpen(false);
+    setHelpOpen(false);
+    setMenuOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
   const seenKey = user ? `sangath_seen_notifs_${user.id}` : "";
 
   useEffect(() => {

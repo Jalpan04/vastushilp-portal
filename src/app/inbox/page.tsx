@@ -141,7 +141,7 @@ export default function MySubmissionsPage() {
 
   return (
     <div className="container page-section">
-      <div className="page-header" data-tour="inbox-main">
+      <div className="page-header">
         <h1 className="page-title">Inbox</h1>
       </div>
 
@@ -190,7 +190,7 @@ export default function MySubmissionsPage() {
         </section>
       )}
 
-      <div className="section-head">
+      <div className="section-head" data-tour="inbox-main">
         <div className="filter-bar">
           {Object.entries(TYPE_LABELS).map(([key, label]) => (
             <button
