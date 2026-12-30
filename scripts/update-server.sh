@@ -3,7 +3,7 @@ set -euo pipefail
 
 # One-command update for Sangath Studio Portal (macOS launchd or Linux systemd, no Docker).
 
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/Library/pnpm:$HOME/.local/share/pnpm:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -39,8 +39,13 @@ if [ -n "$UPDATE_ZIP" ] && [ -f "$UPDATE_ZIP" ]; then
     mv -f "$UPDATE_ZIP" "$APP_DIR/sangath-update.applied.zip"
   fi
 elif [ -d "$APP_DIR/.git" ]; then
+  git config core.fileMode false >/dev/null 2>&1 || true
   BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo master)"
-  git pull --ff-only origin "$BRANCH"
+  if ! git pull --ff-only origin "$BRANCH"; then
+    echo "ERROR: Could not pull latest updates cleanly. No data was modified."
+    echo "Check git status in $APP_DIR or re-run after resolving local code edits."
+    exit 1
+  fi
   chmod +x "$APP_DIR/Setup Mac.command" "$APP_DIR/Update Mac.command" "$APP_DIR"/scripts/*.sh 2>/dev/null || true
 else
   echo "  No .git folder and no sangath-update.zip found; rebuilding current files."
@@ -48,6 +53,10 @@ else
 fi
 
 echo "[3/5] Installing dependencies and building..."
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "ERROR: pnpm not found. Run: sudo npm install -g pnpm"
+  exit 1
+fi
 pnpm install --frozen-lockfile
 pnpm build
 

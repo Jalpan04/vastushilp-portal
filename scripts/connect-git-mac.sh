@@ -28,6 +28,7 @@ echo "Your live data/, .env, and Graphics & Communication/ folders will NOT be t
 echo ""
 
 git init
+git config core.fileMode false
 git remote add origin "$REPO_URL"
 git fetch origin "$BRANCH"
 git checkout -f -B "$BRANCH" "origin/$BRANCH"
